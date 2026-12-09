@@ -70,7 +70,7 @@ case $1 in
 	;;
     tests)
     hpccm --recipe=scripts/recipe.py | docker build -t $IMG -
-	docker run $CMDS bash -c "set -ex && cd /rubigi/${BUILD_DIR} && make test || { echo 'make test failed. Displaying log file:'; cat Testing/Temporary/LastTest.log; exit 1; }"
+	docker run $CMDS bash -c "set -ex && cd /rubigi/${BUILD_DIR} && make test ARGS='${CTEST_ARGS}' || { echo 'make test failed. Displaying log file:'; cat Testing/Temporary/LastTest.log; exit 1; }"
 	;;
     nvlitmus)
     hpccm --recipe=scripts/recipe.py | docker build -t $IMG -

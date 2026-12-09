@@ -24,4 +24,7 @@ jobs:
           ./scripts/docker config
           ./scripts/docker build
       - name: CPU tests
+        # The generated suites run in the internal CI; on this runner they exceed ctest's timeout
+        env:
+          CTEST_ARGS: --exclude-regex test_gen_
         run: ./scripts/docker tests
