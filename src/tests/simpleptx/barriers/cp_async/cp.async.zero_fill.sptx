@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// With src-size 4 of cp-size 8, cp.async copies the first word and zero-fills the second.
+.shared::cta .u32 a[2] = {7, 7};
+.global .u32 g[2] = {1, 2};
+.shared::cta .b64 bar = 0;
+
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 1;
+    cp.async.ca.shared::cta.global [a], [g], 8, 4;
+
+    cp.async.mbarrier.arrive.shared.b64 [bar];
+    mbarrier.arrive.release.cta.shared.b64 complete, [bar], 1;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    @!p bra loop;
+
+    assert(ld.weak.shared.u32 %r1, [a]; == 1);
+    assert(ld.weak.shared.u32 %r2, [a+4]; == 0);
+}
+
+// RUN: nvlitmus --all ../src/tests/simpleptx/barriers/cp_async/cp.async.zero_fill.sptx --sptx
+// CHECK: [PASS]: At least one outcome is observable.
+// CHECK: 1: { line 17:%r1 = 1, line 18:%r2 = 0 }
+// CHECK-NOT: 2: {
+// CHECK: [WARNING]: thread d0_g0_c0_b0_t0:line 10: cp.async is modelled as 4-byte reads and writes, an NVLitmus implementation convenience that is not part of the PTX ISA
+// CHECK: [WARNING]: thread d0_g0_c0_b0_t0:line 15: Assuming backward branches are not taken

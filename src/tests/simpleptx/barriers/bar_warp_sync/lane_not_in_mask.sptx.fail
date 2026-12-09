@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Expected: FAIL (lane-in-mask sanity violation).
+//
+// t0 (lane 0) and t31 (lane 31) both call bar.warp.sync with mask
+// 0b011 = lanes 0 and 1. t31's lane bit (31) is NOT set in the
+// mask, so t31 should not be calling this barrier — only the threads
+// named by the mask may participate. The model must flag t31's call
+// as a violation.
+.global .u32 x = 0;
+
+d0_b0_t0() {
+    bar.warp.sync 0x3;
+}
+
+d0_b0_t31() {
+    bar.warp.sync 0x3;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/bar_warp_sync/lane_not_in_mask.sptx.fail --sptx
+// CHECK: Instruction: 'bar.warp.sync 0x3;'.
+// CHECK: Line: thread d0_g0_c0_b0_t31:line 17.
+// CHECK: Problem: Thread's lane is not named by the membermask.
+// CHECK: Expected: lane bit set in membermask 0x3.
+// CHECK: Actual: lane 31 absent from 0x3.
+// CHECK: Fix: Only threads whose lane bit is set in the membermask may call bar.warp.sync.
+// CHECK: [FAIL]: Sanity check 'Lane 31 not in 0x3 for d0_g0_c0_b0_t31's bar.warp.sync 0x3;'
+// CHECK: Permitted: 0

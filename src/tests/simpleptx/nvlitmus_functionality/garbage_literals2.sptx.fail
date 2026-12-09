@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// test if we appropriately error out with garbage literals
+// in program body
+.global .u32 x = 0x4;
+.global .u32 y = 0x4;
+
+d0_b0_t0 {
+    mov.u32 r0, 0xfl; // 15
+    mov.u32 r1, 0xAl; // 10
+    add.u32 r2, r0, r1; // 25 = 0x19
+    add.u32 r2, r1, 0xff1l; // 4081 + 10
+    assert.eq.u32 r2, 0xffbl; // 4091
+    assert(ld.weak.u32 r3, [x]; == 4l);
+    assert(ld.weak.u32 r3, [x]; == 0x4l);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/garbage_literals2.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'mov.u32 r0, 0xfl;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 9.
+// CHECK: Problem: Bad operand literal 0xfl.
+// CHECK: Expected: Operand is a valid integer or hex literal.
+// CHECK: Actual: '0xfl'.
+// CHECK: Fix: Make valid literal
+// CHECK: mov.u32 r0, 0xfl;
+// CHECK:   ^
+// CHECK: .

@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// fence.release.sync_restrict::shared::cta.cluster with global data
+// The sync_restrict release only releases shared::cta operations, so T0's
+// .global data write is not released by the fence. Even though T1 uses a
+// full fence.acquire.cluster, there's nothing for it to acquire on the
+// global side, so the bad MP outcome (r0 == 1 && r1 == 0) is observable.
+.global .u32 data = 0;
+.shared::cta .u32 flag = 0;
+
+d0_b0_t0() {
+    st.weak.u32 [data], 42;
+    fence.release.sync_restrict::shared::cta.cluster;
+    st.relaxed.cta.shared::cta.u32 [flag], 1;
+}
+
+d0_b0_t1() {
+    ld.relaxed.cta.shared::cta.u32 r0, [flag];
+    fence.acquire.cluster;
+    ld.weak.u32 r1, [data];
+}
+
+allow(r0 == 1 && r1 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/fence/fence.sync_restrict.release.global_data.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 4
+// CHECK: 1: { line 23:r0 = 0, line 23:r1 = 0 }
+// CHECK: 2: { line 23:r0 = 0, line 23:r1 = 42 }
+// CHECK: 3: { line 23:r0 = 1, line 23:r1 = 0 }
+// CHECK: 4: { line 23:r0 = 1, line 23:r1 = 42 }

@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A .sys proxyA store reconverges with .sys generic loads, so they are morally
+// strong: no race, and r1 cannot read 0 once r0 read 1.
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    st.relaxed.sys.proxy::proxyA.u32 [x], 1;
+    assume(ld.relaxed.sys.u32 r0, [x]; == 1);
+    ld.relaxed.sys.u32 r1, [x];
+    assert.eq.u32 r1, 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/proxies/CoRR_proxy_proxyA_sys.sptx --sptx
+// CHECK-NOT: Sanity check 'Program has data races.'
+// CHECK: Permitted: 1
+// CHECK: 1: { line 11:r1 = 1, line 9:r0 = 1 }

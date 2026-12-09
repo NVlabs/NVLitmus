@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// `st [x], 1;` lacks its required .type modifier and is rejected.
+.global .u32 x = 0;
+d0_b0_t0() {
+    st [x], 1;
+}
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/st_missing_type.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error!
+// CHECK: Instruction: 'st [x], 1;'
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 6.
+// CHECK: Form: 'st{.weak}{.ss}{.cop}{.level::cache_hint}{.vec}.type   [a], b{, cache-policy}'
+// CHECK: Problem: Missing required modifier '.type'.
+// CHECK: Expected: one of { b1024, b16, b32, b64, b8, f32, f64, s16, s32, s64, s8, u16, u32, u64, u8 } required.
+// CHECK: Actual: Modifier not supplied.
+// CHECK: Fix: Supply the missing '.type' modifier.
+// CHECK:     st [x], 1;
+// CHECK:     ^

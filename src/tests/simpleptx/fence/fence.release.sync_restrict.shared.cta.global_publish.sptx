@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// release sync_restrict::shared::cta orders the prior shared write before a global flag; r2==42.
+.shared::cta .u32 data = 0;
+.global      .u32 flag = 0;
+
+d0_b0_t0 {
+    st.shared.u32 [data], 42;
+    fence.release.sync_restrict::shared::cta.cluster;
+    st.relaxed.cluster.u32 [flag], 1;
+}
+
+d0_b0_t1 {
+    assume(ld.acquire.cluster.u32 r1, [flag]; == 1);
+    assert(ld.u32 r2, [data]; == 42);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/fence/fence.release.sync_restrict.shared.cta.global_publish.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 14:r1 = 1, line 15:r2 = 42 }

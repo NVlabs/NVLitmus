@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Octal and binary literals (PTX ISA 9.4, "Integer Constants"): 010 is 8, 0b101 is 5.
+.global .u32 x = 010;
+.global .u32 y = 0b101;
+
+d0_b0_t0 {
+    mov.u32 r0, 010;
+    mov.u32 r1, 0b101;
+    ld.global.u32 r2, [x];
+    ld.global.u32 r3, [y];
+}
+allow(r0 == 8 && r1 == 5 && r2 == 8 && r3 == 5)
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/sequential_instructions/literal_bases.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 13:r0 = 8, line 13:r1 = 5, line 13:r2 = 8, line 13:r3 = 5 }

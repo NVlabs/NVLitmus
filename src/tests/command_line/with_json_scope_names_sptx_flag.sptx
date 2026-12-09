@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Each memory op is tagged with its scope at a different PTX level, so the
+// --json graph must report the scope *level name* (cta/cluster/gpu/sys/thread),
+// not the raw scope-instance id (e.g. "d0_g0_c0_b0").
+.global .u32 a = b = c = e = flag = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [a], 1;            // unscoped -> thread
+    st.relaxed.cta.u32 [b], 1;     // -> cta
+    st.relaxed.cluster.u32 [c], 1; // -> cluster
+    st.relaxed.gpu.u32 [e], 1;     // -> gpu
+    st.release.sys.u32 [flag], 1;  // -> sys
+}
+
+d0_b0_t1 {
+    while(ld.acquire.sys.u32 r0, [flag]; == 0);
+    assert.eq.u32 r0, 1;
+}
+
+// The RUN line writes the JSON, then prints the sorted-unique "scope"
+// values so the CHECK order is deterministic regardless of event order.
+// RUN: sh -c 'd=$(mktemp -d); NVLITMUS_OUTPUT_PATH="$d" nvlitmus --all --experimental --json src/tests/command_line/with_json_scope_names_sptx_flag.sptx --sptx >/dev/null 2>&1; cat "$d"/*.json | grep -o "\"scope\": \"[^\"]*\"" | sort -u; rm -rf "$d"'
+// CHECK: "scope": "cluster"
+// CHECK-NEXT: "scope": "cta"
+// CHECK-NEXT: "scope": "gpu"
+// CHECK-NEXT: "scope": "sys"
+// CHECK-NEXT: "scope": "thread"
+// CHECK-NOT: d0_g0

@@ -1,0 +1,39 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// WRC variant — try_wait loop on t2, two stores on t1.
+.shared::cta .u32 s = g = 0;
+.global .u32 data = data2 = 0;
+.shared::cta .b64 bar = 0;
+
+d0_b0_t0 {
+    st.release.cta.shared.u32 [s], 1;
+}
+
+d0_b0_t1 {
+    mbarrier.init.shared.b64 [bar], 1;
+    barrier.cta.sync 0;
+    while(ld.acquire.cta.shared.u32 r1, [s]; != 1);
+    st.weak.u32 [data], 1;
+    fence.release.cta;
+    st.weak.u32 [data2], 1;
+    st.async.relaxed.cta.shared::cluster.mbarrier::complete_tx::bytes.u32  [g], 1, [bar];
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 _, [bar], 4;
+}
+
+d0_b0_t2 {
+    barrier.cta.sync 0;
+    mbarrier.try_wait.parity.acquire.cta.shared.b64 p, [bar], 0;
+    assume.eq.pred p, 1;
+    while(ld.shared.u32 r2, [g]; != 1);
+    ld.shared.u32 r3, [s];
+    ld.global.u32 r4, [data];
+    ld.global.u32 r5, [data2];
+}
+
+allow(r3 == 1 && r4 == 1 && r5 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_st_async/st.async.WRC_4.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 26:p = 1, line 33:r3 = 1, line 33:r4 = 1, line 33:r5 = 0 }
+// CHECK: 2: { line 26:p = 1, line 33:r3 = 1, line 33:r4 = 1, line 33:r5 = 1 }

@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Accessing the same global location through generic and global state spaces
+// is fine.  Thread 0 writes via global, Thread 1 reads via generic.
+.global .u32 addr = 0;
+
+d0_b0_t0() {
+    st.relaxed.cta.global.u32 [addr], 42;
+}
+
+d0_b0_t1() {
+    ld.relaxed.cta.u32 r0, [addr];
+}
+
+allow(r0 == 42)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/statespaces/cross_ss_generic_global.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK: 1: { line 15:r0 = 0 }
+// CHECK: 2: { line 15:r0 = 42 }

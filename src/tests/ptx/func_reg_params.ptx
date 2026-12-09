@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// `.func` with `.reg` parameters and a `.reg` return value.
+
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .global .align 4 .u32 g;
+
+.visible .func (.reg .u32 retval) my_helper (.reg .u32 a, .reg .u64 b)
+{
+    .reg .u32 r1;
+    mov.u32 r1, 7;
+    ret;
+}
+
+.visible .func _Z8d0_b0_t0v()
+{
+    .reg .u32 r0, r1;
+    mov.u32 r0, 42;
+    st.global.u32 [g], r0;
+    ld.global.u32 r1, [g];
+    assert.eq.u32 r1, 42;
+    ret;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/func_reg_params.ptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 24:r1 = 42 }

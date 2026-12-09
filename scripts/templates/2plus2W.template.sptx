@@ -1,0 +1,49 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// 2+2W test.
+// T0: st x, 1; [fence]; st y, 2;
+// T1: st y, 1; [fence]; st x, 2;
+// The only way to forbid the outcome x==1 && y==1 is to use a fence.sc on
+// each thread.
+//% for (t0_store_x_mo, t0_fence_mo, t0_store_y_mo,
+//%      t1_store_y_mo, t1_fence_mo, t1_store_x_mo) in itertools.product(
+//%        xptx_store_mos, xptx_fence_mos, xptx_store_mos,
+//%        xptx_store_mos, xptx_fence_mos, xptx_store_mos):
+//%     t0_fence_sc = t0_fence_mo == sc
+//%     t1_fence_sc = t1_fence_mo == sc
+//%     correctly_synchronized = t0_fence_sc and t1_fence_sc
+//%     title = "2+2W"
+//%     vs = ["x", "y"]
+//%     type = "u32"
+//%     ops = [
+//%         doc_write(t0_store_x_mo, "1", "x", ""),
+//%         doc_fence(t0_fence_mo),
+//%         doc_write(t0_store_y_mo, "2", "y", ""),
+//%         doc_thread(),
+//%         doc_write(t1_store_y_mo, "1", "y", ""),
+//%         doc_fence(t1_fence_mo),
+//%         doc_write(t1_store_x_mo, "2", "x", ""),
+//%     ]
+//%     assertions = "x == 1 && y == 1"
+//%     doc = doc_test(title, type, vs, ops, assertions)
+//%     name = test_name(
+//%         [st_name(t0_store_x_mo), fence_name(t0_fence_mo), st_name(t0_store_y_mo)],
+//%         [st_name(t1_store_y_mo), fence_name(t1_fence_mo), st_name(t1_store_x_mo)],
+//%     )
+//%     yield (correctly_synchronized, name, template.render(locals()))
+{{ doc }}
+.global .u32 x = y = 0;
+
+d0_b0_t0 {
+    {{ xptx_st(t0_store_x_mo, "sys", "u32", "x", "1") }}
+    {{ xptx_fence(t0_fence_mo, "sys") }}
+    {{ xptx_st(t0_store_y_mo, "sys", "u32", "y", "2") }}
+}
+
+d0_b0_t1 {
+    {{ xptx_st(t1_store_y_mo, "sys", "u32", "y", "1") }}
+    {{ xptx_fence(t1_fence_mo, "sys") }}
+    {{ xptx_st(t1_store_x_mo, "sys", "u32", "x", "2") }}
+}
+
+{% if correctly_synchronized %}forbid({{ assertions }}){% else %}allow({{ assertions }}){% endif %}

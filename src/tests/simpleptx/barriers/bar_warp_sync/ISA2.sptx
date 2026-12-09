@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// ISA2 chain shape using bar.warp.sync. Three threads in one warp,
+// t1 is the relay between t0 and t2:
+//
+//   t0: store [x]; bar.warp.sync 0x3        (sync with t1)
+//   t1: bar.warp.sync 0x3; bar.warp.sync 0x6  (relay)
+//   t2: bar.warp.sync 0x6; load  [x]         (sync with t1, then read)
+//
+// Mask 0x3 covers lanes 0+1 (t0+t1); mask 0x6 covers lanes 1+2 (t1+t2).
+// Each barrier provides release-acquire ordering between its two
+// participants, so by transitivity through t1 the load in t2 must see
+// t0's store of 1.
+.global .u32 x = 0;
+
+d0_b0_t0() {
+    st.weak.u32 [x], 1;
+    bar.warp.sync 0x3;
+}
+
+d0_b0_t1() {
+    bar.warp.sync 0x3;
+    bar.warp.sync 0x6;
+}
+
+d0_b0_t2() {
+    bar.warp.sync 0x6;
+    assert(ld.weak.u32 r1, [x]; == 1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/bar_warp_sync/ISA2.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 28:r1 = 1 }

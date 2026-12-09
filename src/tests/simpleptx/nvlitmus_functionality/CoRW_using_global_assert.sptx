@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// CoRW
+.shared::cta .u32 data = 0;
+
+d0_b0_t0 {
+    assume(ld.relaxed.cta.shared::cta.u32 r0, [data]; == 1);
+    st.relaxed.cta.shared.u32 [data], 2;
+    assert.ne.u32 data, 1;
+}
+
+d0_b0_t1 {
+    st.relaxed.cta.shared.u32 [data], 1;
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/CoRW_using_global_assert.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { data = 2, line 7:r0 = 1 }

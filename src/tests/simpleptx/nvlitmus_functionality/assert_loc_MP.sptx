@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Message-passing with location assert on the data variable.
+// Thread 0 writes data then flag.
+// Thread 1 reads flag, assumes it saw 1, then asserts on the final value of data.
+.shared::cta .u32 data = flag = 0;
+
+d0_b0_t0 {
+    st.release.cta.shared.u32 [data], 42;
+    st.release.cta.shared.u32 [flag], 1;
+}
+
+d0_b0_t1 {
+    assume(ld.acquire.cta.shared::cta.u32 r0, [flag]; == 1);
+    assert.eq.u32 data, 42;
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/assert_loc_MP.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { data = 42, line 14:r0 = 1 }

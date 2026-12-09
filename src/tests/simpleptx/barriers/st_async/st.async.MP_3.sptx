@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// OUTCOME: The assert requires the async st to be visible to t1
+// Pattern where try_wait is on t1
+
+.shared::cta .u32 flag = data = 0;
+.shared .u64 bar = 0;
+
+
+d0_b0_t0 {
+    mbarrier.init.shared.b64 [bar], 1;
+    barrier.cta.sync 0;
+    st.shared.u32 [data], 1;
+    // fence.release.cta;
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 _, [bar], 4;
+    st.async.shared::cluster.mbarrier::complete_tx::bytes.u32  [flag], 1, [bar];
+}
+
+d0_b0_t1 {
+    barrier.cta.sync 0;
+    loop: mbarrier.try_wait.parity.acquire.cta.shared.b64 p, [bar], 0;
+    @!p bra loop;
+    assume.eq.pred p, 1;
+    assert(ld.shared.u32 r1, [flag]; == 1);
+    assert(ld.shared.u32 r2, [data]; == 1);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/st_async/st.async.MP_3.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 23:p = 1, line 24:r1 = 1, line 25:r2 = 1 }

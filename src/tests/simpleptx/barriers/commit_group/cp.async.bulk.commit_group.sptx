@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .s32 a = 1;
+.shared::cta .s32 b = 1;
+.global .s32 g = 0;
+.global .s32 h = 0;
+
+// OUTCOME: The assertions pass, that is the only outcome allowed is when g==1 and h==1.
+
+// RATIONALE: This is the correct use of cp.async.bulk_group using a single thread that issues two asynchronous ops and then uses wait_group to wait on the value written by the ops to become visible to the issuing thread.
+
+d0_b0_t0() {
+    mov.s32 %r1, 0;
+    mov.s32 %r2, 0;
+    .reg .pred p;
+
+    cp.async.bulk.global.shared::cta.bulk_group [g], [a], 4;
+    cp.async.bulk.global.shared::cta.bulk_group [h], [b], 4;
+    cp.async.bulk.commit_group;
+    cp.async.bulk.wait_group 0;
+
+    ld.weak.global.s32 %r1, [g];
+    ld.weak.global.s32 %r2, [h];
+    assert.eq.s32 %r1, 1;
+    assert.eq.s32 %r2, 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/commit_group/cp.async.bulk.commit_group.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 24:%r1 = 1, line 25:%r2 = 1 }

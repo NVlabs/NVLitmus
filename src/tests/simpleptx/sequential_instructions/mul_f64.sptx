@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// mul.f64 is an IEEE multiply: 3.0 * 2.0 is exactly 6.0.
+d0_b0_t0 {
+    mov.f64 r0, 3.0;
+    mov.f64 r1, 2.0;
+    mul.f64 r2, r0, r1;
+}
+forbid(r2 != 6.0)
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/sequential_instructions/mul_f64.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 9:r2 = 4618441417868443648 }

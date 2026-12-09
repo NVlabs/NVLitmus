@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+d0_b0_t0() {
+    st.u32 [x], 42;
+    fence.proxy.proxyA;
+    st.release.gpu.u32 [flag], 1;
+}
+
+d0_b1_t0() {
+    ld.acquire.gpu.u32 r1, [flag];
+    assume.eq.u32 r1, 1;
+    ld.proxy::proxyA.u32 r2, [x];
+    assert.eq.u32 r2, 42;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/proxies/MP_proxy.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: [FAIL]: thread d0_g0_c0_b1_t0:line 13 'assert.eq.u32 r2, 42;'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 11:r1 = 1, line 13:r2 = 0 }
+// CHECK: 2: { line 11:r1 = 1, line 13:r2 = 42 }

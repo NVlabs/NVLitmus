@@ -1,0 +1,70 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Message Passing Example
+
+// Initially
+.global .u32 data = flag = 0;
+
+// Producer, 'device 0, block 0, thread 0'
+d0_b0_t0 {
+    st.weak.u32 [data], 1;
+    st.release.gpu.u32 [flag], 1;
+}
+
+// Consumer, 'device 0, block 0, thread 1'
+d0_b0_t1 {
+    while(ld.acquire.gpu.u32 r0, [flag]; == 0);
+    ld.weak.u32 r1, [data];
+    // Is data correctly synchronised?
+    assert.eq.u32 r1, 1;
+    // do work with r1...
+}
+
+// RUN: nvlitmus --dump-analysis ../src/tests/command_line/with_dump_analysis_sptx_flag.sptx --sptx
+// CHECK: ====Analysing Instruction Sequence====
+// CHECK: digraph for grid d0_b0_t0 {
+// CHECK: <empty - no control flow/loops>;
+// CHECK: Execution order: @entry
+// CHECK: digraph for grid d0_b0_t1 {
+// CHECK: WHILE_LOOP_0 [label="WHILE_LOOP_0"];
+// CHECK: _entry -> WHILE_LOOP_0 [label="fallthrough"];
+// CHECK: WHILE_LOOP_0 -> WHILE_LOOP_0 [label="branch"];
+// CHECK: Backedge: WHILE_LOOP_0 -> WHILE_LOOP_0
+// CHECK: Execution order: @entry
+// CHECK: Execution order: WHILE_LOOP_0
+// CHECK: Analysing thread 'd0_g0_c0_b0_t0'
+// CHECK: - Basic block '@entry'
+// CHECK: - New current condition is true
+// CHECK: - line 10, Instruction i0 'st.weak.u32 [data], 1;', handled 'st'.
+// CHECK: - line 11, Instruction i1 'st.release.gpu.u32 [flag], 1;', handled 'st'.
+// CHECK: Thread exit condition is true
+// CHECK: All threads' exit condition is true
+// CHECK: Analysing thread 'd0_g0_c0_b0_t1'
+// CHECK: - Basic block '@entry'
+// CHECK: - New current condition is true
+// CHECK: - Falling through to WHILE_LOOP_0 with condition true
+// CHECK: - Label WHILE_LOOP_0 condition is now true
+// CHECK: - Basic block 'WHILE_LOOP_0'
+// CHECK: - New current condition is true
+// CHECK: - line 16, Instruction i2 'ld.acquire.gpu.u32 r0, [flag];', handled 'ld'.
+// CHECK: - line 16, Instruction i3 'setp.eq.u32 %ploop0, r0, 0;', handled 'setp'.
+// CHECK: - line 16, Instruction i4 '@%ploop0 bra WHILE_LOOP_0;', handled 'bra'.
+// CHECK: - line 17, Instruction i5 'ld.weak.u32 r1, [data];', handled 'ld'.
+// CHECK: - line 19, Instruction i6 'assert.eq.u32 r1, 1;', handled 'assert'.
+// CHECK: Thread exit condition is true
+// CHECK: All threads' exit condition is true
+// CHECK: Adding program relations to model
+// CHECK: - Adding program barrier ops to model
+// CHECK: - Adding program po, fence, ops, nodes to model
+// CHECK: - Constraining object addresses
+// CHECK: - Adding program assertions to model
+// CHECK: Adding program relations finished
+// CHECK: Constructing communicating relations and checks in model
+// CHECK: - Defining morally strong operations
+// CHECK: - Defining base program relations
+// CHECK: Constructing communicating relations finished
+// CHECK: ====Analysis Finished====
+// CHECK: [PASS]: All sanity checks succeeded.
+// CHECK: User check on thread d0_g0_c0_b0_t1:line 19 'assert.eq.u32 r1, 1;'
+// CHECK: [PASS]: Bad outcome is not observable.
+// CHECK: [PASS]: All user checks succeeded.

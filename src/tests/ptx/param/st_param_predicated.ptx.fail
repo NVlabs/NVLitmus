@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A predicated store to a .param variable is rejected.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .func _Z8d0_b0_t0v (.param .u32 n)
+{
+    .reg .u64 %rd1;
+    .reg .u32 %nv;
+    .reg .pred %p;
+    .param .b64 param0;
+
+    mov.u64 %rd1, 7;
+    ld.param.u32 %nv, [n];
+    setp.eq.u32 %p, %nv, 1;
+    @%p st.param.b64 [param0], %rd1;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/param/st_param_predicated.ptx.fail
+// CHECK: [FAIL]: Instruction: '@%p st.param.b64 [param0], %rd1;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 18.
+// CHECK: Problem: Predicated write to parameter 'param0'.
+// CHECK: Expected: an unpredicated store.
+// CHECK: Actual: the store only happens when '%p' holds.
+// CHECK: Fix: Store to the parameter unpredicated.

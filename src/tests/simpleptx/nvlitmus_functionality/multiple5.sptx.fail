@@ -1,0 +1,319 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// test checks if we can print multiple different outcomes
+
+// Put here as a scalability experiment:
+
+// 1) run with: nvlitmus -r --sptx --drc --exhaustive
+// returns 256 outcomes
+
+// 2) re-run (1) but with the 'b' accesses uncommented
+// produces up to 1024 outcomes in the failing cases
+
+// 3) re-run (1) but with the 'b+c' accesses uncommented
+// produces 4096 outcomes
+
+.global .u64 x = 0;
+.global .u64 y = 0;
+.global .u64 z = 0;
+.global .u64 a = 0;
+.global .u64 b = 0;
+.global .u64 c = 0;
+
+d0_b0_t0() {
+    permit(ld.weak.u64 r0, [x]; == 0|1|2);
+    assert(ld.weak.u64 r0, [y]; == 0);
+    assert(ld.weak.u64 r0, [z]; == 0);
+    assert(ld.weak.u64 r0, [a]; == 0);
+    //assert(ld.weak.u64 r0, [b]; == 0);
+    //assert(ld.weak.u64 r0, [c]; == 0);
+}
+
+d0_b0_t1() {
+    st.weak.u64 [x], 1;
+    st.weak.u64 [y], 1;
+    st.weak.u64 [z], 1;
+    st.weak.u64 [a], 1;
+    //st.weak.u64 [b], 1;
+    //st.weak.u64 [c], 1;
+}
+
+d0_b0_t2() {
+    st.weak.u64 [x], 2;
+    st.weak.u64 [y], 2;
+    st.weak.u64 [z], 2;
+    st.weak.u64 [a], 2;
+    //st.weak.u64 [b], 2;
+    //st.weak.u64 [c], 2;
+}
+
+d0_b0_t3() {
+    st.weak.u64 [x], 3;
+    st.weak.u64 [y], 3;
+    st.weak.u64 [z], 3;
+    st.weak.u64 [a], 3;
+    //st.weak.u64 [b], 3;
+    //st.weak.u64 [c], 3;
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/multiple5.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 25 'assert.eq.u64 r0, 0;'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 26 'assert.eq.u64 r0, 0;'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 27 'assert.eq.u64 r0, 0;'
+// CHECK: Permitted: 256
+// CHECK: 1:   { line 24:r0 = 0, line 25:r0 = 0, line 26:r0 = 0, line 27:r0 = 0 }
+// CHECK: 2:   { line 24:r0 = 0, line 25:r0 = 0, line 26:r0 = 0, line 27:r0 = 1 }
+// CHECK: 3:   { line 24:r0 = 0, line 25:r0 = 0, line 26:r0 = 0, line 27:r0 = 2 }
+// CHECK: 4:   { line 24:r0 = 0, line 25:r0 = 0, line 26:r0 = 0, line 27:r0 = 3 }
+// CHECK: 5:   { line 24:r0 = 0, line 25:r0 = 0, line 26:r0 = 1, line 27:r0 = 0 }
+// CHECK: 6:   { line 24:r0 = 0, line 25:r0 = 0, line 26:r0 = 1, line 27:r0 = 1 }
+// CHECK: 7:   { line 24:r0 = 0, line 25:r0 = 0, line 26:r0 = 1, line 27:r0 = 2 }
+// CHECK: 8:   { line 24:r0 = 0, line 25:r0 = 0, line 26:r0 = 1, line 27:r0 = 3 }
+// CHECK: 9:   { line 24:r0 = 0, line 25:r0 = 0, line 26:r0 = 2, line 27:r0 = 0 }
+// CHECK: 10:  { line 24:r0 = 0, line 25:r0 = 0, line 26:r0 = 2, line 27:r0 = 1 }
+// CHECK: 11:  { line 24:r0 = 0, line 25:r0 = 0, line 26:r0 = 2, line 27:r0 = 2 }
+// CHECK: 12:  { line 24:r0 = 0, line 25:r0 = 0, line 26:r0 = 2, line 27:r0 = 3 }
+// CHECK: 13:  { line 24:r0 = 0, line 25:r0 = 0, line 26:r0 = 3, line 27:r0 = 0 }
+// CHECK: 14:  { line 24:r0 = 0, line 25:r0 = 0, line 26:r0 = 3, line 27:r0 = 1 }
+// CHECK: 15:  { line 24:r0 = 0, line 25:r0 = 0, line 26:r0 = 3, line 27:r0 = 2 }
+// CHECK: 16:  { line 24:r0 = 0, line 25:r0 = 0, line 26:r0 = 3, line 27:r0 = 3 }
+// CHECK: 17:  { line 24:r0 = 0, line 25:r0 = 1, line 26:r0 = 0, line 27:r0 = 0 }
+// CHECK: 18:  { line 24:r0 = 0, line 25:r0 = 1, line 26:r0 = 0, line 27:r0 = 1 }
+// CHECK: 19:  { line 24:r0 = 0, line 25:r0 = 1, line 26:r0 = 0, line 27:r0 = 2 }
+// CHECK: 20:  { line 24:r0 = 0, line 25:r0 = 1, line 26:r0 = 0, line 27:r0 = 3 }
+// CHECK: 21:  { line 24:r0 = 0, line 25:r0 = 1, line 26:r0 = 1, line 27:r0 = 0 }
+// CHECK: 22:  { line 24:r0 = 0, line 25:r0 = 1, line 26:r0 = 1, line 27:r0 = 1 }
+// CHECK: 23:  { line 24:r0 = 0, line 25:r0 = 1, line 26:r0 = 1, line 27:r0 = 2 }
+// CHECK: 24:  { line 24:r0 = 0, line 25:r0 = 1, line 26:r0 = 1, line 27:r0 = 3 }
+// CHECK: 25:  { line 24:r0 = 0, line 25:r0 = 1, line 26:r0 = 2, line 27:r0 = 0 }
+// CHECK: 26:  { line 24:r0 = 0, line 25:r0 = 1, line 26:r0 = 2, line 27:r0 = 1 }
+// CHECK: 27:  { line 24:r0 = 0, line 25:r0 = 1, line 26:r0 = 2, line 27:r0 = 2 }
+// CHECK: 28:  { line 24:r0 = 0, line 25:r0 = 1, line 26:r0 = 2, line 27:r0 = 3 }
+// CHECK: 29:  { line 24:r0 = 0, line 25:r0 = 1, line 26:r0 = 3, line 27:r0 = 0 }
+// CHECK: 30:  { line 24:r0 = 0, line 25:r0 = 1, line 26:r0 = 3, line 27:r0 = 1 }
+// CHECK: 31:  { line 24:r0 = 0, line 25:r0 = 1, line 26:r0 = 3, line 27:r0 = 2 }
+// CHECK: 32:  { line 24:r0 = 0, line 25:r0 = 1, line 26:r0 = 3, line 27:r0 = 3 }
+// CHECK: 33:  { line 24:r0 = 0, line 25:r0 = 2, line 26:r0 = 0, line 27:r0 = 0 }
+// CHECK: 34:  { line 24:r0 = 0, line 25:r0 = 2, line 26:r0 = 0, line 27:r0 = 1 }
+// CHECK: 35:  { line 24:r0 = 0, line 25:r0 = 2, line 26:r0 = 0, line 27:r0 = 2 }
+// CHECK: 36:  { line 24:r0 = 0, line 25:r0 = 2, line 26:r0 = 0, line 27:r0 = 3 }
+// CHECK: 37:  { line 24:r0 = 0, line 25:r0 = 2, line 26:r0 = 1, line 27:r0 = 0 }
+// CHECK: 38:  { line 24:r0 = 0, line 25:r0 = 2, line 26:r0 = 1, line 27:r0 = 1 }
+// CHECK: 39:  { line 24:r0 = 0, line 25:r0 = 2, line 26:r0 = 1, line 27:r0 = 2 }
+// CHECK: 40:  { line 24:r0 = 0, line 25:r0 = 2, line 26:r0 = 1, line 27:r0 = 3 }
+// CHECK: 41:  { line 24:r0 = 0, line 25:r0 = 2, line 26:r0 = 2, line 27:r0 = 0 }
+// CHECK: 42:  { line 24:r0 = 0, line 25:r0 = 2, line 26:r0 = 2, line 27:r0 = 1 }
+// CHECK: 43:  { line 24:r0 = 0, line 25:r0 = 2, line 26:r0 = 2, line 27:r0 = 2 }
+// CHECK: 44:  { line 24:r0 = 0, line 25:r0 = 2, line 26:r0 = 2, line 27:r0 = 3 }
+// CHECK: 45:  { line 24:r0 = 0, line 25:r0 = 2, line 26:r0 = 3, line 27:r0 = 0 }
+// CHECK: 46:  { line 24:r0 = 0, line 25:r0 = 2, line 26:r0 = 3, line 27:r0 = 1 }
+// CHECK: 47:  { line 24:r0 = 0, line 25:r0 = 2, line 26:r0 = 3, line 27:r0 = 2 }
+// CHECK: 48:  { line 24:r0 = 0, line 25:r0 = 2, line 26:r0 = 3, line 27:r0 = 3 }
+// CHECK: 49:  { line 24:r0 = 0, line 25:r0 = 3, line 26:r0 = 0, line 27:r0 = 0 }
+// CHECK: 50:  { line 24:r0 = 0, line 25:r0 = 3, line 26:r0 = 0, line 27:r0 = 1 }
+// CHECK: 51:  { line 24:r0 = 0, line 25:r0 = 3, line 26:r0 = 0, line 27:r0 = 2 }
+// CHECK: 52:  { line 24:r0 = 0, line 25:r0 = 3, line 26:r0 = 0, line 27:r0 = 3 }
+// CHECK: 53:  { line 24:r0 = 0, line 25:r0 = 3, line 26:r0 = 1, line 27:r0 = 0 }
+// CHECK: 54:  { line 24:r0 = 0, line 25:r0 = 3, line 26:r0 = 1, line 27:r0 = 1 }
+// CHECK: 55:  { line 24:r0 = 0, line 25:r0 = 3, line 26:r0 = 1, line 27:r0 = 2 }
+// CHECK: 56:  { line 24:r0 = 0, line 25:r0 = 3, line 26:r0 = 1, line 27:r0 = 3 }
+// CHECK: 57:  { line 24:r0 = 0, line 25:r0 = 3, line 26:r0 = 2, line 27:r0 = 0 }
+// CHECK: 58:  { line 24:r0 = 0, line 25:r0 = 3, line 26:r0 = 2, line 27:r0 = 1 }
+// CHECK: 59:  { line 24:r0 = 0, line 25:r0 = 3, line 26:r0 = 2, line 27:r0 = 2 }
+// CHECK: 60:  { line 24:r0 = 0, line 25:r0 = 3, line 26:r0 = 2, line 27:r0 = 3 }
+// CHECK: 61:  { line 24:r0 = 0, line 25:r0 = 3, line 26:r0 = 3, line 27:r0 = 0 }
+// CHECK: 62:  { line 24:r0 = 0, line 25:r0 = 3, line 26:r0 = 3, line 27:r0 = 1 }
+// CHECK: 63:  { line 24:r0 = 0, line 25:r0 = 3, line 26:r0 = 3, line 27:r0 = 2 }
+// CHECK: 64:  { line 24:r0 = 0, line 25:r0 = 3, line 26:r0 = 3, line 27:r0 = 3 }
+// CHECK: 65:  { line 24:r0 = 1, line 25:r0 = 0, line 26:r0 = 0, line 27:r0 = 0 }
+// CHECK: 66:  { line 24:r0 = 1, line 25:r0 = 0, line 26:r0 = 0, line 27:r0 = 1 }
+// CHECK: 67:  { line 24:r0 = 1, line 25:r0 = 0, line 26:r0 = 0, line 27:r0 = 2 }
+// CHECK: 68:  { line 24:r0 = 1, line 25:r0 = 0, line 26:r0 = 0, line 27:r0 = 3 }
+// CHECK: 69:  { line 24:r0 = 1, line 25:r0 = 0, line 26:r0 = 1, line 27:r0 = 0 }
+// CHECK: 70:  { line 24:r0 = 1, line 25:r0 = 0, line 26:r0 = 1, line 27:r0 = 1 }
+// CHECK: 71:  { line 24:r0 = 1, line 25:r0 = 0, line 26:r0 = 1, line 27:r0 = 2 }
+// CHECK: 72:  { line 24:r0 = 1, line 25:r0 = 0, line 26:r0 = 1, line 27:r0 = 3 }
+// CHECK: 73:  { line 24:r0 = 1, line 25:r0 = 0, line 26:r0 = 2, line 27:r0 = 0 }
+// CHECK: 74:  { line 24:r0 = 1, line 25:r0 = 0, line 26:r0 = 2, line 27:r0 = 1 }
+// CHECK: 75:  { line 24:r0 = 1, line 25:r0 = 0, line 26:r0 = 2, line 27:r0 = 2 }
+// CHECK: 76:  { line 24:r0 = 1, line 25:r0 = 0, line 26:r0 = 2, line 27:r0 = 3 }
+// CHECK: 77:  { line 24:r0 = 1, line 25:r0 = 0, line 26:r0 = 3, line 27:r0 = 0 }
+// CHECK: 78:  { line 24:r0 = 1, line 25:r0 = 0, line 26:r0 = 3, line 27:r0 = 1 }
+// CHECK: 79:  { line 24:r0 = 1, line 25:r0 = 0, line 26:r0 = 3, line 27:r0 = 2 }
+// CHECK: 80:  { line 24:r0 = 1, line 25:r0 = 0, line 26:r0 = 3, line 27:r0 = 3 }
+// CHECK: 81:  { line 24:r0 = 1, line 25:r0 = 1, line 26:r0 = 0, line 27:r0 = 0 }
+// CHECK: 82:  { line 24:r0 = 1, line 25:r0 = 1, line 26:r0 = 0, line 27:r0 = 1 }
+// CHECK: 83:  { line 24:r0 = 1, line 25:r0 = 1, line 26:r0 = 0, line 27:r0 = 2 }
+// CHECK: 84:  { line 24:r0 = 1, line 25:r0 = 1, line 26:r0 = 0, line 27:r0 = 3 }
+// CHECK: 85:  { line 24:r0 = 1, line 25:r0 = 1, line 26:r0 = 1, line 27:r0 = 0 }
+// CHECK: 86:  { line 24:r0 = 1, line 25:r0 = 1, line 26:r0 = 1, line 27:r0 = 1 }
+// CHECK: 87:  { line 24:r0 = 1, line 25:r0 = 1, line 26:r0 = 1, line 27:r0 = 2 }
+// CHECK: 88:  { line 24:r0 = 1, line 25:r0 = 1, line 26:r0 = 1, line 27:r0 = 3 }
+// CHECK: 89:  { line 24:r0 = 1, line 25:r0 = 1, line 26:r0 = 2, line 27:r0 = 0 }
+// CHECK: 90:  { line 24:r0 = 1, line 25:r0 = 1, line 26:r0 = 2, line 27:r0 = 1 }
+// CHECK: 91:  { line 24:r0 = 1, line 25:r0 = 1, line 26:r0 = 2, line 27:r0 = 2 }
+// CHECK: 92:  { line 24:r0 = 1, line 25:r0 = 1, line 26:r0 = 2, line 27:r0 = 3 }
+// CHECK: 93:  { line 24:r0 = 1, line 25:r0 = 1, line 26:r0 = 3, line 27:r0 = 0 }
+// CHECK: 94:  { line 24:r0 = 1, line 25:r0 = 1, line 26:r0 = 3, line 27:r0 = 1 }
+// CHECK: 95:  { line 24:r0 = 1, line 25:r0 = 1, line 26:r0 = 3, line 27:r0 = 2 }
+// CHECK: 96:  { line 24:r0 = 1, line 25:r0 = 1, line 26:r0 = 3, line 27:r0 = 3 }
+// CHECK: 97:  { line 24:r0 = 1, line 25:r0 = 2, line 26:r0 = 0, line 27:r0 = 0 }
+// CHECK: 98:  { line 24:r0 = 1, line 25:r0 = 2, line 26:r0 = 0, line 27:r0 = 1 }
+// CHECK: 99:  { line 24:r0 = 1, line 25:r0 = 2, line 26:r0 = 0, line 27:r0 = 2 }
+// CHECK: 100: { line 24:r0 = 1, line 25:r0 = 2, line 26:r0 = 0, line 27:r0 = 3 }
+// CHECK: 101: { line 24:r0 = 1, line 25:r0 = 2, line 26:r0 = 1, line 27:r0 = 0 }
+// CHECK: 102: { line 24:r0 = 1, line 25:r0 = 2, line 26:r0 = 1, line 27:r0 = 1 }
+// CHECK: 103: { line 24:r0 = 1, line 25:r0 = 2, line 26:r0 = 1, line 27:r0 = 2 }
+// CHECK: 104: { line 24:r0 = 1, line 25:r0 = 2, line 26:r0 = 1, line 27:r0 = 3 }
+// CHECK: 105: { line 24:r0 = 1, line 25:r0 = 2, line 26:r0 = 2, line 27:r0 = 0 }
+// CHECK: 106: { line 24:r0 = 1, line 25:r0 = 2, line 26:r0 = 2, line 27:r0 = 1 }
+// CHECK: 107: { line 24:r0 = 1, line 25:r0 = 2, line 26:r0 = 2, line 27:r0 = 2 }
+// CHECK: 108: { line 24:r0 = 1, line 25:r0 = 2, line 26:r0 = 2, line 27:r0 = 3 }
+// CHECK: 109: { line 24:r0 = 1, line 25:r0 = 2, line 26:r0 = 3, line 27:r0 = 0 }
+// CHECK: 110: { line 24:r0 = 1, line 25:r0 = 2, line 26:r0 = 3, line 27:r0 = 1 }
+// CHECK: 111: { line 24:r0 = 1, line 25:r0 = 2, line 26:r0 = 3, line 27:r0 = 2 }
+// CHECK: 112: { line 24:r0 = 1, line 25:r0 = 2, line 26:r0 = 3, line 27:r0 = 3 }
+// CHECK: 113: { line 24:r0 = 1, line 25:r0 = 3, line 26:r0 = 0, line 27:r0 = 0 }
+// CHECK: 114: { line 24:r0 = 1, line 25:r0 = 3, line 26:r0 = 0, line 27:r0 = 1 }
+// CHECK: 115: { line 24:r0 = 1, line 25:r0 = 3, line 26:r0 = 0, line 27:r0 = 2 }
+// CHECK: 116: { line 24:r0 = 1, line 25:r0 = 3, line 26:r0 = 0, line 27:r0 = 3 }
+// CHECK: 117: { line 24:r0 = 1, line 25:r0 = 3, line 26:r0 = 1, line 27:r0 = 0 }
+// CHECK: 118: { line 24:r0 = 1, line 25:r0 = 3, line 26:r0 = 1, line 27:r0 = 1 }
+// CHECK: 119: { line 24:r0 = 1, line 25:r0 = 3, line 26:r0 = 1, line 27:r0 = 2 }
+// CHECK: 120: { line 24:r0 = 1, line 25:r0 = 3, line 26:r0 = 1, line 27:r0 = 3 }
+// CHECK: 121: { line 24:r0 = 1, line 25:r0 = 3, line 26:r0 = 2, line 27:r0 = 0 }
+// CHECK: 122: { line 24:r0 = 1, line 25:r0 = 3, line 26:r0 = 2, line 27:r0 = 1 }
+// CHECK: 123: { line 24:r0 = 1, line 25:r0 = 3, line 26:r0 = 2, line 27:r0 = 2 }
+// CHECK: 124: { line 24:r0 = 1, line 25:r0 = 3, line 26:r0 = 2, line 27:r0 = 3 }
+// CHECK: 125: { line 24:r0 = 1, line 25:r0 = 3, line 26:r0 = 3, line 27:r0 = 0 }
+// CHECK: 126: { line 24:r0 = 1, line 25:r0 = 3, line 26:r0 = 3, line 27:r0 = 1 }
+// CHECK: 127: { line 24:r0 = 1, line 25:r0 = 3, line 26:r0 = 3, line 27:r0 = 2 }
+// CHECK: 128: { line 24:r0 = 1, line 25:r0 = 3, line 26:r0 = 3, line 27:r0 = 3 }
+// CHECK: 129: { line 24:r0 = 2, line 25:r0 = 0, line 26:r0 = 0, line 27:r0 = 0 }
+// CHECK: 130: { line 24:r0 = 2, line 25:r0 = 0, line 26:r0 = 0, line 27:r0 = 1 }
+// CHECK: 131: { line 24:r0 = 2, line 25:r0 = 0, line 26:r0 = 0, line 27:r0 = 2 }
+// CHECK: 132: { line 24:r0 = 2, line 25:r0 = 0, line 26:r0 = 0, line 27:r0 = 3 }
+// CHECK: 133: { line 24:r0 = 2, line 25:r0 = 0, line 26:r0 = 1, line 27:r0 = 0 }
+// CHECK: 134: { line 24:r0 = 2, line 25:r0 = 0, line 26:r0 = 1, line 27:r0 = 1 }
+// CHECK: 135: { line 24:r0 = 2, line 25:r0 = 0, line 26:r0 = 1, line 27:r0 = 2 }
+// CHECK: 136: { line 24:r0 = 2, line 25:r0 = 0, line 26:r0 = 1, line 27:r0 = 3 }
+// CHECK: 137: { line 24:r0 = 2, line 25:r0 = 0, line 26:r0 = 2, line 27:r0 = 0 }
+// CHECK: 138: { line 24:r0 = 2, line 25:r0 = 0, line 26:r0 = 2, line 27:r0 = 1 }
+// CHECK: 139: { line 24:r0 = 2, line 25:r0 = 0, line 26:r0 = 2, line 27:r0 = 2 }
+// CHECK: 140: { line 24:r0 = 2, line 25:r0 = 0, line 26:r0 = 2, line 27:r0 = 3 }
+// CHECK: 141: { line 24:r0 = 2, line 25:r0 = 0, line 26:r0 = 3, line 27:r0 = 0 }
+// CHECK: 142: { line 24:r0 = 2, line 25:r0 = 0, line 26:r0 = 3, line 27:r0 = 1 }
+// CHECK: 143: { line 24:r0 = 2, line 25:r0 = 0, line 26:r0 = 3, line 27:r0 = 2 }
+// CHECK: 144: { line 24:r0 = 2, line 25:r0 = 0, line 26:r0 = 3, line 27:r0 = 3 }
+// CHECK: 145: { line 24:r0 = 2, line 25:r0 = 1, line 26:r0 = 0, line 27:r0 = 0 }
+// CHECK: 146: { line 24:r0 = 2, line 25:r0 = 1, line 26:r0 = 0, line 27:r0 = 1 }
+// CHECK: 147: { line 24:r0 = 2, line 25:r0 = 1, line 26:r0 = 0, line 27:r0 = 2 }
+// CHECK: 148: { line 24:r0 = 2, line 25:r0 = 1, line 26:r0 = 0, line 27:r0 = 3 }
+// CHECK: 149: { line 24:r0 = 2, line 25:r0 = 1, line 26:r0 = 1, line 27:r0 = 0 }
+// CHECK: 150: { line 24:r0 = 2, line 25:r0 = 1, line 26:r0 = 1, line 27:r0 = 1 }
+// CHECK: 151: { line 24:r0 = 2, line 25:r0 = 1, line 26:r0 = 1, line 27:r0 = 2 }
+// CHECK: 152: { line 24:r0 = 2, line 25:r0 = 1, line 26:r0 = 1, line 27:r0 = 3 }
+// CHECK: 153: { line 24:r0 = 2, line 25:r0 = 1, line 26:r0 = 2, line 27:r0 = 0 }
+// CHECK: 154: { line 24:r0 = 2, line 25:r0 = 1, line 26:r0 = 2, line 27:r0 = 1 }
+// CHECK: 155: { line 24:r0 = 2, line 25:r0 = 1, line 26:r0 = 2, line 27:r0 = 2 }
+// CHECK: 156: { line 24:r0 = 2, line 25:r0 = 1, line 26:r0 = 2, line 27:r0 = 3 }
+// CHECK: 157: { line 24:r0 = 2, line 25:r0 = 1, line 26:r0 = 3, line 27:r0 = 0 }
+// CHECK: 158: { line 24:r0 = 2, line 25:r0 = 1, line 26:r0 = 3, line 27:r0 = 1 }
+// CHECK: 159: { line 24:r0 = 2, line 25:r0 = 1, line 26:r0 = 3, line 27:r0 = 2 }
+// CHECK: 160: { line 24:r0 = 2, line 25:r0 = 1, line 26:r0 = 3, line 27:r0 = 3 }
+// CHECK: 161: { line 24:r0 = 2, line 25:r0 = 2, line 26:r0 = 0, line 27:r0 = 0 }
+// CHECK: 162: { line 24:r0 = 2, line 25:r0 = 2, line 26:r0 = 0, line 27:r0 = 1 }
+// CHECK: 163: { line 24:r0 = 2, line 25:r0 = 2, line 26:r0 = 0, line 27:r0 = 2 }
+// CHECK: 164: { line 24:r0 = 2, line 25:r0 = 2, line 26:r0 = 0, line 27:r0 = 3 }
+// CHECK: 165: { line 24:r0 = 2, line 25:r0 = 2, line 26:r0 = 1, line 27:r0 = 0 }
+// CHECK: 166: { line 24:r0 = 2, line 25:r0 = 2, line 26:r0 = 1, line 27:r0 = 1 }
+// CHECK: 167: { line 24:r0 = 2, line 25:r0 = 2, line 26:r0 = 1, line 27:r0 = 2 }
+// CHECK: 168: { line 24:r0 = 2, line 25:r0 = 2, line 26:r0 = 1, line 27:r0 = 3 }
+// CHECK: 169: { line 24:r0 = 2, line 25:r0 = 2, line 26:r0 = 2, line 27:r0 = 0 }
+// CHECK: 170: { line 24:r0 = 2, line 25:r0 = 2, line 26:r0 = 2, line 27:r0 = 1 }
+// CHECK: 171: { line 24:r0 = 2, line 25:r0 = 2, line 26:r0 = 2, line 27:r0 = 2 }
+// CHECK: 172: { line 24:r0 = 2, line 25:r0 = 2, line 26:r0 = 2, line 27:r0 = 3 }
+// CHECK: 173: { line 24:r0 = 2, line 25:r0 = 2, line 26:r0 = 3, line 27:r0 = 0 }
+// CHECK: 174: { line 24:r0 = 2, line 25:r0 = 2, line 26:r0 = 3, line 27:r0 = 1 }
+// CHECK: 175: { line 24:r0 = 2, line 25:r0 = 2, line 26:r0 = 3, line 27:r0 = 2 }
+// CHECK: 176: { line 24:r0 = 2, line 25:r0 = 2, line 26:r0 = 3, line 27:r0 = 3 }
+// CHECK: 177: { line 24:r0 = 2, line 25:r0 = 3, line 26:r0 = 0, line 27:r0 = 0 }
+// CHECK: 178: { line 24:r0 = 2, line 25:r0 = 3, line 26:r0 = 0, line 27:r0 = 1 }
+// CHECK: 179: { line 24:r0 = 2, line 25:r0 = 3, line 26:r0 = 0, line 27:r0 = 2 }
+// CHECK: 180: { line 24:r0 = 2, line 25:r0 = 3, line 26:r0 = 0, line 27:r0 = 3 }
+// CHECK: 181: { line 24:r0 = 2, line 25:r0 = 3, line 26:r0 = 1, line 27:r0 = 0 }
+// CHECK: 182: { line 24:r0 = 2, line 25:r0 = 3, line 26:r0 = 1, line 27:r0 = 1 }
+// CHECK: 183: { line 24:r0 = 2, line 25:r0 = 3, line 26:r0 = 1, line 27:r0 = 2 }
+// CHECK: 184: { line 24:r0 = 2, line 25:r0 = 3, line 26:r0 = 1, line 27:r0 = 3 }
+// CHECK: 185: { line 24:r0 = 2, line 25:r0 = 3, line 26:r0 = 2, line 27:r0 = 0 }
+// CHECK: 186: { line 24:r0 = 2, line 25:r0 = 3, line 26:r0 = 2, line 27:r0 = 1 }
+// CHECK: 187: { line 24:r0 = 2, line 25:r0 = 3, line 26:r0 = 2, line 27:r0 = 2 }
+// CHECK: 188: { line 24:r0 = 2, line 25:r0 = 3, line 26:r0 = 2, line 27:r0 = 3 }
+// CHECK: 189: { line 24:r0 = 2, line 25:r0 = 3, line 26:r0 = 3, line 27:r0 = 0 }
+// CHECK: 190: { line 24:r0 = 2, line 25:r0 = 3, line 26:r0 = 3, line 27:r0 = 1 }
+// CHECK: 191: { line 24:r0 = 2, line 25:r0 = 3, line 26:r0 = 3, line 27:r0 = 2 }
+// CHECK: 192: { line 24:r0 = 2, line 25:r0 = 3, line 26:r0 = 3, line 27:r0 = 3 }
+// CHECK: 193: { line 24:r0 = 3, line 25:r0 = 0, line 26:r0 = 0, line 27:r0 = 0 }
+// CHECK: 194: { line 24:r0 = 3, line 25:r0 = 0, line 26:r0 = 0, line 27:r0 = 1 }
+// CHECK: 195: { line 24:r0 = 3, line 25:r0 = 0, line 26:r0 = 0, line 27:r0 = 2 }
+// CHECK: 196: { line 24:r0 = 3, line 25:r0 = 0, line 26:r0 = 0, line 27:r0 = 3 }
+// CHECK: 197: { line 24:r0 = 3, line 25:r0 = 0, line 26:r0 = 1, line 27:r0 = 0 }
+// CHECK: 198: { line 24:r0 = 3, line 25:r0 = 0, line 26:r0 = 1, line 27:r0 = 1 }
+// CHECK: 199: { line 24:r0 = 3, line 25:r0 = 0, line 26:r0 = 1, line 27:r0 = 2 }
+// CHECK: 200: { line 24:r0 = 3, line 25:r0 = 0, line 26:r0 = 1, line 27:r0 = 3 }
+// CHECK: 201: { line 24:r0 = 3, line 25:r0 = 0, line 26:r0 = 2, line 27:r0 = 0 }
+// CHECK: 202: { line 24:r0 = 3, line 25:r0 = 0, line 26:r0 = 2, line 27:r0 = 1 }
+// CHECK: 203: { line 24:r0 = 3, line 25:r0 = 0, line 26:r0 = 2, line 27:r0 = 2 }
+// CHECK: 204: { line 24:r0 = 3, line 25:r0 = 0, line 26:r0 = 2, line 27:r0 = 3 }
+// CHECK: 205: { line 24:r0 = 3, line 25:r0 = 0, line 26:r0 = 3, line 27:r0 = 0 }
+// CHECK: 206: { line 24:r0 = 3, line 25:r0 = 0, line 26:r0 = 3, line 27:r0 = 1 }
+// CHECK: 207: { line 24:r0 = 3, line 25:r0 = 0, line 26:r0 = 3, line 27:r0 = 2 }
+// CHECK: 208: { line 24:r0 = 3, line 25:r0 = 0, line 26:r0 = 3, line 27:r0 = 3 }
+// CHECK: 209: { line 24:r0 = 3, line 25:r0 = 1, line 26:r0 = 0, line 27:r0 = 0 }
+// CHECK: 210: { line 24:r0 = 3, line 25:r0 = 1, line 26:r0 = 0, line 27:r0 = 1 }
+// CHECK: 211: { line 24:r0 = 3, line 25:r0 = 1, line 26:r0 = 0, line 27:r0 = 2 }
+// CHECK: 212: { line 24:r0 = 3, line 25:r0 = 1, line 26:r0 = 0, line 27:r0 = 3 }
+// CHECK: 213: { line 24:r0 = 3, line 25:r0 = 1, line 26:r0 = 1, line 27:r0 = 0 }
+// CHECK: 214: { line 24:r0 = 3, line 25:r0 = 1, line 26:r0 = 1, line 27:r0 = 1 }
+// CHECK: 215: { line 24:r0 = 3, line 25:r0 = 1, line 26:r0 = 1, line 27:r0 = 2 }
+// CHECK: 216: { line 24:r0 = 3, line 25:r0 = 1, line 26:r0 = 1, line 27:r0 = 3 }
+// CHECK: 217: { line 24:r0 = 3, line 25:r0 = 1, line 26:r0 = 2, line 27:r0 = 0 }
+// CHECK: 218: { line 24:r0 = 3, line 25:r0 = 1, line 26:r0 = 2, line 27:r0 = 1 }
+// CHECK: 219: { line 24:r0 = 3, line 25:r0 = 1, line 26:r0 = 2, line 27:r0 = 2 }
+// CHECK: 220: { line 24:r0 = 3, line 25:r0 = 1, line 26:r0 = 2, line 27:r0 = 3 }
+// CHECK: 221: { line 24:r0 = 3, line 25:r0 = 1, line 26:r0 = 3, line 27:r0 = 0 }
+// CHECK: 222: { line 24:r0 = 3, line 25:r0 = 1, line 26:r0 = 3, line 27:r0 = 1 }
+// CHECK: 223: { line 24:r0 = 3, line 25:r0 = 1, line 26:r0 = 3, line 27:r0 = 2 }
+// CHECK: 224: { line 24:r0 = 3, line 25:r0 = 1, line 26:r0 = 3, line 27:r0 = 3 }
+// CHECK: 225: { line 24:r0 = 3, line 25:r0 = 2, line 26:r0 = 0, line 27:r0 = 0 }
+// CHECK: 226: { line 24:r0 = 3, line 25:r0 = 2, line 26:r0 = 0, line 27:r0 = 1 }
+// CHECK: 227: { line 24:r0 = 3, line 25:r0 = 2, line 26:r0 = 0, line 27:r0 = 2 }
+// CHECK: 228: { line 24:r0 = 3, line 25:r0 = 2, line 26:r0 = 0, line 27:r0 = 3 }
+// CHECK: 229: { line 24:r0 = 3, line 25:r0 = 2, line 26:r0 = 1, line 27:r0 = 0 }
+// CHECK: 230: { line 24:r0 = 3, line 25:r0 = 2, line 26:r0 = 1, line 27:r0 = 1 }
+// CHECK: 231: { line 24:r0 = 3, line 25:r0 = 2, line 26:r0 = 1, line 27:r0 = 2 }
+// CHECK: 232: { line 24:r0 = 3, line 25:r0 = 2, line 26:r0 = 1, line 27:r0 = 3 }
+// CHECK: 233: { line 24:r0 = 3, line 25:r0 = 2, line 26:r0 = 2, line 27:r0 = 0 }
+// CHECK: 234: { line 24:r0 = 3, line 25:r0 = 2, line 26:r0 = 2, line 27:r0 = 1 }
+// CHECK: 235: { line 24:r0 = 3, line 25:r0 = 2, line 26:r0 = 2, line 27:r0 = 2 }
+// CHECK: 236: { line 24:r0 = 3, line 25:r0 = 2, line 26:r0 = 2, line 27:r0 = 3 }
+// CHECK: 237: { line 24:r0 = 3, line 25:r0 = 2, line 26:r0 = 3, line 27:r0 = 0 }
+// CHECK: 238: { line 24:r0 = 3, line 25:r0 = 2, line 26:r0 = 3, line 27:r0 = 1 }
+// CHECK: 239: { line 24:r0 = 3, line 25:r0 = 2, line 26:r0 = 3, line 27:r0 = 2 }
+// CHECK: 240: { line 24:r0 = 3, line 25:r0 = 2, line 26:r0 = 3, line 27:r0 = 3 }
+// CHECK: 241: { line 24:r0 = 3, line 25:r0 = 3, line 26:r0 = 0, line 27:r0 = 0 }
+// CHECK: 242: { line 24:r0 = 3, line 25:r0 = 3, line 26:r0 = 0, line 27:r0 = 1 }
+// CHECK: 243: { line 24:r0 = 3, line 25:r0 = 3, line 26:r0 = 0, line 27:r0 = 2 }
+// CHECK: 244: { line 24:r0 = 3, line 25:r0 = 3, line 26:r0 = 0, line 27:r0 = 3 }
+// CHECK: 245: { line 24:r0 = 3, line 25:r0 = 3, line 26:r0 = 1, line 27:r0 = 0 }
+// CHECK: 246: { line 24:r0 = 3, line 25:r0 = 3, line 26:r0 = 1, line 27:r0 = 1 }
+// CHECK: 247: { line 24:r0 = 3, line 25:r0 = 3, line 26:r0 = 1, line 27:r0 = 2 }
+// CHECK: 248: { line 24:r0 = 3, line 25:r0 = 3, line 26:r0 = 1, line 27:r0 = 3 }
+// CHECK: 249: { line 24:r0 = 3, line 25:r0 = 3, line 26:r0 = 2, line 27:r0 = 0 }
+// CHECK: 250: { line 24:r0 = 3, line 25:r0 = 3, line 26:r0 = 2, line 27:r0 = 1 }
+// CHECK: 251: { line 24:r0 = 3, line 25:r0 = 3, line 26:r0 = 2, line 27:r0 = 2 }
+// CHECK: 252: { line 24:r0 = 3, line 25:r0 = 3, line 26:r0 = 2, line 27:r0 = 3 }
+// CHECK: 253: { line 24:r0 = 3, line 25:r0 = 3, line 26:r0 = 3, line 27:r0 = 0 }
+// CHECK: 254: { line 24:r0 = 3, line 25:r0 = 3, line 26:r0 = 3, line 27:r0 = 1 }
+// CHECK: 255: { line 24:r0 = 3, line 25:r0 = 3, line 26:r0 = 3, line 27:r0 = 2 }
+// CHECK: 256: { line 24:r0 = 3, line 25:r0 = 3, line 26:r0 = 3, line 27:r0 = 3 }

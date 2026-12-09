@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX ISA 9.4, red.async: red.async.relaxed.cluster.shared::cluster.mbarrier::complete_tx::bytes.{inc,dec}.u32 (sm_90+). Rubigi only supports .add for this form.
+d0_b0_t0() {
+    red.async.relaxed.cluster.shared::cluster.mbarrier::complete_tx::bytes.inc.u32 [a], 1, [bar];
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/unimplemented/red_async/red.async.inc.u32.sptx.fail --sptx
+// CHECK: Parser Error! Unknown or unsupported PTX instruction 'red.async.relaxed.cluster.shared::cluster.mbarrier::complete_tx::bytes.inc.u32 [a], 1, [bar];' on line 5, col 5.
+// CHECK:     red.async.relaxed.cluster.shared::cluster.mbarrier::complete_tx::bytes.inc.u32 [a], 1, [bar];
+// CHECK:     ^

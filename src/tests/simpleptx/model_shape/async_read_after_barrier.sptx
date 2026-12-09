@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A strong async read observed through a relaxed wait, then fence.acquire,
+// forms an acquire pattern.
+.global .u32 data = 0;
+.global .u32 flag = 0;
+.shared::cta .u32 f = 0;
+.shared::cta .u64 bar = 0;
+
+d0_b0_t0 {
+    st.weak.global.u32 [data], 42;
+    fence.release.sys;
+    st.relaxed.sys.global.u32 [flag], 1;
+}
+
+d0_b0_t1 {
+    mbarrier.init.shared.b64 [bar], 1;
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 done, [bar], 4;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.relaxed.sys [f], [flag], 4, [bar];
+loop: mbarrier.try_wait.relaxed.cta.shared.b64 p, [bar], done;
+    @!p bra loop;
+    assume.eq.pred p, 1;
+    assume(ld.shared.u32 r1, [f]; == 1);
+    fence.acquire.sys;
+    ld.weak.global.u32 r2, [data];
+}
+
+forbid(r2 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/model_shape/async_read_after_barrier.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 1
+// CHECK: 1: { line 22:p = 1, line 23:r1 = 1, line 28:r2 = 42 }

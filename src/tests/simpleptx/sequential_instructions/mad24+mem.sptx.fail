@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = 0;
+
+d0_b0_t0() {
+    mov.s32 r1, 1;
+    mov.s32 r2, 2;
+    mov.s32 r3, 0;
+    mov.s32 r4, 3;
+    mad24.lo.s32 r3, r2, r1, r4;
+    assert(ld.weak.u32 r0, [x]; == 0);
+    assert.eq.s32 r3, 7; // should fail and print { r3 = 5 }
+}
+
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/mad24+mem.sptx.fail --sptx
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 12 'assert.eq.s32 r3, 7;'
+// CHECK: Permitted: 1
+// CHECK: 1: { line 11:r0 = 0, line 12:r3 = 5 }

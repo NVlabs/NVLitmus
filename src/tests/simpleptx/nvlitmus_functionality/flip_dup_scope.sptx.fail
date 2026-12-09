@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Two scopes: malformed, must not parse.
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    atom.gpu.sys.add.u32 r0, [x], 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/flip_dup_scope.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error!
+// CHECK: Instruction: 'atom.gpu.sys.add.u32 r0, [x], 1;'
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 7.
+// CHECK: Form: 'atom{.sem}{.scope}{.space}.op{.noftz}{.level::cache_hint}.type d, [a], b{, cache-policy}'
+// CHECK: Problem: Duplicate '.scope' modifier.
+// CHECK: Expected: at most one '.scope' value.
+// CHECK: Actual: both 'gpu' and 'sys'.
+// CHECK: Fix: Remove one of the conflicting modifiers.

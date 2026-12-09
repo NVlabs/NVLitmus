@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// CTA 0 maps x into CTA 1, maps that address into CTA 2, and stores through
+// it: the store reaches x in CTA 2, not x in CTA 1.
+
+.shared::cta .u32 x = 0;
+.global .u32 flag = 0;
+
+d0_b0_t0() {
+    mapa.shared::cluster.u32 m1, x, 1;
+    mapa.shared::cluster.u32 m2, m1, 2;
+    st.shared::cluster.u32 [m2], 42;
+    fence.release.cluster;
+    st.relaxed.cluster.u32 [flag], 1;
+}
+
+d0_b1_t0() {
+    while(ld.relaxed.cluster.u32 r0, [flag]; == 0);
+    fence.acquire.cluster;
+    ld.weak.shared::cta.u32 r1, [x];
+    assert.eq.u32 r1, 0;
+}
+
+d0_b2_t0() {
+    while(ld.relaxed.cluster.u32 r2, [flag]; == 0);
+    fence.acquire.cluster;
+    ld.weak.shared::cta.u32 r3, [x];
+    assert.eq.u32 r3, 42;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/statespaces/shared_remote_double_mapa.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 21:r1 = 0, line 28:r3 = 42 }

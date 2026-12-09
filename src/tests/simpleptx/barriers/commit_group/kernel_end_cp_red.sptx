@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .s32 a = 1;
+.global .s32 g = 0;
+.global .s32 counter = 0;
+
+// Thread 0 copies a to global g with cp.async.bulk, commit_group and wait_group 0,
+// then increments counter (release); thread 1 polls counter (acquire), then reads g.
+
+// OUTCOME: The assertion passes, that is the only outcome allowed is when g==1
+
+// RATIONALE: This is the correct use of cp.async.bulk bulk_group operations with an atomic counter to signal completion to another thread. Thread 1 should poll until counter is > 1 signalling that a async cp from a to g has completed. Since the counter add and the async ops are not ordered, the add must use release semantics
+
+d0_b0_t0() {
+    mov.s32 %r1, 0;
+    mov.s32 %r2, 0;
+    .reg .pred p;
+
+    cp.async.bulk.global.shared::cta.bulk_group [g], [a], 4;
+    cp.async.bulk.commit_group;
+    cp.async.bulk.wait_group 0;
+    red.release.gpu.global.add.s32 [counter], 1;
+
+}
+
+d0_b0_t1() {
+    while(ld.acquire.gpu.global.s32 %r1, [counter]; == 0);
+    ld.weak.global.s32 %r2, [g];
+    assert.eq.s32 %r2, 1; // PASS
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/commit_group/kernel_end_cp_red.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 29:%r2 = 1 }

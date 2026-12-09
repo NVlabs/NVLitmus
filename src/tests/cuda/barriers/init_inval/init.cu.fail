@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// we should not be able to init an mbarrier with a global object.
+#include <cuda/barrier>
+#include <cuda/atomic>
+
+__global__ cuda::barrier<cuda::thread_scope_block> bar;
+
+// OUTCOME: NVLitmus will fail to compile this program - it is illegal to initialise an mbarrier as global
+
+// RATIONALE: This is not a well-formed test
+
+__device__ void d0_b0_t0() {
+    init(&bar, 1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/cuda/barriers/init_inval/init.cu.fail
+// CHECK: [FAIL]: nvcc failed to compile the CUDA input.

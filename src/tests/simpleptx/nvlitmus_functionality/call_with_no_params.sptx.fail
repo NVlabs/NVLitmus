@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A call without a param-list is not supported and is rejected.
+d0_b0_t0 {
+    call foo;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/call_with_no_params.sptx.fail --sptx
+// CHECK: [FAIL]: Code path not implemented!
+// CHECK: Instruction: 'call foo;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 5.
+// CHECK: Problem: calls without param-list not supported.
+// CHECK: Expected: function call with param-list.
+// CHECK: Actual: 'call foo;'.
+// CHECK: Fix: Use call with a param-list.

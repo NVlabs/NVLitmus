@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// The async op's write to [s] completes before t0 releases [g], so t1's write
+// to [s] is co-after it.
+.shared::cta .u32 s = 0;
+.shared::cta .u32 g = 0;
+.shared::cta .b64 bar = 0;
+
+d0_b0_t0 {
+    mbarrier.init.shared.b64 [bar], 1;
+    st.async.shared::cluster.mbarrier::complete_tx::bytes.u32 [s], 2, [bar];
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 4;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    @!p bra loop;
+    st.release.cta.shared.u32 [g], 1;
+}
+
+d0_b0_t1 {
+    while(ld.acquire.cta.shared.u32 r2, [g]; != 1);
+    st.relaxed.cta.shared.u32 [s], 1;
+    assert(ld.relaxed.cta.shared.u32 r3, [s]; == 1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/model_shape/async_write_coherence_wwc.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 21:r3 = 1 }

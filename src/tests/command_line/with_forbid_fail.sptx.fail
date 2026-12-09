@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Test non-succinct output when a forbid statement fails
+// (the forbidden outcome is observable due to weak ordering).
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [x], 1;
+}
+
+d0_b0_t1 {
+    while(ld.weak.u32 r0, [x]; == 0);
+}
+
+forbid(r0 == 1)
+
+// RUN: nvlitmus --drc --experimental ../src/tests/command_line/with_forbid_fail.sptx.fail --sptx
+// CHECK: [PASS]: All sanity checks succeeded.
+// CHECK: User check on assertion: line 15 'forbid(r0 == 1)'
+// CHECK: [FAIL]: Counterexample { r0 = 1 } is observed.
+// CHECK: [FAIL]: At least one user check failed.

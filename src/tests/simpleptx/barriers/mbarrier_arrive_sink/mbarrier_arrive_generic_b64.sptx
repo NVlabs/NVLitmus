@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Full example of mbarrier.arrive via generic addressing (no `.ss` modifier)
+// on a .shared::cta barrier. t0 initializes + stores + arrives (generic);
+// t1 (same CTA) does try_wait.parity + loads with assert.
+.shared::cta .u32 data = 0;
+.shared::cta .b64 bar = 0;
+
+d0_b0_t0() {
+    .reg .b64 state;
+    mbarrier.init.shared.b64 [bar], 1;
+    barrier.cta.sync 0;
+    st.weak.shared.u32 [data], 42;
+    mbarrier.arrive.release.cta.b64 state, [bar];
+}
+
+d0_b0_t1() {
+    .reg .u32 r;
+    .reg .pred p;
+    barrier.cta.sync 0;
+    mbarrier.try_wait.parity.acquire.cta.shared.b64 p, [bar], 0;
+    assume.eq.pred p, 1;
+    ld.weak.shared.u32 r, [data];
+    assert.eq.u32 r, 42;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_arrive_sink/mbarrier_arrive_generic_b64.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 22:p = 1, line 24:r = 42 }

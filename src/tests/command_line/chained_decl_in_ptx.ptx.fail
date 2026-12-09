@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Chained declaration in raw PTX (no --simpleptx) -> reject.
+
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .global .u32 a = b = 0;
+
+.visible .func _Z8d0_b0_t0v()
+{
+    ret;
+}
+
+// RUN: nvlitmus --ptx ../src/tests/command_line/chained_decl_in_ptx.ptx.fail
+// CHECK: [FAIL]: Multiple declaration syntax 'x = y = ... = ...' is supported in --simpleptx mode only.

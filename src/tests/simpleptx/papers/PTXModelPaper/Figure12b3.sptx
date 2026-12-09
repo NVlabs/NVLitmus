@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 x = y = 0;
+
+// Follows the execution graph events
+d0_b0_t0 {
+    st.weak.shared.u32 [x], 42;
+    st.release.cta.shared.u32 [y], 1;
+}
+
+d0_b0_t1 {
+    fence.sc.cta;
+    assume(ld.acquire.cta.shared.u32 r1, [y]; == 1);
+    add.u32 r1, r1, 1;
+    st.release.cta.shared.u32 [y], r1; // this should work be enough to forbid the cycle where x!= 42 below
+    st.relaxed.cta.shared.u32 [y], 1;
+}
+
+d0_b0_t2 {
+    assume(ld.acquire.cta.shared.u32 r2, [y]; == 2);
+    assert(ld.weak.shared.u32 r3, [x]; == 42);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/papers/PTXModelPaper/Figure12b3.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 13:r1 = 1, line 20:r2 = 2, line 21:r3 = 42 }

@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// t0 calls bar.warp.sync 0x3 (mask names both t0 and t1); t1 does
+// other work but doesn't reach the barrier itself. PTX allows an
+// exited thread to satisfy bar.warp.sync, so this is a soft warning,
+// not a failure.
+
+d0_b0_t0() {
+    bar.warp.sync 0x3;
+}
+
+d0_b0_t1() {
+    mov.u32 r0, 0;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/bar_warp_sync/under_participation.sptx --sptx
+// CHECK: Permitted: 0

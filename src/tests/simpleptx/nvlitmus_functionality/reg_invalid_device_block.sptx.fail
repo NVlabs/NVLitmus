@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.reg .u32 d1_b1_t0:r0 = 0;
+
+d0_b0_t0() {
+    assert.eq.u32 r0, 0;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/reg_invalid_device_block.sptx.fail --sptx
+// CHECK: [FAIL]: Problem: Top-level .reg declaration references 'd1_b1_t0' which is not a thread in the program.
+// CHECK: Expected: Thread name matching one of: 'd0_b0_t0'.
+// CHECK: Actual: 'd1_b1_t0' does not match any thread.
+// CHECK: Fix: Use a thread name that exists in the program, e.g. '.reg .u32 d0_b0_t0:r0 = 0;'.

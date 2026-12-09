@@ -1,0 +1,44 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// WRC: T0 writes [s] (release); T1 reads [s] (acquire) then async-loads
+// [tensordata_shared]; T2 reads [tensordata_shared] then [s]. The mbarrier
+// completion is non-cumulative — T2 may see tensordata_shared==1 yet s==0.
+.shared::cta .u32 tensordata_shared = 0;
+.shared::cta .s32 s = 0;
+.global .u32 tensordata_global = 1;
+.global .b1024 descriptor = 0;
+.shared::cta .b64 bar = 0;
+
+d0_b0_t0() {
+    st.release.cta.shared.s32 [s], 1;
+}
+
+d0_b0_t1 {
+    tensormap.replace.tile.global_address.global.b1024.b64 [descriptor], tensordata_global;
+    tensormap.replace.tile.rank.global.b1024.b32 [descriptor], 0;
+    tensormap.replace.tile.elemtype.global.b1024.b32 [descriptor], 2;
+    tensormap.replace.tile.global_dim.global.b1024.b32 [descriptor], 0, 1;
+    tensormap.replace.tile.element_stride.global.b1024.b32 [descriptor], 0, 1;
+    tensormap.replace.tile.box_dim.global.b1024.b32 [descriptor], 0, 1;
+    fence.proxy.tensormap::generic.release.cta;
+    fence.proxy.tensormap::generic.acquire.cta;
+
+    assume(ld.acquire.cta.shared.s32 r1, [s]; == 1);
+    mbarrier.init.shared.b64 [bar], 1;
+    cp.async.bulk.tensor.1d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tensordata_shared], [descriptor, {0}], [bar];
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 4;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    @!p bra loop;
+    assume.eq.pred p, 1;
+}
+
+d0_b0_t2() {
+    while(ld.relaxed.cta.shared.u32 r3, [tensordata_shared]; != 1);
+    permit(ld.shared.s32 r4, [s]; == 0|1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/cp_async_bulk_tensor/cp.async.bulk.tensor.mbarrier.WRC.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 26:r1 = 1, line 32:p = 1, line 37:r4 = 0 }
+// CHECK: 2: { line 26:r1 = 1, line 32:p = 1, line 37:r4 = 1 }

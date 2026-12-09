@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 value = 42;
+.global .b8 arr[5] = {104, 101, 108, 108, 111};
+
+d0_b0_t0() {
+    ld.u32 r1, [value];
+    assert.eq.u32 r1, 42;
+    ld.b8 r2, [arr+0];
+    assert.eq.b8 r2, 104;
+    ld.b8 r3, [arr+1];
+    assert.eq.b8 r3, 101;
+
+    // make sure the addresses themselves aren't assumed to be zero-initialized
+    permit.ne.u32 r1, 0;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/global_const.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 10:r2 = 104, line 12:r3 = 101, line 15:r1 = 42, line 8:r1 = 42 }

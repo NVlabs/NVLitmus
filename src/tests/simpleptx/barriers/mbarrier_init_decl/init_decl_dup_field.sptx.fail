@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Duplicate field name -> parse error.
+
+.shared::cta .mbarrier.b64 bar = ( phase = 0, phase = 1 );
+
+d0_b0_t0 () {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_decl/init_decl_dup_field.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Duplicate field in mbarrier initialiser.
+// CHECK: Problem: Field 'phase' specified more than once.
+// CHECK: Line: 5.
+// CHECK: Expected: Each named field at most once.
+// CHECK: Actual: 'phase' appears at least twice.
+// CHECK: Fix: Remove the duplicate.
+// CHECK: .shared::cta .mbarrier.b64 bar = ( phase = 0, phase = 1 );
+// CHECK:                                                    ^

@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// To do any work with the TMA we need a tensor and a tensormap descriptor
+// The simplest way to set up a descriptor (at the PTX level) is to use tensormap.replace
+
+// element_stride != 1 not supported
+.shared::cta .u8 tensor[2] = {1,2}; // assume we have a 1d tensor
+.global .b1024 descriptor = 0;
+
+d0_b0_t0() {
+    tensormap.replace.tile.element_stride.global.b1024.b32 [descriptor], 0, 42;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/tensormap/tensormap.replace_init7.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'tensormap.replace.tile.element_stride.global.b1024.b32 [descriptor], 0, 42;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 11.
+// CHECK: Problem: tensormap.replace element_stride other than 1 is unimplemented.
+// CHECK: Expected: element_stride is 1.
+// CHECK: Actual: element_stride is 42.
+// CHECK: Fix: Use 1.

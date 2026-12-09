@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Early-exit litmus (simpleptx unconstrained shape); no assert or permit so --all lists Permitted: 0.
+.global .u32 message = 0;
+
+d0_b0_t1 {
+    ld.b32 %r2,[message];
+    setp.eq.s32 	%p2, %r2, 0;
+    @%p2 ret;
+    ld.u32 	%r4, [message];
+    setp.eq.s32 	%p3, %r4, 0;
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/command_line/with_sptx_unconstrained_all_succinct.sptx --sptx
+// CHECK: Permitted: 0

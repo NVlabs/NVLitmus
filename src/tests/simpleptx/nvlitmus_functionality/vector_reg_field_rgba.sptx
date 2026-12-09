@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Vector field references `.r/.g/.b/.a` (color aliases for `.x/.y/.z/.w`).
+d0_b0_t0 {
+    .reg .v4 .b32 quad;
+    mov.b32 quad.r, 11;
+    mov.b32 quad.g, 22;
+    mov.b32 quad.b, 33;
+    mov.b32 quad.a, 44;
+}
+
+allow(quad.r == 11 && quad.g == 22 && quad.b == 33 && quad.a == 44)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/vector_reg_field_rgba.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 12:quad.a = 44, line 12:quad.b = 33, line 12:quad.g = 22, line 12:quad.r = 11 }

@@ -1,0 +1,54 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .s32 a = 0;
+.shared::cta .s32 b = 0;
+.shared::cta .s32 c = 0;
+.shared::cta .s32 d = 0;
+.global .s32 g = 1;
+.global .s32 h = 1;
+.global .s32 i = 1;
+.global .s32 j = 1;
+.shared::cta .b64 bar = 0;
+
+// OUTCOME: NVlitmus fails - all assertions fail because there are two commit groups but the wait group only waits for 1 group completion
+// which means the other group can fail and we observe racy values
+
+// RATIONALE: issuing the incorrect number of wait groups can induce data races
+
+//This is what a correct cp.async looks like
+// does 2 copies
+// puts them in a commit group and waits on their completion
+
+d0_b0_t0() {
+    mov.s32 %r1, 0;
+    mov.s32 %r2, 0;
+    mov.s32 %r3, 0;
+    .reg .pred p;
+
+    cp.async.ca.shared::cta.global [a], [g], 4;
+    cp.async.ca.shared::cta.global [b], [h], 4;
+    cp.async.commit_group; // commit group 1
+    cp.async.ca.shared::cta.global [c], [i], 4;
+    cp.async.ca.shared::cta.global [d], [j], 4;
+    cp.async.commit_group; // commit group 2
+    cp.async.wait_group 1;
+
+    ld.weak.shared.s32 %r1, [a];
+    ld.weak.shared.s32 %r3, [b];
+    assume.eq.s32 %r1, 1; // assuming the first commit group succeeds
+    assume.eq.s32 %r3, 1;
+    ld.weak.shared.s32 %r5, [c];
+    ld.weak.shared.s32 %r7, [d];
+    assert.eq.s32 %r5, 1; // fails - can race on c and d
+    assert.eq.s32 %r7, 1; // and vice versa if group 2 succeeds
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/commit_group/cp.async.commit_group2.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 42 'assert.eq.s32 %r5, 1;'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 43 'assert.eq.s32 %r7, 1;'
+// CHECK: Permitted: 4
+// CHECK: 1: { line 38:%r1 = 1, line 39:%r3 = 1, line 42:%r5 = 0, line 43:%r7 = 0 }
+// CHECK: 2: { line 38:%r1 = 1, line 39:%r3 = 1, line 42:%r5 = 0, line 43:%r7 = 1 }
+// CHECK: 3: { line 38:%r1 = 1, line 39:%r3 = 1, line 42:%r5 = 1, line 43:%r7 = 0 }
+// CHECK: 4: { line 38:%r1 = 1, line 39:%r3 = 1, line 42:%r5 = 1, line 43:%r7 = 1 }

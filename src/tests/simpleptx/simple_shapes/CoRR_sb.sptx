@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Tests CoRR pattern
+.global .u32 x;
+
+d0_b0_t0() {
+    st.release.sys.u32 [x], 1;
+    ret;
+}
+
+d0_b0_t1() {
+    ld.acquire.sys.u32 r0, [x];
+    ld.acquire.sys.u32 r1, [x];
+    assume.eq.u32 r0, 1;
+    assert.ne.u32 r1, 0;
+    ret;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/simple_shapes/CoRR_sb.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 14:r0 = 1, line 15:r1 = 1 }

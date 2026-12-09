@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// this test ensures we accept only valid parity bits 0,1
+d0_b0_t0 {
+    loop: mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 p, [mbar], 5;
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/st/parity_bad_bit.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 p, [mbar], 5;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 5.
+// CHECK: Problem: try_wait.parity phaseParity arg is not in 0 or 1.
+// CHECK: Expected: Arg is 0 or 1.
+// CHECK: Actual: Arg is '5'.
+// CHECK: Fix: Ensure arg is 0 or 1.

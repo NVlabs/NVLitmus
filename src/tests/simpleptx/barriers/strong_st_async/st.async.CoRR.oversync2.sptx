@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// CoRR oversync — st.async uses sys scope.
+.shared::cta .u32 s = 0;
+.shared::cta .b64 bar = 0;
+d0_b0_t0 {
+    mbarrier.init.shared.b64 [bar], 1;
+    st.async.relaxed.sys.shared::cluster.mbarrier::complete_tx::bytes.u32  [s], 1, [bar];
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 4;
+    mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    assume.eq.pred p, 1;
+    ld.weak.shared.u32 r1, [s];
+    ld.weak.shared.u32 r2, [s];
+}
+
+forbid(r1 == 1 && r2 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_st_async/st.async.CoRR.oversync2.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 11:p = 1, line 16:r1 = 1, line 16:r2 = 1 }

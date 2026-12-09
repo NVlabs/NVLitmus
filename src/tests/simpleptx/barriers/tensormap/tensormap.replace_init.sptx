@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// To do any work with the TMA we need a tensor and a tensormap descriptor
+// The simplest way to set up a descriptor (at the PTX level) is to use tensormap.replace
+.global .u8 tensor[2] = {1,2}; // assume we have a 1d tensor
+.global .b1024 descriptor = 0;
+
+d0_b0_t0() {
+    tensormap.replace.tile.rank.global.b1024.b32 [descriptor], 0; // == rank 1 tensor (1D)
+    tensormap.replace.tile.global_address.global.b1024.b64 [descriptor], tensor;
+    tensormap.replace.tile.elemtype.global.b1024.b32 [descriptor], 0; // == u8 type
+    tensormap.replace.tile.global_dim.global.b1024.b32 [descriptor], 0, 2; // elements
+    // The element stride array must be always initialized:
+    // if no jump over is required then element_stride values must be set to 1.
+    tensormap.replace.tile.element_stride.global.b1024.b32 [descriptor], 0, 1;
+    // When all elements of the element_stride are equal to one, the box_dim
+    // specifies number of elements to access.
+    tensormap.replace.tile.box_dim.global.b1024.b32 [descriptor], 0, 2;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/tensormap/tensormap.replace_init.sptx --sptx
+// CHECK: Permitted: 0

@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Hex literal as the initial value of a .global declaration.
+.global .u32 x = 0xdeadbeef;
+
+d0_b0_t0() {
+    ld.weak.u32 r0, [x];
+}
+
+allow(r0 == 0xdeadbeef)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/hex_initial_decl.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 10:r0 = 3735928559 }

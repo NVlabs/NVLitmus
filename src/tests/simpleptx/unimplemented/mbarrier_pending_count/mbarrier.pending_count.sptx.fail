@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX ISA 9.4, mbarrier.pending_count: mbarrier.pending_count.b64 count, state (sm_80+). Not supported by rubigi.
+d0_b0_t0() {
+    mbarrier.pending_count.b64 count, state;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/unimplemented/mbarrier_pending_count/mbarrier.pending_count.sptx.fail --sptx
+// CHECK: Parser Error! Unknown or unsupported PTX instruction 'mbarrier.pending_count.b64 count, state;' on line 5, col 5.
+// CHECK:     mbarrier.pending_count.b64 count, state;
+// CHECK:     ^

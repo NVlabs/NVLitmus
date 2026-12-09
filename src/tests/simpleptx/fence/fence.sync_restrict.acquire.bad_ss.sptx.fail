@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// acquire with sync_restrict::shared::cta is invalid
+// acquire requires sync_restrict::shared::cluster
+
+d0_b0_t0() {
+    fence.acquire.sync_restrict::shared::cta.cluster;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/fence/fence.sync_restrict.acquire.bad_ss.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'fence.acquire.sync_restrict::shared::cta.cluster;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 7.
+// CHECK: Problem: fence.acquire.sync_restrict requires sync_restrict::shared::cluster.
+// CHECK: Expected: sync_restrict::shared::cluster.
+// CHECK: Actual: sync_restrict::shared::cta.
+// CHECK: Fix: Use fence.acquire.sync_restrict::shared::cluster.cluster.

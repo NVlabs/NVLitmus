@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// allow/forbid: a .pred register is 1 bit wide, so a literal such as 3 is
+// rejected.
+.shared::cta .b64 bar = 0;
+
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 1;
+    mbarrier.arrive.release.cta.shared.b64 st0, [bar], 1;
+    mbarrier.try_wait.parity.acquire.cta.shared.b64 p, [bar], 0;
+}
+
+allow(p == 3)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_pred_literal_too_wide.sptx.fail --sptx
+// CHECK: [FAIL]: Line: line 13.
+// CHECK-NEXT: Problem: Literal '3' does not fit in the 1-bit operand.
+// CHECK-NEXT: Expected: a literal that fits in the operand's width.
+// CHECK-NEXT: Actual: '3'.
+// CHECK-NEXT: Fix: use a smaller literal.

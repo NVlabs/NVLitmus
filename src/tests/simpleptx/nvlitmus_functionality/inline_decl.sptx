@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// tests we can parse multiple decls of the form x = y = ... = 2;
+.global .u32 x = y = 2;
+
+d0_b0_t0 {
+    assert(ld.weak.u32 r0, [x]; == 2);
+    assert(ld.weak.u32 r0, [y]; == 2);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/inline_decl.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 7:r0 = 2, line 8:r0 = 2 }

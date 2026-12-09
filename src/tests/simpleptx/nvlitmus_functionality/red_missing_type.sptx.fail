@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// `red.add [x], 1;` lacks its required .type modifier and is rejected.
+.global .u32 x = 0;
+d0_b0_t0() {
+    red.add [x], 1;
+}
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/red_missing_type.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error!
+// CHECK: Instruction: 'red.add [x], 1;'
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 6.
+// CHECK: Form: 'red{.sem}{.scope}{.space}.op{.noftz}{.level::cache_hint}.type          [a], b{, cache-policy}'
+// CHECK: Problem: Missing required modifier '.type'.
+// CHECK: Expected: one of { b32, b64, bf16, bf16x2, f16, f16x2, f32, f64, s32, s64, u32, u64 } required.
+// CHECK: Actual: Modifier not supplied.
+// CHECK: Fix: Supply the missing '.type' modifier.
+// CHECK:     red.add [x], 1;
+// CHECK:     ^

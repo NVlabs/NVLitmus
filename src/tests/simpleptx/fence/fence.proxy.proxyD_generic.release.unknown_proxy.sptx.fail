@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// proxyD is not a proxy kind, so the fence must be rejected
+
+d0_b0_t0() {
+    fence.proxy.proxyD::generic.release.cta;
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/fence/fence.proxy.proxyD_generic.release.unknown_proxy.sptx.fail --sptx
+// CHECK: Parser Error! Unknown or unsupported PTX instruction 'fence.proxy.proxyD::generic.release.cta;' on line 6, col 5.
+// CHECK:     fence.proxy.proxyD::generic.release.cta;
+// CHECK:     ^

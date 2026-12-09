@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// To do any work with the TMA we need a tensor and a tensormap descriptor
+// The simplest way to set up a descriptor (at the PTX level) is to use tensormap.replace
+
+//test checks that asserts fail when the field1 and type modifiers are incompatible.
+.global .u8 tensor[2] = {1,2}; // assume we have a 1d tensor
+.global .b1024 descriptor = 0;
+
+d0_b0_t0() {
+    tensormap.replace.tile.global_address.global.b1024.b32 [descriptor], tensor;
+
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/tensormap/tensormap.replace_init.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'tensormap.replace.tile.global_address.global.b1024.b32 [descriptor], tensor;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 11.
+// CHECK: Problem: tensormap.replace type modifier must be b64 when field is global_address or global_stride, else type must be b32.
+// CHECK: Expected: type == 'b64' for field 'global_address'.
+// CHECK: Actual: type == 'b32' for field 'global_address'.
+// CHECK: Fix: Use .b64 for field 'global_address'.

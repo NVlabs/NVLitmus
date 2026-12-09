@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Generic-addressing ld on a .shared::cta variable.
+.shared::cta .u32 x = 42;
+
+d0_b0_t0() {
+    .reg .u32 r1;
+    ld.u32 r1, [x];
+    assert.eq.u32 r1, 42;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/statespaces/generic_ld_shared_cta.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 9:r1 = 42 }

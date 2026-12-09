@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Two .param variables written at adjacent offsets read back through one
+// vector ld.param, each field taking the next element along.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .func _Z8d0_b0_t0v()
+{
+    .reg .v2 .u64 pair;
+    .reg .u64 %rd1, %rd2;
+    .param .align 16 .b8 param0[32];
+
+    mov.u64 %rd1, 7;
+    mov.u64 %rd2, 9;
+    st.param.b64 [param0+16], %rd1;
+    st.param.b64 [param0+24], %rd2;
+    ld.param.v2.b64 {pair.x, pair.y}, [param0+16];
+    assert.eq.u64 pair.x, 7;
+    assert.eq.u64 pair.y, 9;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/param/st_ld_param_roundtrip_vector.ptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 20:pair.x = 7, line 21:pair.y = 9 }

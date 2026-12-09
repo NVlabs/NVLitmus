@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// .e4m3 literal form: negative decimal (b8-read bits; e4m3 is non-IEEE).
+.global .e4m3 a = -2.0;
+d0_b0_t0() {
+    ld.global.b8 r0, [a];
+}
+forbid(r0 != 192)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/float_lit_e4m3.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 8:r0 = 192 }

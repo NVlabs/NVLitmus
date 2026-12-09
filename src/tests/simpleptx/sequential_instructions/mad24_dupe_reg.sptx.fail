@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// this test checks that we correctly print an outcome if we use duplicate registers
+d0_b0_t0() {
+    mov.s32 r1, 1;
+    mov.s32 r2, 2;
+    mov.s32 r3, 0;
+    mov.s32 r4, 3;
+    mad24.lo.s32 r3, r2, r1, r4;
+    assert.eq.s32 r3, 7; // should fail as the assertion fails, and print { r3 = 5 }
+    // we do not forbid duplicate registers
+    // ie failure is due to the assertion failing, not due to dupes
+}
+
+d0_b0_t1() {
+    mov.s32 r1, 1;
+    mov.s32 r2, 2;
+    mov.s32 r3, 0;
+    mov.s32 r4, 4;
+    mad24.lo.s32 r3, r2, r1, r4;
+    assert.eq.s32 r3, 8; // also fails: r3 = 2*1 + 4 = 6
+}
+
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/mad24_dupe_reg.sptx.fail --sptx
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 10 'assert.eq.s32 r3, 7;'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t1:line 21 'assert.eq.s32 r3, 8;'
+// CHECK: Permitted: 1
+// CHECK: 1: { line 10:r3 = 5, line 21:r3 = 6 }

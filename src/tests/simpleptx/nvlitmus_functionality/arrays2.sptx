@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// tests whether arrays work
+.global .u64 x[2] = {1,2};
+
+d0_b0_t0 () {
+    assert(ld.weak.u64 r1, [x]; == 1); // should hold
+    assert(ld.weak.u64 r1, [x+8]; == 2); // should hold
+}
+
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/arrays2.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 7:r1 = 1, line 8:r1 = 2 }

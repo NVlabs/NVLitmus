@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// tests whether arrays work
+.global .u64 x[2] = {1,2};
+
+d0_b0_t0 () {
+    assert(ld.weak.b8 r1, [x]; == 1);
+    assert(ld.weak.b8 r1, [x+8]; == 2);
+}
+// NVLitmus does not model mixed-size accesses, so
+// these b8 loads of a 64-bit object do not see its initial value:
+// both read 0 and both asserts fail
+
+
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/arrays.sptx.fail --sptx
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 7 'assert.eq.b8 r1, 1;'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 8 'assert.eq.b8 r1, 2;'
+// CHECK: Permitted: 1
+// CHECK: 1: { line 7:r1 = 0, line 8:r1 = 0 }

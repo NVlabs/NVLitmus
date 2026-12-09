@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// global_address references undeclared variable.
+
+.global .tma.b1024 desc = ( global_address = missing );
+
+d0_b0_t0 () {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/tma_decl/tma_decl_vaddr_undeclared.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Unknown variable referenced as global_address.
+// CHECK: Problem: Variable 'missing' is not declared.
+// CHECK: Line: 5.
+// CHECK: Expected: A previously-declared variable name.
+// CHECK: Actual: 'missing'.
+// CHECK: Fix: Declare the variable before referencing it.
+// CHECK: .global .tma.b1024 desc = ( global_address = missing );
+// CHECK:                                                     ^

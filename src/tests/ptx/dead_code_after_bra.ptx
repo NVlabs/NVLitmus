@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// The instructions after the unconditional bra and after ret are never
+// executed: bra continues execution at its target (PTX ISA 9.4, bra)
+// and ret ends the thread (PTX ISA 9.4, ret), so %x keeps 4.
+.version 9.4
+.target sm_90
+.address_size 64
+.visible .entry dead_code_after_bra()
+{
+.reg .u32 %x;
+mov.u32 %x, 4;
+bra LIVE;
+add.u32 %x, %x, 1;
+mov.u32 %x, 0;
+LIVE:
+assert.eq.u32 %x, 4;
+ret;
+mov.u32 %x, 2;
+}
+
+// RUN: nvlitmus --ptx --succinct --layout 1blocks_1threads ../src/tests/ptx/dead_code_after_bra.ptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 17:%x = 4 }
+// CHECK-NOT: FAIL

@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Initially:
+.shared::cta .u32 message = 0;
+.global .u32 flag = 0;
+.global .u32 other = 0;
+
+// same cluster, different cta
+// stores into shmem of c0_b1
+// loads from shmem of c0_b1 into c0_b0
+d0_b1_t0() {
+    mapa.shared::cluster.u32 m, message, 1;
+    st.shared::cta.u32 [m], 42;
+    st.weak.u32 [other], 13;
+    fence.release.cluster;
+    st.relaxed.cluster.u32 [flag], 1;
+}
+
+d0_b0_t0() {
+    mov.u32 r0, 0;
+    mov.u32 r1, 0;
+    mov.u32 r2, 0;
+    while(ld.relaxed.cluster.u32 r0, [flag]; == 0);
+    fence.acquire.cluster;
+    mapa.shared::cluster.u32 m, message, 1;
+    ld.weak.shared::cluster.u32 r1, [m];
+    ld.weak.u32 r2, [other];
+    assert.eq.u32 r1, 42;
+    assert.eq.u32 r2, 13;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/memory_model_examples/cluster_shared_memory/MP+shared.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 28:r1 = 42, line 29:r2 = 13 }

@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// txCount = -2^20 is outside the tx-count range [-(2^20 - 1), 2^20 - 1] -> parse error.
+
+.shared::cta .mbarrier.b64 bar = ( txCount = -1048576 );
+
+d0_b0_t0 () {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_decl/init_decl_tx_below_range.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Field out of range.
+// CHECK: Problem: Field 'txCount' must be in [-1048575, 1048575].
+// CHECK: Line: 5.
+// CHECK: Expected: Value in [-1048575, 1048575].
+// CHECK: Actual: -1048576.
+// CHECK: Fix: Use a value in [-1048575, 1048575].
+// CHECK: .shared::cta .mbarrier.b64 bar = ( txCount = -1048576 );
+// CHECK:                                                      ^

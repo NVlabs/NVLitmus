@@ -1,0 +1,32 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Fields of an aggregate kernel parameter are read at byte offsets. Each
+// offset names a separate field, so two fields may hold different values.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .entry foo (.param .align 8 .b8 foo_param_0[296])
+{
+    .reg .u64 %in, %out, %v1, %v2;
+    .reg .u32 %a, %b;
+
+    ld.param.u64 %in, [foo_param_0+ 0];
+    ld.param.u64 %out, [foo_param_0+ 8];
+    ld.param.u64 %v1, [foo_param_0 + 280];
+    ld.param.u64 %v2, [foo_param_0 + 288];
+
+    cvt.u32.u64 %a, %in;
+    and.b32 %a, %a, 1;
+    cvt.u32.u64 %b, %out;
+    and.b32 %b, %b, 1;
+    permit.eq.u32 %a, 0|1;
+    permit.eq.u32 %b, 0|1;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/param/ld_param_offsets.ptx
+// CHECK: Permitted: 4
+// CHECK: 1: { line 23:%a = 0, line 24:%b = 0 }
+// CHECK: 2: { line 23:%a = 0, line 24:%b = 1 }
+// CHECK: 3: { line 23:%a = 1, line 24:%b = 0 }
+// CHECK: 4: { line 23:%a = 1, line 24:%b = 1 }

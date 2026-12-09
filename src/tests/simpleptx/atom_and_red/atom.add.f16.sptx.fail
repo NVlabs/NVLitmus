@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// atom.add on .f16 requires .noftz (PTX ISA 9.4, atom, Table 41).
+.global .b16 x = 0;
+
+d0_b0_t0() {
+    atom.relaxed.gpu.add.f16 r0, [x], 1;
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/atom_and_red/atom.add.f16.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error!
+// CHECK: Instruction: 'atom.relaxed.gpu.add.f16 r0, [x], 1;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 7.
+// CHECK: Problem: atom.add.f16 requires .noftz.
+// CHECK: Expected: .noftz, which the PTX ISA requires for atom.add on .f16, .f16x2, .bf16 and .bf16x2.
+// CHECK: Actual: no .noftz.
+// CHECK: Fix: Add .noftz.

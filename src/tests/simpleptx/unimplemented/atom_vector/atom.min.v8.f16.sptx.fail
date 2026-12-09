@@ -1,0 +1,9 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX ISA 9.4, atom: atom{...}{.global}.{add,min,max}.noftz.v8.f16 (sm_90+). Not supported by rubigi.
+d0_b0_t0() {
+    atom.relaxed.gpu.global.min.noftz.v8.f16 {r1, r2, r3, r4, r5, r6, r7, r8}, [a], {r9, r10, r11, r12, r13, r14, r15, r16};
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/unimplemented/atom_vector/atom.min.v8.f16.sptx.fail --sptx
+// CHECK: Parser Error! Unknown or unsupported PTX instruction

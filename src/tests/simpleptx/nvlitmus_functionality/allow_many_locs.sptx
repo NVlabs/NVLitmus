@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Stress test: many memory locations in allow/forbid statements.
+
+.global .u32 a = b = c = d = e = f = g = h = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [a], 1;
+    st.weak.u32 [b], 2;
+    st.weak.u32 [c], 3;
+    st.weak.u32 [d], 4;
+}
+
+d0_b0_t1 {
+    st.weak.u32 [e], 5;
+    st.weak.u32 [f], 6;
+    st.weak.u32 [g], 7;
+    st.weak.u32 [h], 8;
+}
+
+allow(a == 1 && b == 2 && c == 3 && d == 4 && e == 5 && f == 6 && g == 7 && h == 8)
+allow(a == 1 || b == 2 || c == 3 || d == 4 || e == 5 || f == 6 || g == 7 || h == 8)
+forbid(a == 99 && b == 99 && c == 99 && d == 99)
+forbid(e == 99 || f == 99 || g == 99 || h == 99)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_many_locs.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { a = 1, b = 2, c = 3, d = 4, e = 5, f = 6, g = 7, h = 8 }

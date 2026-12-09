@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 s = 0;
+.global .u32 g = 1;
+.shared::cta .b64 bar = 0;
+
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 1;
+    cp.async.bulk.shared::cluster.shared::cta.mbarrier::complete_tx::bytes.L2::cache_hint [s], [s], 4, [bar];
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/command_line/with_cp_async_bulk_cache_hint_cta_to_cluster.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'cp.async.bulk.shared::cluster.shared::cta.mbarrier::complete_tx::bytes.L2::cache_hint [s], [s], 4, [bar];'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 9.
+// CHECK: Problem: cache hint on cp.async.bulk from shared::cta to shared::cluster.
+// CHECK: Expected: no .L2::cache_hint or cache-policy.
+// CHECK: Actual: .L2::cache_hint is set.
+// CHECK: Fix: Remove .L2::cache_hint and cache-policy.

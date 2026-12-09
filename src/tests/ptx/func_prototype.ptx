@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A .func prototype before its definition, returning an aligned aggregate.
+.version 9.4
+.target sm_100a
+.address_size 64
+
+.func (.param .align 16 .b8 func_retval0[16]) f
+(
+    .param .b64 f_param_0
+)
+;
+
+.func (.param .align 16 .b8 func_retval0[16]) f(
+    .param .b64 f_param_0
+)
+{
+    ret;
+}
+
+.visible .func () _Z8d0_b0_t0v ()
+{
+    ret;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/func_prototype.ptx
+// CHECK: Permitted: 0

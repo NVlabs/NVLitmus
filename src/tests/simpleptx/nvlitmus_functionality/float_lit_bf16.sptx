@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// .bf16 literal forms: negative decimal, signed exponent (b16-read bits).
+.global .bf16 a = -2.5;
+.global .bf16 b = 2e1;
+d0_b0_t0() {
+    ld.global.b16 r0, [a];
+    ld.global.b16 r1, [b];
+}
+forbid(r0 != 49184 || r1 != 16800)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/float_lit_bf16.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 10:r0 = 49184, line 10:r1 = 16800 }

@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// The value read from a parameter spans the width of the load, so a 64-bit
+// read may exceed what a byte-wide field could hold.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .entry foo (.param .align 8 .b8 foo_param_0[296])
+{
+    .reg .u64 %a;
+    .reg .u32 %r;
+    .reg .pred %p;
+
+    ld.param.u64 %a, [foo_param_0+ 0];
+    setp.gt.u64 %p, %a, 255;
+    selp.u32 %r, 1, 0, %p;
+    permit.eq.u32 %r, 0|1;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/param/ld_param_width_range.ptx
+// CHECK: Permitted: 2
+// CHECK: 1: { line 18:%r = 0 }
+// CHECK: 2: { line 18:%r = 1 }

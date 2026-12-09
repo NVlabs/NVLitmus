@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// expectedCount is mbarrier.init's count, which is at least 1 -> parse error.
+
+.shared::cta .mbarrier.b64 bar = ( expectedCount = 0 );
+
+d0_b0_t0 () {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_decl/init_decl_expected_zero.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Field out of range.
+// CHECK: Problem: Field 'expectedCount' must be in [1, 1048575].
+// CHECK: Line: 5.
+// CHECK: Expected: Value in [1, 1048575].
+// CHECK: Actual: 0.
+// CHECK: Fix: Use a value in [1, 1048575].
+// CHECK: .shared::cta .mbarrier.b64 bar = ( expectedCount = 0 );
+// CHECK:                                                     ^

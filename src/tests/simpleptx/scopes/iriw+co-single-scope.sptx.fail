@@ -1,0 +1,32 @@
+// SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = 0;
+
+d0_b0_t0() {
+  st.relaxed.gpu.u32 [x], 1;
+}
+
+d0_b0_t1 () {
+  st.relaxed.gpu.u32 [x], 2;
+}
+
+d0_b1_t2 () {
+  ld.relaxed.gpu.u32 r1, [x];
+  ld.relaxed.gpu.u32 r2, [x];
+
+  assume.eq.u32 r1, 2;
+  assume.eq.u32 r2, 1;
+}
+
+d0_b1_t3 () {
+  ld.relaxed.gpu.u32 r3, [x];
+  ld.relaxed.gpu.u32 r4, [x];
+
+  assume.eq.u32 r3, 1;
+  permit.eq.u32 r4, 2;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/scopes/iriw+co-single-scope.sptx.fail --sptx
+// CHECK: [FAIL]: thread d0_g0_c0_b1_t3:line 26 'permit.eq.u32 r4, 2;'
+// CHECK: Permitted: 1
+// CHECK: 1: { line 17:r1 = 2, line 18:r2 = 1, line 25:r3 = 1, line 26:r4 = 1 }

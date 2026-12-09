@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// With declarative init: the 'Use without init' sanity check must not false-positive.
+.shared::cta .mbarrier.b64 bar = ( expectedCount = 1 );
+.shared::cta .u32 a = 0;
+
+d0_b0_t0() {
+    st.weak.shared.u32 [a], 42;
+    mbarrier.arrive.release.cta.shared.b64 state, [bar], 1;
+}
+
+d0_b0_t1() {
+    mbarrier.try_wait.acquire.cta.parity.shared.b64 p, [bar], 0;
+    assume.eq.pred p, 1;
+    ld.weak.shared.u32 r, [a];
+    assert.eq.u32 r, 42;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_inval/mbarrier_use_decl_init.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 14:p = 1, line 16:r = 42 }

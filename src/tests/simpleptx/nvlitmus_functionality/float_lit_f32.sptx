@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// .f32 literal forms: negative decimal, signed exponent, 0F hex.
+.global .f32 a = -2.5;
+.global .f32 b = 1e-3;
+.global .f32 c = 0F40490FDB;
+d0_b0_t0() {
+    ld.global.b32 r0, [a];
+    ld.global.b32 r1, [b];
+    ld.global.b32 r2, [c];
+}
+forbid(r0 != 3223322624 || r1 != 981668463 || r2 != 1078530011)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/float_lit_f32.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 12:r0 = 3223322624, line 12:r1 = 981668463, line 12:r2 = 1078530011 }

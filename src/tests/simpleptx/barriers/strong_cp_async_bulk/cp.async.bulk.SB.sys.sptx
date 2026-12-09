@@ -1,0 +1,40 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 data = buffer = 0;
+.shared::cta .u32 out0 = out1 = 0;
+.shared::cta .u64 b0 = b1 = 0;
+
+d0_b0_t0() {
+    st.relaxed.sys.u32 [data], 1;
+    mbarrier.init.shared.b64 [b0], 1;
+
+    // t0 overwrites the buffer
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 complete, [b0],4;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.relaxed.sys.b32 [out0], [buffer], 4, [b0];
+    mbarrier.try_wait.acquire.cta.shared.b64 p0, [b0], complete;
+    assume.eq.pred p0, 1;
+
+    assume(ld.relaxed.gpu.shared.u32 r0, [out0]; == 0);
+}
+
+d0_b0_t1() {
+    st.relaxed.sys.u32 [buffer], 1;
+    mbarrier.init.shared.b64 [b1], 1;
+
+    // t0 overwrites the buffer
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 complete, [b1],4;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.relaxed.sys.b32 [out1], [data], 4, [b1];
+    mbarrier.try_wait.acquire.cta.shared.b64 p1, [b1], complete;
+    assume.eq.pred p1, 1;
+
+    permit(ld.relaxed.gpu.shared.u32 r1, [out1]; == 0|1);
+}
+
+// r0 is always 0 and r1 may be 0 or 1,
+// so the 0-0 outcome is permitted.
+// run '--all' to see.
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_cp_async_bulk/cp.async.bulk.SB.sys.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK: 1: { line 15:p0 = 1, line 17:r0 = 0, line 28:p1 = 1, line 30:r1 = 0 }
+// CHECK: 2: { line 15:p0 = 1, line 17:r0 = 0, line 28:p1 = 1, line 30:r1 = 1 }

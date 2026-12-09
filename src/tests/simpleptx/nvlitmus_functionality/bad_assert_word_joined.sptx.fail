@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// 'assertion' must not be treated as the assert macro (keyword boundary)
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    assertion(ld.weak.u32 r0, [x]; == 0);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/bad_assert_word_joined.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Unknown or unsupported PTX instruction 'assertion(ld.weak.u32 r0, [x]; == 0);' on line 7, col 5.
+// CHECK:     assertion(ld.weak.u32 r0, [x]; == 0);
+// CHECK:     ^

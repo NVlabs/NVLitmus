@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Test that grouped permits print together and fail when
+// one value is never observed (6 is never a valid outcome).
+.global .u32 message = 0;
+
+d0_b0_t0() {
+    st.relaxed.cta.u32 [message], 42;
+}
+
+d0_b0_t1() {
+    permit(ld.relaxed.cta.u32 r1, [message]; == 0|42|6);
+}
+
+// RUN: nvlitmus --sptx ../src/tests/command_line/with_permit_grouping_fail.sptx.fail
+// CHECK: User check on thread d0_g0_c0_b0_t1:line 12 'permit.eq.u32 r1, 0|42|6;'
+// CHECK: [FAIL]: Expected outcome is not observed.
+// CHECK: 1: { r1 = 0 }
+// CHECK: 2: { r1 = 42 }
+// CHECK: [FAIL]: At least one user check failed.

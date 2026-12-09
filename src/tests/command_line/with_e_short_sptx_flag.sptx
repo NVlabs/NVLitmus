@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// -e is short for --experimental: bar.sync without a barrier id is only
+// accepted with it.
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    bar.cta.sync;
+}
+
+// RUN: nvlitmus -e ../src/tests/command_line/with_e_short_sptx_flag.sptx --sptx
+// CHECK-NOT: Assertion failed
+// CHECK: [PASS]: All sanity checks succeeded.

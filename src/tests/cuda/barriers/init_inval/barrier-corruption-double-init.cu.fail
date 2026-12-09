@@ -1,0 +1,71 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+#include <cuda/barrier>
+#include <cuda/atomic>
+#include <cooperative_groups.h>
+
+#pragma nv_diag_suppress static_var_with_dynamic_init
+
+// An mbarrier must be invalidated before its location is re-initialised.
+// OUTCOME: The program is not well-formed (it is missing the inval), so assertions vacuously pass, meaning any outcome allowed including a==1 and b==0.
+
+// RATIONALE: This test describes a case where a barrier is not invalidated after use and before the next use
+// leading to a double-init failure
+
+// does not invalidate mbar between use
+__device__ void d0_b0_t0() {
+    namespace cg = cooperative_groups;
+    cg::cluster_group cluster = cg::this_cluster();
+    __shared__ cuda::barrier<cuda::thread_scope_block> bar;
+    uint64_t *bar_ptr = cuda::device::barrier_native_handle(bar);
+    __shared__ int a;
+    __shared__ int b;
+    init(&bar, 1);
+
+    cuda::ptx::st_async(&a, 1, bar_ptr); // Initialize new barrier for first time in this location
+
+    uint64_t complete = cuda::ptx::mbarrier_arrive_expect_tx(
+        cuda::ptx::sem_release,
+        cuda::ptx::scope_cluster,
+        cuda::ptx::space_shared,
+        bar_ptr,
+        sizeof(int));
+    // the barrier is now in use
+
+    while(!cuda::ptx::mbarrier_try_wait(
+        cuda::ptx::sem_acquire,
+        cuda::ptx::scope_cluster,
+        bar_ptr,
+        complete));
+
+    assert(a == 1); // PASS
+
+    //asm("mbarrier.inval.shared.b64 [%0];" :: "l"(&bar) : "memory");
+    // since this mbar is not invalidated, the re-init below
+    // is undefined behaviour
+
+    init(&bar, 1); // Initialize next barrier in same location
+    // re-initialises a valid mbarrier: UB
+    cuda::ptx::st_async(&b, 2, bar_ptr);
+
+    uint64_t complete2 = cuda::ptx::mbarrier_arrive_expect_tx(
+        cuda::ptx::sem_release,
+        cuda::ptx::scope_cluster,
+        cuda::ptx::space_shared,
+        bar_ptr,
+        sizeof(int));
+
+    while(!cuda::ptx::mbarrier_try_wait(
+        cuda::ptx::sem_acquire,
+        cuda::ptx::scope_cluster,
+        bar_ptr,
+        complete2));
+
+    assert(b == 0); // CAN PASS
+
+    //ie the mbar can fail
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/cuda/barriers/init_inval/barrier-corruption-double-init.cu.fail
+// CHECK: [FAIL]: Sanity check 'Program is legal'
+// CHECK: [FAIL]: Sanity check 'Program has any consistent executions.'
+// CHECK: [FAIL]: command line: print all outcomes.

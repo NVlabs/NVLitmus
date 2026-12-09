@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 x = 0;
+
+d0_b1_t0() {
+    mov.u64 r1, x;
+    cvta.shared.u64 r2, r1;
+    cvta.to.shared.u64 r3, r2;
+    assert.eq.u64 r3, r1;
+}
+
+// RUN: nvlitmus --experimental ../src/tests/simpleptx/sequential_instructions/cvta_shared_round_trip_value.sptx --sptx
+// CHECK: [PASS]: Bad outcome is not observable.

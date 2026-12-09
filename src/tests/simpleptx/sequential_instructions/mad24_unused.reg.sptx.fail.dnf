@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// this test checks that we correctly print an outcome even if the register specified isn't used in the program
+d0_b0_t0() {
+    mov.s32 r1, 1;
+    mov.s32 r2, 2;
+    mov.s32 r3, 0;
+    mov.s32 r4, 3;
+    mad24.lo.s32 r5, r2, r1, r4;
+    assert.eq.s32 r6, 7;
+}
+

@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Test checks error message when non-predicate operand is passed to instruction that expects a predicate
+
+d0_b0_t0(){
+    mov.u32 p, 0;
+    selp.s32 %r2, 1, 0, p;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/movpred_bad_bits2.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'selp.s32 %r2, 1, 0, p;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 7.
+// CHECK: Problem: Non-predicate p is passed to predicate argument to instruction.
+// CHECK: Expected: argument size is 1.
+// CHECK: Actual: non-predicate argument contents.
+// CHECK: Fix: Operand contents size must match instruction's operand size.

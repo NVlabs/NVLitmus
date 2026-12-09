@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Field name with a leading '.' -> parse error (no PTX-modifier syntax here).
+
+.shared::cta .mbarrier.b64 bar = ( .phase = 0 );
+
+d0_b0_t0 () {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_decl/init_decl_dotted_field.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Unknown mbarrier field.
+// CHECK: Problem: '.phase' is not a recognised mbarrier field.
+// CHECK: Line: 5.
+// CHECK: Expected: One of: phase, arriveCount, txCount, expectedCount.
+// CHECK: Actual: '.phase'.
+// CHECK: Fix: Use a recognised field name.
+// CHECK: .shared::cta .mbarrier.b64 bar = ( .phase = 0 );
+// CHECK:                                              ^
+// CHECK: on line 5, col 46

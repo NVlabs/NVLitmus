@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Message Passing Example that uses allow syntax
+
+// Initially
+.global .u32 data = flag = 0;
+
+// Producer, 'device 0, block 0, thread 0'
+d0_b0_t0 {
+    st.weak.u32 [data], 1;
+    st.weak.u32 [flag], 1;
+}
+
+// Consumer, 'device 0, block 0, thread 1'
+d0_b0_t1 {
+    while(ld.weak.u32 r0, [flag]; == 0);
+    ld.weak.u32 r1, [data];
+}
+
+allow(r0 == 1 && r1 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_basic.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 20:r0 = 1, line 20:r1 = 0 }
+// CHECK: 2: { line 20:r0 = 1, line 20:r1 = 1 }

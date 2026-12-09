@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A 0d (f64) literal must have exactly 16 hex digits; a short one is rejected.
+.global .f64 x = 0d400921FB;
+d0_b0_t0() {
+    ld.global.b64 r0, [x];
+}
+allow(r0 == r0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/malformed_0d_width.sptx.fail --sptx
+// CHECK: [FAIL]: Problem: malformed raw FP-bit literal '0d400921FB'.
+// CHECK: Expected: 0f + exactly 8 hex digits (f32) or 0d + exactly 16 (f64).
+// CHECK: Actual: '0d400921FB'.
+// CHECK: Fix: use the right number of hex digits, all 0-9/a-f.

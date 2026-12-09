@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .s32 a = 0;
+.global .s32 g = 1;
+// OUTCOME: The program correctly fails as no sem is provided
+// RATIONALE: cp.async.scope ops also require a sem modifier
+d0_b0_t0() {
+    cp.async.ca.shared::cta.global.sys [a], [g], 4;
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_cp_async/cp.async.no_sem.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'cp.async.ca.shared::cta.global.sys [a], [g], 4;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 8.
+// CHECK: Problem: strong cp.async sem modifier not set.
+// CHECK: Expected: for strong async ops the sem modifier must be set.
+// CHECK: Actual: sem modifier not set.
+// CHECK: Fix: Add sem modifier.

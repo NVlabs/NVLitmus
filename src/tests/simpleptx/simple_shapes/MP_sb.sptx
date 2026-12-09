@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = 0;
+.global .u32 y = 0;
+
+d0_b0_t0() {
+    // Write data with release semantics
+    st.release.sys.u32 [x], 1;
+    st.release.sys.u32 [y], 1;
+}
+
+d0_b0_t1() {
+    mov.u32 r0, 0;
+    mov.u32 r1, 0;
+    // Wait for y with acquire semantics
+    while(ld.acquire.sys.u32 r0, [y]; == 0) {}
+    assert.eq.u32 r0, 1;
+    // Read data with acquire semantics
+    ld.acquire.sys.u32 r1, [x];
+    // With release-acquire, we should see the updated value
+    assert.ne.u32 r1, 0;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/simple_shapes/MP_sb.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 17:r0 = 1, line 21:r1 = 1 }

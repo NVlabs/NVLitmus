@@ -1,0 +1,37 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// shr takes a 32-bit amount for every type, clamped to the width (PTX ISA 9.4,
+// shr).
+
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .func _Z8d0_b0_t0v()
+{
+    .reg .b16 h<3>;
+    .reg .b32 r<4>;
+    .reg .b64 rd<4>;
+    mov.b64 rd1, 1099511627776;
+    mov.u32 r0, 40;
+    shr.u64 rd2, rd1, r0;
+    assert.eq.u64 rd2, 1;
+
+    mov.b64 rd3, 0x8000000000000000;
+    mov.u32 r1, 70;
+    shr.s64 rd3, rd3, r1;
+    assert.eq.u64 rd3, 0xffffffffffffffff;
+
+    mov.b16 h0, 0x8000;
+    mov.u32 r2, 15;
+    shr.u16 h1, h0, r2;
+    assert.eq.u16 h1, 1;
+
+    shr.b16 h2, h0, r1;
+    assert.eq.u16 h2, 0;
+    ret;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/sequential_instructions/shr_widths.ptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 18:rd2 = 1, line 23:rd3 = 18446744073709551615, line 28:h1 = 1, line 31:h2 = 0 }

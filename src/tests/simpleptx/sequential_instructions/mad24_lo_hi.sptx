@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// mad24 multiplies a and b, then adds c to the low (.lo) or high (.hi) 32 bits of the 48-bit product.
+d0_b0_t0 {
+    mov.s32 r1, 1;
+    mov.s32 r2, 2;
+    mov.s32 r3, 0;
+    mov.s32 r4, 3;
+    mad24.lo.s32 r3, r2, r1, r4;
+    assert.eq.s32 r3, 5;
+    mov.u32 r5, 65536;
+    mad24.hi.u32 r6, r5, r5, r4;
+    assert.eq.u32 r6, 65539;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/mad24_lo_hi.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 10:r3 = 5, line 13:r6 = 65539 }

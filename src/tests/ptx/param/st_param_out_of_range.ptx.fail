@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Storing past the end of a declared .param variable is rejected.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .func _Z8d0_b0_t0v()
+{
+    .reg .u64 %rd1;
+    .param .b64 param0;
+
+    mov.u64 %rd1, 7;
+    st.param.b64 [param0+8], %rd1;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/param/st_param_out_of_range.ptx.fail
+// CHECK: [FAIL]: Instruction: 'st.param.b64 [param0+8], %rd1;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 14.
+// CHECK: Problem: Parameter write out of range.
+// CHECK: Expected: a write within 'param0', which is 8 bytes.
+// CHECK: Actual: 8 bytes at offset 8.
+// CHECK: Fix: Write within the declared parameter.

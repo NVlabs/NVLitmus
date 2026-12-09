@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = 0;
+
+d0_b0_t0() {
+    mov.u32 r0, 0;
+    ld.proxy::proxyA.u32 r0, [x];
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/memory_model_examples/proxies/ld.sptx --sptx
+// CHECK: Permitted: 0

@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
+.shared::cta .u32 x = 0;
+
+d0_b1_t0() {
+    mov.u64 r1, x;
+    cvta.shared.u64 r2, r1;
+    cvta.to.shared.u64 r3, r2;
+    cvta.to.shared::cluster.u64 r4, r2;
+    st.shared::cluster.u32 [r3], 1;
+    ld.u32 r5, [r2];
+    ld.shared::cluster.u32 r6, [r4];
+    ld.shared.u32 r7, [x];
+    assert.eq.u32 r5, 1;
+    assert.eq.u32 r6, 1;
+    assert.eq.u32 r7, 1;
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/sequential_instructions/cvta_round_trip.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 15:r5 = 1, line 16:r6 = 1, line 17:r7 = 1 }

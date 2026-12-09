@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// CTA 1 maps x into its own CTA with mapa and uses the result as a
+// .shared::cta address of its own x.
+
+.shared::cta .u32 x = 0;
+
+d0_b0_t0() {
+    mov.u32 r0, 0;
+}
+
+d0_b1_t0() {
+    mapa.shared::cluster.u32 m, x, 1;
+    st.shared::cta.u32 [m], 42;
+    ld.shared::cta.u32 r1, [x];
+    assert.eq.u32 r1, 42;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/statespaces/shared_cta_own_mapa_address.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 16:r1 = 42 }

@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Tests Z6 pattern: t0 writes x=2,y=1; t1 reads y then writes z=1; t2 writes z=2,x=1 then reads x
+.global .u32 x = 0;
+.global .u32 y = 0;
+.global .u32 z = 0;
+
+d0_b0_t0() {
+    st.release.sys.u32 [x], 2;
+    st.release.sys.u32 [y], 1;
+    ret;
+}
+
+d0_b0_t1() {
+    ld.acquire.sys.u32 r0, [y];
+    st.release.sys.u32 [z], 1;
+    assume.eq.u32 r0, 1;
+    ret;
+}
+
+d0_b0_t2() {
+    st.release.sys.u32 [z], 2;
+    st.release.sys.u32 [x], 1;
+    ld.acquire.sys.u32 r0, [x];
+    assume.eq.u32 r0, 1;
+    ld.acquire.sys.u32 r1, [z];
+    assume.eq.u32 r1, 2;
+    ld.acquire.sys.u32 r2, [x];
+    assume.eq.u32 r2, 2;
+    ret;
+} 
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/simple_shapes/Z6_sb.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 17:r0 = 1, line 25:r0 = 1, line 27:r1 = 2, line 29:r2 = 2 }

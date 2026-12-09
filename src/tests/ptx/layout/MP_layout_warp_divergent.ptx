@@ -1,0 +1,38 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// One warp split by tid into two half-warps with separate bar.warp.sync masks.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .global .align 4 .u32 x = 0;
+.visible .global .align 4 .u32 y = 0;
+
+.visible .entry _Z2wdv()
+{
+    mov.u32 r0, %tid.x;
+    setp.lt.u32 %plo, r0, 2;
+    @!%plo bra HI;
+    setp.eq.s32 %pst, r0, 0;
+    @%pst st.weak.u32 [x], 1;
+    bar.warp.sync 0x3;
+    setp.eq.s32 %pld, r0, 1;
+    @!%pld bra END;
+    ld.weak.u32 r1, [x];
+    assert.eq.u32 r1, 1;
+    bra END;
+HI:
+    setp.eq.s32 %pst2, r0, 2;
+    @%pst2 st.weak.u32 [y], 2;
+    bar.warp.sync 0xc;
+    setp.eq.s32 %pld2, r0, 3;
+    @!%pld2 bra END;
+    ld.weak.u32 r2, [y];
+    assert.eq.u32 r2, 2;
+END:
+    ret;
+}
+
+// RUN: nvlitmus --all --ptx --succinct --layout 1blocks_4threads ../src/tests/ptx/layout/MP_layout_warp_divergent.ptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 22:r1 = 1, line 31:r2 = 2 }

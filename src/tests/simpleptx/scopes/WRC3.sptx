@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = 0;
+.global .u32 y = 0;
+
+// WRC with fence.release.cta / fence.acquire.cta and cta-scope y; x is written by another CTA.
+
+d0_b0_t0 () {
+    st.relaxed.gpu.u32 [x], 1;
+}
+
+d0_b1_t0 () {
+    while(ld.relaxed.gpu.u32 r0, [x]; == 0) {}
+    fence.release.cta;
+    st.relaxed.cta.u32 [y], 1;
+}
+
+d0_b1_t1() {
+    while(ld.relaxed.cta.u32 r1, [y]; == 0) {}
+    fence.acquire.cta;
+    assert(ld.weak.u32 r2, [x]; != 0);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/scopes/WRC3.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 21:r2 = 1 }

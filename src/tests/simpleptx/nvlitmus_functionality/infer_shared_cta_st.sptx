@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// x is undeclared and st.weak.shared::cta can only access shared::cta memory.
+
+d0_b0_t0() {
+    st.weak.shared::cta.u32 [x], 1;
+    ld.weak.shared::cta.u32 r0, [x];
+    permit.eq.u32 r0, 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/infer_shared_cta_st.sptx --sptx
+// CHECK-NOT: [FAIL]
+// CHECK: Permitted: 1
+// CHECK-NEXT: 1: { line 8:r0 = 1 }

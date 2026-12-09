@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Float literals in every assertion form: assert/assume/permit (inline) and
+// allow/forbid (post). r* hold f32 1.0 bits (0x3F800000 = 1065353216).
+.global .f32 x = 1.0;
+d0_b0_t0() {
+    assert(ld.global.f32 r0, [x]; == 1.0);
+    assume(ld.global.f32 r1, [x]; == 1.0);
+    permit(ld.global.f32 r2, [x]; == 1.0);
+}
+allow(r0 == 1.0)
+forbid(r0 != 1.0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/float_assert_fp.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 11:r0 = 1065353216, line 12:r0 = 1065353216, line 7:r0 = 1065353216, line 8:r1 = 1065353216, line 9:r2 = 1065353216 }

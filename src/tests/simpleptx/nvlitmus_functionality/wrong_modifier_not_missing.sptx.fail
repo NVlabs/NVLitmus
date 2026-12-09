@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// `ld.badtype r0, [x];` has a wrong .type value; it's a wrong modifier, not a missing one -> generic error.
+.global .u32 x = 0;
+d0_b0_t0() {
+    ld.badtype r0, [x];
+}
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/wrong_modifier_not_missing.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Unknown or unsupported PTX instruction 'ld.badtype r0, [x];' on line 6, col 5.
+// CHECK:     ld.badtype r0, [x];
+// CHECK:     ^

@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// test function parsing error messages
+d0_b0_t0( {
+
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/bad_func.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Expected '.param' or '.reg', but received '{'.
+// CHECK: Line: 4.
+// CHECK: Problem: Unexpected token in function parameter list.
+// CHECK: Expected: '.param' or '.reg' starting each parameter.
+// CHECK: Actual: '{'.
+// CHECK: Fix: Prefix the parameter with '.param' or '.reg'.
+// CHECK: ^

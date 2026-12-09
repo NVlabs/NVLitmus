@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// An acquire fence.proxy pair other than tensormap::generic is rejected without
+// --experimental: PTX has only that pair.
+.global .u32 x = 0;
+d0_b0_t0() {
+    fence.proxy.generic::tensormap.acquire.gpu;
+    ld.u32 r0, [x];
+}
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/fence_proxy_acquire_pair_no_experimental.sptx --sptx
+// CHECK: [FAIL]: Instruction: 'fence.proxy.generic::tensormap.acquire.gpu;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 7.
+// CHECK: Problem: fence.proxy.generic::tensormap is experimental.
+// CHECK: Expected: when --experimental is not set, fence.proxy.tensormap::generic.
+// CHECK: Actual: flag is not set and the proxy pair is generic::tensormap.
+// CHECK: Fix: change your program, or re-run NVLitmus with --experimental.

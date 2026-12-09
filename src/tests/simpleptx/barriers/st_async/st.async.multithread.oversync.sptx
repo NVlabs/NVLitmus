@@ -1,0 +1,40 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .s32 a = 0;
+.shared::cta .b64 bar = 0;
+
+//This is oversyncrhonised because:
+// 1) we use barrier.cluster.arrive + wait
+// 2) we use mbarrier arrive expect_tx release
+// 3) we use ld.acquire
+
+// OUTCOME: The assertion passes, that is the only outcome allowed is when a==1.
+
+// RATIONALE: This is the correct use of mbarrier with st.async, however it is oversynchronised in the ways described above
+
+d0_b0_t0() {
+    mov.s32 %r1, 0;
+    mov.s32 %r2, 0;
+    .reg .pred p;
+
+    mbarrier.init.shared.b64 [bar], 1;
+    barrier.cluster.arrive;
+    barrier.cluster.wait;
+
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 4;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    @!p bra loop;
+
+    ld.acquire.cta.shared.s32 %r1, [a];
+    assert.eq.s32 %r1, 1; // PASS
+}
+
+d0_b0_t1() {
+    barrier.cluster.arrive;
+    barrier.cluster.wait;
+    st.async.shared::cluster.mbarrier::complete_tx::bytes.s32  [a], 1, [bar];
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/st_async/st.async.multithread.oversync.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 29:%r1 = 1 }

@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+d0_b0_t0() {
+    // Test 64-bit floating-point division
+    mov.f64 r0, 6.0;
+    mov.f64 r1, 2.0;
+    div.f64 r2, r0, r1;  // 6.0 / 2.0 = 3.0
+    assert.eq.f64 r2, 3.0;
+
+    ret;
+} 
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/div_f64.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Unknown or unsupported PTX instruction 'div.f64 r2, r0, r1;  // 6.0 / 2.0 = 3.0' on line 7, col 5.
+// CHECK:     div.f64 r2, r0, r1;  // 6.0 / 2.0 = 3.0
+// CHECK:     ^

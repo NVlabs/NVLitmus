@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// expectedCount = 2^20 is outside the expected arrival count range [1, 2^20 - 1]
+// (PTX ISA 9.4, "Contents of the mbarrier object") -> parse error.
+
+.shared::cta .mbarrier.b64 bar = ( expectedCount = 0x100000 );
+
+d0_b0_t0 () {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_decl/init_decl_range.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Field out of range.
+// CHECK: Problem: Field 'expectedCount' must be in [1, 1048575].
+// CHECK: Line: 6.
+// CHECK: Expected: Value in [1, 1048575].
+// CHECK: Actual: 1048576.
+// CHECK: Fix: Use a value in [1, 1048575].
+// CHECK: .shared::cta .mbarrier.b64 bar = ( expectedCount = 0x100000 );
+// CHECK:                                                            ^

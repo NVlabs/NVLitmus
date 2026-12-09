@@ -1,0 +1,38 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// FAIL: shared memory is separate on each device/cluster, so the
+// cross-device while-loops on .shared variables can never terminate.
+.global .u32 data = 0;
+.global .u32 g = 1;
+.shared .u32 flag1 = flag2 = 0;
+.shared .u64 bar = 0;
+// OUTCOME: The assert requires the async cp to be visible to t1
+// RATIONALE: shows cp.async is still not cumulative
+d0_b0_t0 {
+    st.relaxed.sys.u32 [data], 1;
+    fence.release.sys;
+    mbarrier.init.shared.b64 [bar], 1;
+    cp.async.ca.shared::cta.global.relaxed.sys [flag1], [g], 4;
+    cp.async.mbarrier.arrive.shared.b64 [bar];
+    mbarrier.arrive.release.cta.shared.b64 complete, [bar], 1;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    @!p bra loop;
+    assume.eq.pred p, 1;
+}
+
+d1_b0_t1 {
+    while(ld.acquire.sys.shared.u32 r1, [flag1]; != 1);
+    assert.eq.u32 r1, 1;
+    st.release.sys.shared.u32 [flag2], 1;
+}
+
+d2_b0_t2 {
+    while(ld.acquire.sys.shared.u32 r2, [flag2]; != 1);
+    assert.eq.u32 r2, 1;
+    fence.acquire.sys;
+    permit(ld.relaxed.sys.u32 r3, [data]; == 0|1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_cp_async/cp.async.ISA2.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program has at least one well-formed execution.'
+// CHECK: [FAIL]: Sanity check 'Program is legal'

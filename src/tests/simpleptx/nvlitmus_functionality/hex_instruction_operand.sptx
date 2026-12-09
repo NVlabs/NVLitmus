@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Hex literal as an instruction operand: bar.warp.sync membermask
+// and st.weak's immediate.
+.global .u32 x = 0;
+
+d0_b0_t0() {
+    st.weak.u32 [x], 0xff;
+    bar.warp.sync 0x3;
+}
+
+d0_b0_t1() {
+    bar.warp.sync 0x3;
+    ld.weak.u32 r0, [x];
+}
+
+allow(r0 == 0xff)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/hex_instruction_operand.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 17:r0 = 255 }

@@ -1,0 +1,7 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// An empty PTX file gets a short parse error.
+// RUN: nvlitmus --ptx /dev/null
+// CHECK: Parser Error! Expected '.version', but received ''
+// CHECK-EMPTY:
+// CHECK-NEXT: {{^\^$}}

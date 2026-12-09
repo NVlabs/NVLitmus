@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// WWC with async-proxy reads/writes, using async-ops.
+.global .u32 x = flag = 0;
+.shared::cta .u32 s0 = 0;
+.shared::cta .u64 b0 = b1 = 0;
+
+d0_b0_t0() {
+    st.release.sys.u32 [x], 2;
+}
+
+d1_b0_t0() {
+    mbarrier.init.shared.b64 [b0], 1;
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 complete, [b0],4;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.relaxed.sys.b32 [s0], [x], 4, [b0];
+    mbarrier.try_wait.acquire.cta.shared.b64 p0, [b0], complete;
+    assume.eq.pred p0, 1;
+
+    assume(ld.weak.shared.u32 r0, [s0]; == 2);
+    st.release.sys.u32 [flag], 1;
+}
+
+d0_b1_t0() {
+    mbarrier.init.shared.b64 [b1], 1;
+
+    assume(ld.acquire.sys.u32 r1, [flag]; == 1);
+    st.release.sys.u32 [x], 1;
+    assert(ld.relaxed.sys.u32 r1, [x]; == 1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_cp_async_bulk/cp.async.bulk.WWC.cross_device.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 17:p0 = 1, line 19:r0 = 2, line 26:r1 = 1, line 28:r1 = 1 }

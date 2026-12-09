@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 x = f = 0;
+// fence.sc; atom.acq is enough for cumulative ordering
+d0_b0_t0 {
+  st.shared.u32 [x], 1;
+  st.release.cta.shared.u32 [f], 1;
+}
+
+d0_b0_t1 {
+  fence.sc.cta;
+  atom.acquire.cta.shared.add.u32 r0, [f], 1;
+  assume.eq.u32 r0, 1;
+  st.relaxed.cta.shared.u32 [f], 3;
+}
+
+d0_b0_t2 {
+  ld.acquire.cta.shared.u32 r1, [f];
+  assume.eq.u32 r1, 3;
+  assert(ld.shared.u32 r2, [x]; == 1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/ABI/ISA2.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 13:r0 = 1, line 19:r1 = 3, line 20:r2 = 1 }

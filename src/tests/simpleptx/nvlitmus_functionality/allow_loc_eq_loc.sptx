@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Test allow comparing two memory locations.
+// x and y are both written to 1, so x == y is reachable.
+
+.global .u32 x = 0;
+.global .u32 y = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [x], 1;
+}
+
+d0_b0_t1 {
+    st.weak.u32 [y], 1;
+}
+
+allow(x == y)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_loc_eq_loc.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { x = 1, y = 1 }

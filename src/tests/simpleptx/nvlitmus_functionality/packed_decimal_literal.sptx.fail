@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A packed float type has no scalar decimal form; it is rejected (use a 0f bit-pattern literal).
+.global .f16x2 x = 1.5;
+d0_b0_t0() {
+    ld.global.b32 r0, [x];
+}
+allow(r0 == r0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/packed_decimal_literal.sptx.fail --sptx
+// CHECK: [FAIL]: Problem: packed float type 'f16x2' has no scalar decimal literal (got '1.5').
+// CHECK: Expected: a 0f<8 hex digits> bit-pattern literal (the two packed lanes).
+// CHECK: Actual: decimal literal '1.5'.
+// CHECK: Fix: use a 0f/0d bit-pattern literal.

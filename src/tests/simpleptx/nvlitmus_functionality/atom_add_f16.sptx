@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// atom.add.noftz.f16: FP add-RMW, value modeled as opaque 16-bit bit-vector.
+.global .b16 a = 0;
+.reg .b16 d0_b0_t0:r2 = 0;
+d0_b0_t0() {
+    atom.relaxed.gpu.global.add.noftz.f16 r1, [a], r2;
+}
+forbid(r1 != 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/atom_add_f16.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 9:r1 = 0 }

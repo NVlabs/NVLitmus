@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Each CTA of a cluster of two stores its rank to x with st.shared::cluster
+// through the address of x from mov, and loads x: its own x, as variables
+// declared in .shared refer to the current CTA's memory (PTX ISA 9.4, "Shared
+// State Space"). So they do not race, and each CTA reads its own rank.
+.version 9.4
+.target sm_90
+.address_size 64
+.shared .align 4 .u32 x;
+.visible .entry k()
+{
+.reg .b32 %r<4>;
+mov.u32 %r1, x;
+mov.u32 %r2, %cluster_ctarank;
+st.shared::cluster.u32 [%r1], %r2;
+ld.shared.u32 %r3, [x];
+assert.eq.u32 %r3, %r2;
+ret;
+}
+
+// RUN: nvlitmus --ptx --succinct --layout 2blocks_1threads ../src/tests/ptx/cluster/own_cta_mov_cluster_clean.ptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 18:%r2 = 0, line 18:%r2 = 1, line 18:%r3 = 0, line 18:%r3 = 1 }
+// CHECK-NOT: FAIL

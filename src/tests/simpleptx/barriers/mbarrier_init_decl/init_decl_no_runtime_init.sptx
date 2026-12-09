@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX ISA 9.4, mbarrier.init: mbarrier.init [bar], N sets both pending and expected arrival
+// counts to N. A declared mbarrier's arriveCount defaults to expectedCount
+// so this state is the same one produced by runtime init -- no
+// mbarrier.init instruction needed.
+
+.shared::cta .u32 a = 0;
+.shared::cta .mbarrier.b64 bar = ( expectedCount = 1 );
+
+d0_b0_t0 () {
+    .reg .pred p;
+    .reg .b64 complete;
+    st.weak.shared.u32 [a], 1;
+    mbarrier.arrive.release.cta.shared.b64 complete, [bar], 1;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    @!p bra loop;
+    assert(ld.weak.shared.u32 r3, [a]; == 1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_decl/init_decl_no_runtime_init.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 18:r3 = 1 }

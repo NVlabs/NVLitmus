@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Message Passing Example with forbid.
+// With release/acquire fencing, r0==1 && r1==0 is impossible.
+
+.global .u32 data = flag = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [data], 1;
+    st.release.gpu.u32 [flag], 1;
+}
+
+d0_b0_t1 {
+    while(ld.acquire.gpu.u32 r0, [flag]; == 0);
+    ld.weak.u32 r1, [data];
+}
+
+forbid(r0 == 1 && r1 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/forbid_basic.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 18:r0 = 1, line 18:r1 = 1 }

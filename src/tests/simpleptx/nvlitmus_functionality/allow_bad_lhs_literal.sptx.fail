@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Test that allow fails when the left-hand side is a literal.
+
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [x], 1;
+}
+
+d0_b0_t1 {
+    ld.weak.u32 r0, [x];
+}
+
+allow(42 == r0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_bad_lhs_literal.sptx.fail --sptx
+// CHECK: [FAIL]: Assertion: 'allow(42 == r0)'.
+// CHECK: Line: line 15.
+// CHECK: Problem: Left-hand side of allow/forbid comparison must be a register or memory location, not a literal.
+// CHECK: Expected: A register (e.g. r0) or memory location.
+// CHECK: Actual: '42'.
+// CHECK: Fix: Move the literal to the right-hand side of the comparison.

@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.reg .u32 d0_b0_t0:r0 = 1.5;
+
+d0_b0_t0() {
+    assert.eq.u32 r0, 0;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/reg_initial_value_float.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! non-integer value.
+// CHECK: Declaration: .reg .u32 d0_b0_t0:r0 = 1.5;
+// CHECK: Problem: Bad value string '1.5'.
+// CHECK: Line: 3.
+// CHECK: Expected:  integer or hex literal (FP literals need a float type).
+// CHECK: Actual: '1.5'
+// CHECK: .reg .u32 d0_b0_t0:r0 = 1.5;
+// CHECK:                            ^
+// CHECK: on line 3, col 27

@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// We don't support cp async bulk tensorcords that are not {0}
+.shared::cta .b1024 tma_desc = 1;
+.global .b1024 tm = 0;
+
+d0_b0_t0() {
+    cp.async.bulk.tensor.1d.global.shared::cta.bulk_group [tm, {1}], [tma_desc];
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/cp_async_bulk_tensor/cp.async.bulk.tensor.commit_group.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'cp.async.bulk.tensor.1d.global.shared::cta.bulk_group [tm, {1}], [tma_desc];'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 8.
+// CHECK: Problem: cp.async.bulk.tensor tensorCoords value is not supported.
+// CHECK: Expected: tensorCoords == {0}.
+// CHECK: Actual: 1.
+// CHECK: Fix: Use {0} tensorCoords.

@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// .bf16 decl: init-state global initializer + in-function .reg (b16-read bits).
+.global .bf16 x = 1.0;
+d0_b0_t0() {
+    .reg .bf16 f;
+    ld.global.b16 r0, [x];
+}
+forbid(r0 != 16256)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/float_decl_bf16.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 9:r0 = 16256 }

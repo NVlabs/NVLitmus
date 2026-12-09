@@ -1,0 +1,92 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Message Passing Example
+
+// Initially
+.global .u32 data = flag = 0;
+
+// Producer, 'device 0, block 0, thread 0'
+d0_b0_t0 {
+    st.weak.u32 [data], 1;
+    st.release.gpu.u32 [flag], 1;
+}
+
+// Consumer, 'device 0, block 0, thread 1'
+d0_b0_t1 {
+    while(ld.acquire.gpu.u32 r0, [flag]; == 0);
+    ld.weak.u32 r1, [data];
+    // Is data correctly synchronised?
+    assert.eq.u32 r1, 1;
+    // do work with r1...
+}
+
+// RUN: nvlitmus ../src/tests/command_line/with_verbose3_sptx_flag.sptx --sptx -v -v -v
+// CHECK: Contact NVLitmus Developers (nvlitmus_devs@nvidia.com) with questions, comments, or bug reports.
+// CHECK: {{Running:.*with_verbose3_sptx_flag\.sptx ?}}
+// CHECK: ====Parsing Program====
+// CHECK: Parsing SimplePTX test.
+// CHECK: Parsing declaration on line 6, parsed '.global .u32 data = '0' (alignment = 4, length = 1)'.
+// CHECK: Parsing grid on line 9: 'd0_b0_t0'.
+// CHECK: - Parsing instruction on line 10, parsed 'st.weak.u32 [data], 1;'.
+// CHECK: Parsing grid on line 15: 'd0_b0_t1'.
+// CHECK: - Parsing instruction on line 19, parsed 'assert.eq.u32 r1, 1;'.
+// CHECK: Parsing Finished.
+// CHECK: ====Parsing Finished====
+// CHECK: ====Analysing Instruction Sequence====
+// CHECK: digraph for grid d0_b0_t0 {
+// CHECK: <empty - no control flow/loops>;
+// CHECK: digraph for grid d0_b0_t1 {
+// CHECK: WHILE_LOOP_0 [label="WHILE_LOOP_0"];
+// CHECK: Backedge: WHILE_LOOP_0 -> WHILE_LOOP_0
+// CHECK: Analysing thread 'd0_g0_c0_b0_t0'
+// CHECK: - line 10, Instruction i0 'st.weak.u32 [data], 1;', handled 'st'.
+// CHECK: Analysing thread 'd0_g0_c0_b0_t1'
+// CHECK: - line 19, Instruction i6 'assert.eq.u32 r1, 1;', handled 'assert'.
+// CHECK: Adding program relations to model
+// CHECK: - Adding program barrier ops to model
+// CHECK: - Adding program po, fence, ops, nodes to model
+// CHECK: - Constraining object addresses
+// CHECK: ====Initial State====
+// CHECK: { .global .u32 data = '0' (alignment = 4, length = 1), addr: data, solver_val: #x00000000 }
+// CHECK: { .global .u32 flag = '0' (alignment = 4, length = 1), addr: flag, solver_val: #x00000000 }
+// CHECK: ====End Initial State====
+// CHECK: - Adding program assertions to model
+// CHECK: Adding program relations finished
+// CHECK: Release: {
+// CHECK: from_proxy: {
+// CHECK: Constructing communicating relations and checks in model
+// CHECK: - Defining morally strong operations
+// CHECK: Constructing communicating relations finished
+// CHECK: ====Analysis Finished====
+// CHECK: ====Running Sanity Checks====
+// CHECK: Sanity check 'Program has at least one well-formed execution.'
+// CHECK: Starting solver... Solver returned SAT
+// CHECK: [PASS]: Sanity check 'Program has at least one well-formed execution.'
+// CHECK: Sanity check 'Program is legal'
+// CHECK: Starting solver... Solver returned SAT
+// CHECK: [PASS]: Sanity check 'Program is legal'
+// CHECK: [PASS]: Sanity check 'Program has data races.'
+// CHECK: [PASS]: No data races detected!
+// CHECK: [PASS]: All sanity checks succeeded.
+// CHECK: ====Finished Sanity Checks====
+// CHECK: ====Running User Checks====
+// CHECK: User check on thread d0_g0_c0_b0_t1:line 19 'assert.eq.u32 r1, 1;'
+// CHECK: Starting solver... Solver returned UNSAT
+// CHECK: [PASS]: Bad outcome is not observable.
+// CHECK: [PASS]: All user checks succeeded.
+// CHECK: ====Finished User Checks====
+// CHECK: ====NVLitmus Warnings====
+// CHECK: ====End Warnings====
+// CHECK: ====Timing Information====
+// CHECK: Total execution time:
+// CHECK: on analysis
+// CHECK: on compiler
+// CHECK: on parser
+// CHECK: on query 'Program has any consistent executions.'
+// CHECK: on query 'Program has at least one well-formed execution.'
+// CHECK: on query 'Program has data races.'
+// CHECK: on query 'Program is legal'
+// CHECK: on query 'thread d0_g0_c0_b0_t1:line 19 'assert.eq.u32 r1, 1;''
+// CHECK: on solver
+// CHECK: ====End Timing Information====
+// CHECK: Return code: 0

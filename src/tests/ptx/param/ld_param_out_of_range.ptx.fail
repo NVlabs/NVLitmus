@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Reading past the end of the declared parameter is rejected.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .entry foo (.param .align 8 .b8 foo_param_0[16])
+{
+    .reg .u64 %rd1;
+    ld.param.u64 %rd1, [foo_param_0+ 16];
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/param/ld_param_out_of_range.ptx.fail
+// CHECK: [FAIL]: Instruction: 'ld.param.u64 %rd1, [foo_param_0+ 16];'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 11.
+// CHECK: Problem: Parameter access out of range.
+// CHECK: Expected: an access within 'foo_param_0', which is 16 bytes.
+// CHECK: Actual: 8 bytes at offset 16.
+// CHECK: Fix: Access within the declared parameter.

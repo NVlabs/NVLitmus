@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Expected: FAIL (lane-in-mask sanity violation).
+//
+// t31 (lane 31) calls bar.warp.sync with mask 0b011 twice. Both calls give
+// the same sanity query name, so they are checked as one group. NVLitmus
+// reports each failing call itself; the group adds no verdict of its own
+// (no "Bad outcome is not observable" and no failed user check).
+.global .u32 x = 0;
+
+d0_b0_t0() {
+    bar.warp.sync 0b011;
+}
+
+d0_b0_t31() {
+    bar.warp.sync 0b011;
+    bar.warp.sync 0b011;
+}
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/barriers/bar_warp_sync/lane_not_in_mask_repeated.sptx.fail --sptx
+// CHECK: [PASS]: All sanity checks succeeded.
+// CHECK: Line: thread d0_g0_c0_b0_t31:line 16.
+// CHECK: [FAIL]: Sanity check 'Lane 31 not in 0b011 for d0_g0_c0_b0_t31's bar.warp.sync 0b011;'
+// CHECK: Line: thread d0_g0_c0_b0_t31:line 17.
+// CHECK: [FAIL]: Sanity check 'Lane 31 not in 0b011 for d0_g0_c0_b0_t31's bar.warp.sync 0b011;'
+// CHECK-NEXT: See execution graph:
+// CHECK: User check on command line: print all outcomes.
+// CHECK: [PASS]: No outcomes.
+// CHECK: [PASS]: All user checks succeeded.

@@ -1,0 +1,50 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+//% for (producer_store_mo, producer_fence_mo, consumer_load_mo,
+//%         consumer_fence_mo) in itertools.product(
+//%        xptx_store_mos, xptx_fence_mos, xptx_load_mos, xptx_fence_mos):
+//%     producer_store_releasey = memory_order_ge(producer_store_mo, release)
+//%     producer_fence_releasey = (memory_order_ge(producer_fence_mo, release)
+//%             and memory_order_ge(producer_store_mo, relaxed))
+//%     producer_releasey = producer_store_releasey or producer_fence_releasey
+//%
+//%     consumer_load_acquirey = memory_order_ge(consumer_load_mo, acquire)
+//%     consumer_fence_acquirey = (memory_order_ge(consumer_fence_mo, acquire)
+//%             and memory_order_ge(consumer_load_mo, relaxed))
+//%     consumer_acquirey = consumer_load_acquirey or consumer_fence_acquirey
+//%     correctly_synchronized = producer_releasey and consumer_acquirey
+//%     title = "Message Passing (MP)"
+//%     vs = ["data", "flag"]
+//%     type = "u32"
+//%     ops = [
+//%         doc_write("weak", "42", "data", ""),
+//%         doc_fence(producer_fence_mo),
+//%         doc_write(producer_store_mo, "1", "flag", ""),
+//%         doc_thread(),
+//%         doc_read(consumer_load_mo, "flag", "", "r0"),
+//%         doc_fence(consumer_fence_mo),
+//%         doc_read("weak", "data", "", "r1"),
+//%     ]
+//%     assertions = "r0 == 1 && r1 == 0"
+//%     doc = doc_test(title, type, vs, ops, assertions)
+//%     name = test_name(
+//%         [fence_name(producer_fence_mo), st_name(producer_store_mo)],
+//%         [ld_name(consumer_load_mo), fence_name(consumer_fence_mo)],
+//%     )
+//%     yield (correctly_synchronized, name, template.render(locals()))
+{{ doc }}
+.global .u32 data = flag = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [data], 42;
+    {{ xptx_fence(producer_fence_mo, "sys") }}
+    {{ xptx_st(producer_store_mo, "sys", "u32", "flag", "1") }}
+}
+
+d0_b0_t1 {
+    while({{ xptx_ld(consumer_load_mo, "sys", "u32", "r0", "flag") }} == 0);
+    {{ xptx_fence(consumer_fence_mo, "sys") }}
+    ld.weak.u32 r1, [data];
+}
+
+{% if correctly_synchronized %}forbid({{ assertions }}){% else %}allow({{ assertions }}){% endif %}

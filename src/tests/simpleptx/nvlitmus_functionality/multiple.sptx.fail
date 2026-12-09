@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// test checks if we can print multiple different outcomes
+.global .u32 x = 0;
+
+d0_b0_t0() {
+    assert(ld.weak.u32 r0, [x]; == 0);
+}
+
+d0_b0_t1() {
+    st.weak.u32 [x], 1;
+}
+
+d0_b0_t2() {
+    st.weak.u32 [x], 2;
+}
+
+d0_b0_t3() {
+    st.weak.u32 [x], 3;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/multiple.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 7 'assert.eq.u32 r0, 0;'
+// CHECK: Permitted: 4
+// CHECK: 1: { line 7:r0 = 0 }
+// CHECK: 2: { line 7:r0 = 1 }
+// CHECK: 3: { line 7:r0 = 2 }
+// CHECK: 4: { line 7:r0 = 3 }

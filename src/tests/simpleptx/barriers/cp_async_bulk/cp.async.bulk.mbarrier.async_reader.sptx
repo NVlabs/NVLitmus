@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// The bulk copy writes A in the async proxy; t1 acquires the mbarrier, then
+// reads A in the async proxy with cp.async.bulk. No race.
+.shared::cta .align 16 .u32 A = 0;
+.global .u32 A_global = 1;
+.global .u32 B_global = 0;
+.shared::cta .mbarrier.b64 full = ( expectedCount = 1 );
+
+d0_b0_t0() {
+    mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 state, [full], 4;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [A], [A_global], 4, [full];
+}
+
+d0_b0_t1() {
+    mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 p, [full], 0;
+    assume.eq.pred p, 1;
+    cp.async.bulk.global.shared::cta.bulk_group [B_global], [A], 4;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/cp_async_bulk/cp.async.bulk.mbarrier.async_reader.sptx --sptx
+// CHECK-NOT: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 1
+// CHECK: 1: { line 17:p = 1 }

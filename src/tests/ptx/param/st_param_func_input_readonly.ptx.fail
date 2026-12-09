@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A device function's input parameter is read-only. Its return parameter
+// and the .param variables it declares stay writable.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .func _Z8d0_b0_t0v (.param .b64 fp)
+{
+    .reg .u64 %rd1;
+    mov.u64 %rd1, 5;
+    st.param.b64 [fp], %rd1;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/param/st_param_func_input_readonly.ptx.fail
+// CHECK: [FAIL]: Instruction: 'st.param.b64 [fp], %rd1;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 13.
+// CHECK: Problem: Write to input parameter 'fp'.
+// CHECK: Expected: a .param variable declared in this function for passing call arguments.
+// CHECK: Actual: 'fp' is an input parameter, which is read-only.
+// CHECK: Fix: Read it with ld.param instead.

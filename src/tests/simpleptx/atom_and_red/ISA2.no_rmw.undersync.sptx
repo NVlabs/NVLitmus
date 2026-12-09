@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 x = f = 0;
+// T1 has only a plain st.rlx on [f] -- no rmw at all.
+// po_loc's release-sequence extension is anchored at rmw; with no rmw on T1,
+// obs cannot bridge T0's release to T2's acquire. Data race on [x] remains,
+// and r2 may be 0 or 1. T3 witnesses co: init -> 1 -> 2 to pin the
+// coherence order on [f] so the test has nontrivial executions.
+d0_b0_t0() {
+  st.shared.u32 [x], 1;
+  st.release.cta.shared.u32 [f], 1;
+}
+
+d0_b0_t1() {
+  st.relaxed.cta.shared.u32 [f], 2;
+}
+
+d0_b0_t2() {
+  ld.acquire.cta.shared.u32 r1, [f];
+  assume.eq.u32 r1, 2;
+  permit(ld.shared.u32 r2, [x]; == 0|1);
+}
+
+d0_b0_t3() {
+  ld.relaxed.cta.shared.u32 r3, [f];
+  assume.eq.u32 r3, 1;
+  ld.relaxed.cta.shared.u32 r4, [f];
+  assume.eq.u32 r4, 2;
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/atom_and_red/ISA2.no_rmw.undersync.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 20:r1 = 2, line 21:r2 = 0, line 26:r3 = 1, line 28:r4 = 2 }
+// CHECK: 2: { line 20:r1 = 2, line 21:r2 = 1, line 26:r3 = 1, line 28:r4 = 2 }

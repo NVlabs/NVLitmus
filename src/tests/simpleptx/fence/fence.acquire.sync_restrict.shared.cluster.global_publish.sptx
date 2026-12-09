@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// acquire sync_restrict::shared::cluster orders a prior global flag read before a shared read; r2==42.
+.shared::cta .u32 data = 0;
+.global      .u32 flag = 0;
+
+d0_b0_t0 {
+    st.shared.u32 [data], 42;
+    fence.release.cluster;
+    st.relaxed.cluster.u32 [flag], 1;
+}
+
+d0_b0_t1 {
+    assume(ld.relaxed.cluster.u32 r1, [flag]; == 1);
+    fence.acquire.sync_restrict::shared::cluster.cluster;
+    assert(ld.shared.u32 r2, [data]; == 42);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/fence/fence.acquire.sync_restrict.shared.cluster.global_publish.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 14:r1 = 1, line 16:r2 = 42 }

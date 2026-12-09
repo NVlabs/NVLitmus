@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// cvt to and from f64; the widening f32 -> f64 form takes no rounding.
+d0_b0_t0 {
+    mov.s32 r0, -3;
+    cvt.rn.f64.s32 r1, r0;
+    mov.f32 r2, 2.5;
+    cvt.f64.f32 r3, r2;
+    cvt.rzi.s32.f64 r4, r3;
+}
+allow(r1 == -3.0 && r3 == 2.5 && r4 == 2)
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/fp_cvt_f64.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 11:r1 = 13837309855095848960, line 11:r3 = 4612811918334230528, line 11:r4 = 2 }

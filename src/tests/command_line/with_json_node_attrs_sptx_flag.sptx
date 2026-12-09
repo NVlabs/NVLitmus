@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Each read/write node in the --json graph must carry its attributes: the
+// access type, location (address), value, memory order, scope, state space and
+// proxy. (acquire/release live on separate fence nodes, so reads/writes show
+// weak/relaxed here -- the fence orderings are checked in the structs test.)
+.global      .u32 a = b = flag = 0;
+.shared::cta .u32 s = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [a], 1;               // write, weak, thread, global
+    st.relaxed.cta.shared.u32 [s], 2; // write, relaxed, cta, shared::cta
+    st.relaxed.gpu.u32 [b], 3;        // write, relaxed, gpu, global
+    st.release.sys.u32 [flag], 1;     // write, relaxed (release is on a fence), sys
+}
+
+d0_b0_t1 {
+    while(ld.acquire.sys.u32 r0, [flag]; == 0);  // read, relaxed, sys, global
+    assert.eq.u32 r0, 1;
+}
+
+// Print one "address type ordering value scope statespace proxy" tuple per
+// read/write node (sorted-unique, so order is deterministic and C-locale stable).
+// RUN: sh -c 'd=$(mktemp -d); NVLITMUS_OUTPUT_PATH="$d" nvlitmus --all --experimental --json src/tests/command_line/with_json_node_attrs_sptx_flag.sptx --sptx >/dev/null 2>&1; cat "$d"/*.json | sed -nE "s/.*\"type\": \"([^\"]*)\".*\"ordering\": \"([^\"]*)\".*\"address\": \"([^\"]*)\".*\"statespace\": \"([^\"]*)\".*\"value\": \"([^\"]*)\".*\"scope\": \"([^\"]*)\".*\"proxy\": \"([^\"]*)\".*/\3 \1 \2 \5 \6 \4 \7/p" | LC_ALL=C sort -u; rm -rf "$d"'
+// CHECK: a write weak 1 thread global GenericProxy
+// CHECK-NEXT: b write relaxed 3 gpu global GenericProxy
+// CHECK-NEXT: flag read relaxed 1 sys global GenericProxy
+// CHECK-NEXT: flag write relaxed 1 sys global GenericProxy
+// CHECK-NEXT: s write relaxed 2 cta shared::cta GenericProxy
+// CHECK-NOT: d0_g0

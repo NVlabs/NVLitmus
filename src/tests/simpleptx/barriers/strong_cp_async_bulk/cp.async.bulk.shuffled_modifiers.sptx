@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Shuffled cp.async.bulk (overlapping .dst/.src).
+
+.shared::cta .u32 in = 1;
+.shared::cta .u32 out = 0;
+.global .u32 x = 0;
+.shared::cta .u64 b0 = 0;
+
+d0_b0_t0() {
+    cp.async.bulk.global.shared::cta.bulk_group.relaxed.sys.u32 [x], [in], 4;
+    cp.async.bulk.commit_group;
+    cp.async.bulk.wait_group 0;
+}
+
+d1_b0_t0() {
+    mbarrier.init.shared.b64 [b0], 1;
+    fence.proxy.async;
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 complete, [b0], 4;
+    cp.async.bulk.shared::cta.global.b32.relaxed.sys.mbarrier::complete_tx::bytes [out], [x], 4, [b0];
+    mbarrier.try_wait.relaxed.cta.shared.b64 p, [b0], complete;
+    assume.eq.pred p, 1;
+    fence.acquire.cluster;
+    permit(ld.weak.shared.u32 r1, [out]; == 0|1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_cp_async_bulk/cp.async.bulk.shuffled_modifiers.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK: 1: { line 22:p = 1, line 24:r1 = 0 }
+// CHECK: 2: { line 22:p = 1, line 24:r1 = 1 }

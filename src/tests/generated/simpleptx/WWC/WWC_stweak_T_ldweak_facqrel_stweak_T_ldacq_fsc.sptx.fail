@@ -1,0 +1,46 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Generated from scripts/templates/WWC.template.sptx
+// Write Write Causality (WWC) Test
+// Operates on 2 shared variables of type u32, which are zero-initialised
+// The first thread
+// Does a weak write of 2 to data
+// On a different thread in the same CTA/block (d0_b0_t1)
+// Does a weak read of data into register r0
+// Has a acq_rel fence
+// Does a weak write of 1 to flag
+// On a different thread in the same CTA/block (d0_b0_t2)
+// Does a acquire read of flag into register r1
+// Has a sc fence
+// Does a weak write of 1 to data
+// The assertions check if r0 == 2 && r1 == 1 && r2 == 2
+
+
+.global .u32 data = flag = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [data], 2;
+    // No fence
+}
+
+d0_b0_t1 {
+    while(ld.weak.u32 r0, [data]; == 0);
+    fence.acq_rel.sys;
+    st.weak.u32 [flag], 1;
+}
+
+d0_b0_t2 {
+    while(ld.acquire.sys.u32 r1, [flag]; == 0);
+    fence.sc.sys;
+    st.weak.u32 [data], 1;
+    ld.weak.u32 r2, [data];
+}
+
+allow(r0 == 2 && r1 == 1 && r2 == 2)
+// RUN: nvlitmus --all --succinct ../src/tests/generated/simpleptx/WWC/WWC_stweak_T_ldweak_facqrel_stweak_T_ldacq_fsc.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 4
+// CHECK: 1: { line 39:r0 = 1, line 39:r1 = 1, line 39:r2 = 1 }
+// CHECK: 2: { line 39:r0 = 1, line 39:r1 = 1, line 39:r2 = 2 }
+// CHECK: 3: { line 39:r0 = 2, line 39:r1 = 1, line 39:r2 = 1 }
+// CHECK: 4: { line 39:r0 = 2, line 39:r1 = 1, line 39:r2 = 2 }

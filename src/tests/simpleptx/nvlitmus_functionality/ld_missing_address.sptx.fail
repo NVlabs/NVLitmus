@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// `ld.u32 r1;` lacks its required [a] operand and is rejected (regardless of --experimental).
+.global .u32 x = 0;
+d0_b0_t0() {
+    ld.u32 r1;
+}
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/ld_missing_address.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error!
+// CHECK: Instruction: 'ld.u32 r1;'
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 6.
+// CHECK: Form: 'ld{.weak}{.ss}{.cop}{.level::cache_hint}{.level::prefetch_size}{.vec}.type  d, [a]{.unified}{, cache-policy}'
+// CHECK: Problem: Missing required operand 'a'.
+// CHECK: Expected: Operand 'a' to be supplied.
+// CHECK: Actual: Operand not supplied.
+// CHECK: Fix: Supply the missing operand.
+// CHECK:     ld.u32 r1;
+// CHECK:     ^

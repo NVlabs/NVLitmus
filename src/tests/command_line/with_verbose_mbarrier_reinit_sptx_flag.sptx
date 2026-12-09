@@ -1,0 +1,32 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Exercises -v HTML graph dumps (mbarrier init/inval/init).
+//
+.shared::cta .u64 bar;
+
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 1;
+    mbarrier.inval.shared.b64 [bar];
+    mbarrier.init.shared.b64 [bar], 1;
+}
+
+// RUN: nvlitmus ../src/tests/command_line/with_verbose_mbarrier_reinit_sptx_flag.sptx --sptx -v
+// CHECK: Contact NVLitmus Developers (nvlitmus_devs@nvidia.com) with questions, comments, or bug reports.
+// CHECK: {{Running:.*with_verbose_mbarrier_reinit_sptx_flag\.sptx ?}}
+// CHECK: Sanity check 'Program has at least one well-formed execution.'
+// CHECK: Solver returned SAT
+// CHECK: [PASS]: Sanity check 'Program has at least one well-formed execution.'
+// CHECK: See execution graph:
+// CHECK: Sanity check 'Program is legal'
+// CHECK: Solver returned SAT
+// CHECK: [PASS]: Sanity check 'Program is legal'
+// CHECK: See execution graph:
+// CHECK: Sanity check 'Program has any consistent executions.'
+// CHECK: Solver returned SAT
+// CHECK: [PASS]: Sanity check 'Program has any consistent executions.'
+// CHECK: See execution graph:
+// CHECK: Solver returned UNSAT
+// CHECK: [PASS]: Sanity check 'Program has data races.'
+// CHECK: [PASS]: No data races detected!
+// CHECK: [PASS]: All sanity checks succeeded.
+// CHECK: Return code: 0

@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Cross-block DSMEM: Thread in b0 writes via shared::cta, thread in b1 reads
+// the same location via shared::cluster using mapa to map b0's address.
+// mapa is needed here because b1 cannot directly name b0's shared::cta memory.
+.shared::cta .u32 addr = 0;
+.global .u32 flag = 0;
+
+d0_b0_t0() {
+    st.relaxed.cta.shared::cta.u32 [addr], 42;
+    fence.release.cluster;
+    st.relaxed.cluster.u32 [flag], 1;
+}
+
+d0_b1_t0() {
+    ld.relaxed.cluster.u32 r0, [flag];
+    fence.acquire.cluster;
+    mapa.shared::cluster.u32 m, addr, 0;
+    ld.relaxed.cluster.shared::cluster.u32 r1, [m];
+}
+
+forbid(r0 == 1 && r1 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/statespaces/cross_ss_shared_cta_cluster.diff_block.sptx --sptx
+// CHECK: Permitted: 3
+// CHECK: 1: { line 22:r0 = 0, line 22:r1 = 0 }
+// CHECK: 2: { line 22:r0 = 0, line 22:r1 = 42 }
+// CHECK: 3: { line 22:r0 = 1, line 22:r1 = 42 }

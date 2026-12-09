@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// arrive.expect_tx with a txCount of 0 is a plain arrive: the tx-count stays 0
+// and the single expected arrival completes phase 0, so the wait loop exits.
+
+.shared::cta .b64 bar = 0;
+
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 1;
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 _, [bar], 0;
+wait: mbarrier.try_wait.parity.acquire.cta.shared.b64 done, [bar], 0;
+    @!done bra wait;
+}
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/barriers/mbarrier_state/arrive_expect_tx_zero.sptx --sptx
+// CHECK: [PASS]: All sanity checks succeeded.

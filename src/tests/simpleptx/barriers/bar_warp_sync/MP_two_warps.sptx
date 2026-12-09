@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Two warps in the same CTA, each running an independent MP via
+// bar.warp.sync 0x3. The barriers are distinct and
+// the two warps must not interfere — each MP is observed cleanly.
+.global .u32 x = 0;
+.global .u32 y = 0;
+
+d0_b0_t0() {
+    st.weak.u32 [x], 1;
+    bar.warp.sync 0x3;
+}
+
+d0_b0_t1() {
+    bar.warp.sync 0x3;
+    assert(ld.weak.u32 r0, [x]; == 1);
+}
+
+d0_b0_t32() {
+    st.weak.u32 [y], 2;
+    bar.warp.sync 0x3;
+}
+
+d0_b0_t33() {
+    bar.warp.sync 0x3;
+    assert(ld.weak.u32 r1, [y]; == 2);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/bar_warp_sync/MP_two_warps.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 16:r0 = 1, line 26:r1 = 2 }

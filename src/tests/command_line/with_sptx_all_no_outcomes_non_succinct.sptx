@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Default output spells out [PASS]: No outcomes.
+.global .u32 message = 0;
+
+d0_b0_t1 {
+    ld.b32 %r2,[message];
+    setp.eq.s32 	%p2, %r2, 0;
+    @%p2 ret;
+    ld.u32 	%r4, [message];
+    setp.eq.s32 	%p3, %r4, 0;
+}
+
+// RUN: nvlitmus --all ../src/tests/command_line/with_sptx_all_no_outcomes_non_succinct.sptx --sptx
+// CHECK: [PASS]: All sanity checks succeeded.
+// CHECK: User check on command line: print all outcomes.
+// CHECK: [PASS]: No outcomes.

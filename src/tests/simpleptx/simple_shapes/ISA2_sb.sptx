@@ -1,0 +1,32 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Tests Indirect Synchronization with 2 variables and store buffer across blocks
+.global .u32 x = 0;
+.global .u32 y = 0;
+.global .u32 z = 0;
+
+d0_b0_t0() {
+    st.release.sys.u32 [x], 1;
+    st.release.sys.u32 [y], 1;
+    ret;
+}
+
+d0_b0_t1() {
+    mov.u32 r0, 0;
+    while(ld.acquire.sys.u32 r0, [y]; == 0) {}
+    st.release.sys.u32 [z], 1;
+    ret;
+}
+
+d0_b0_t2() {
+    mov.u32 r0, 0;
+    mov.u32 r1, 0;
+    while(ld.acquire.sys.u32 r0, [z]; == 0) {}
+    ld.acquire.sys.u32 r1, [x];
+    assert.ne.u32 r1, 0;
+    ret;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/simple_shapes/ISA2_sb.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 26:r1 = 1 }

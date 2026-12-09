@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A modifier after a space: add.s32 .sat is add.sat.s32.
+d0_b0_t0() {
+    mov.s32 r0, 2147483647;
+    mov.s32 r1, 0;
+    add.s32 .sat r1, r0, 1;
+    assert.eq.s32 r1, 2147483647;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/add_sat_spaced.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 8:r1 = 2147483647 }

@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX ISA 9.4, vote: vote.{all,any,uni}.pred (deprecated; sm_12+, removed sm_70+). Not supported by rubigi.
+d0_b0_t0() {
+    vote.all.pred p, q;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/unimplemented/vote/vote.all.pred.sptx.fail --sptx
+// CHECK: Parser Error! Unknown or unsupported PTX instruction 'vote.all.pred p, q;' on line 5, col 5.
+// CHECK:     vote.all.pred p, q;
+// CHECK:     ^

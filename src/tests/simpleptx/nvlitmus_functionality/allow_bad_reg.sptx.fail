@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Test that allow fails when a register is not present in any thread.
+
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [x], 1;
+}
+
+d0_b0_t1 {
+    ld.weak.u32 r0, [x];
+}
+
+allow(r99 == 1)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_bad_reg.sptx.fail --sptx
+// CHECK: [FAIL]: Assertion: 'allow(r99 == 1)'.
+// CHECK: Line: line 15.
+// CHECK: Problem: Register 'r99' in allow/forbid statement is not present in any thread.
+// CHECK: Expected: Register used in at least one of: 'd0_b0_t0', 'd0_b0_t1'.
+// CHECK: Actual: 'r99' not found in any thread's instructions.
+// CHECK: Fix: Use a register name that appears in a thread.

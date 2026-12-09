@@ -1,0 +1,35 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// t0 adds fence.release.cta and uses st.async.release; t1 still reads
+// flag1 with a relaxed load, so it does not sw t0 (racy, r3 == 0 allowed).
+.shared::cta .u32 flag1 = 0;
+.shared::cta .u32 flag2 = 0;
+.shared::cta .u32 data = 0;
+.shared .u64 bar = 0;
+d0_b0_t0 {
+    st.shared.u32 [data], 1;
+    mbarrier.init.shared.b64 [bar], 1;
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 done, [bar], 4;
+    fence.release.cta;
+    st.async.release.cta.shared::cluster.mbarrier::complete_tx::bytes.u32  [flag1], 1, [bar];
+    mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], done;
+    assume.eq.pred p, 1;
+}
+
+d0_b0_t1 {
+    while(ld.relaxed.cta.shared.u32 r1, [flag1]; != 1);
+    st.release.cta.shared.u32 [flag2], 1;
+}
+
+d0_b0_t2 {
+    while(ld.acquire.cta.shared.u32 r2, [flag2]; != 1);
+    ld.shared.u32 r3, [data];
+}
+
+allow(r3 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_st_async/st.async.ISA2_release.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 16:p = 1, line 29:r3 = 0 }
+// CHECK: 2: { line 16:p = 1, line 29:r3 = 1 }

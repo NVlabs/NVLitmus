@@ -1,0 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Triggers an assertion when the given path cannot be opened for --sptx input.
+//
+// RUN: nvlitmus src/tests/command_line/nvlitmus_missing_input_assert_8d2e81.sptx --sptx
+// CHECK: Could not open file src/tests/command_line/nvlitmus_missing_input_assert_8d2e81.sptx

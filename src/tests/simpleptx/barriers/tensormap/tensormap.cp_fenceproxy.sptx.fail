@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Test checks we reject cp_fenceproxy instructions that do not have 128 bit literal size argument
+.global .b1024 descriptor = 0;
+.shared::cta .b1024 src = 1;
+
+d0_b0_t0 {
+    tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.gpu.sync.aligned [descriptor], [src], 129;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/tensormap/tensormap.cp_fenceproxy.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.gpu.sync.aligned [descriptor], [src], 129;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 8.
+// CHECK: Problem: tensormap.cp_fenceproxy size must be 128 byte literal.
+// CHECK: Expected: 128.
+// CHECK: Actual: 129.
+// CHECK: Fix: Use 128.

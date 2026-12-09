@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A variable name as the size stands for its address, not a number of bytes, so it is rejected.
+.shared::cta .u32 a[4];
+.global .u32 g[4];
+.shared::cta .b64 bar;
+
+d0_b0_t0() {
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [a], [g], sz, [bar];
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/barriers/cp_async_bulk/cp.async.bulk.variable_size.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [a], [g], sz, [bar];'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 9.
+// CHECK: Problem: size is the address of 'sz'.
+// CHECK: Expected: size is a constant or a register.
+// CHECK: Actual: size is 'sz'.
+// CHECK: Fix: Use a constant or a register.

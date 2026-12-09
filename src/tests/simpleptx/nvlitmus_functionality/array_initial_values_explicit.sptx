@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A complete byte array initializer retains each explicit value.
+.global .b8 values[4] = {1, 7, 63, 127};
+
+d0_b0_t0() {
+    assert(ld.weak.u8 r0, [values]; == 1);
+    assert(ld.weak.u8 r1, [values+1]; == 7);
+    assert(ld.weak.u8 r2, [values+2]; == 63);
+    assert(ld.weak.u8 r3, [values+3]; == 127);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/array_initial_values_explicit.sptx --sptx
+// CHECK-NOT: FAIL
+// CHECK: Permitted: 1
+// CHECK: 1: { line 10:r3 = 127, line 7:r0 = 1, line 8:r1 = 7, line 9:r2 = 63 }

@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.reg .u32 d0_b0_t0:r0 = 0x4l;
+
+d0_b0_t0() {
+    assert.eq.u32 r0, 0;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/reg_initial_value_invalid.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! non-integer value.
+// CHECK: Declaration: .reg .u32 d0_b0_t0:r0 = 0x4l;
+// CHECK: Problem: Bad value string '0x4l'.
+// CHECK: Line: 3.
+// CHECK: Expected:  integer or hex literal (FP literals need a float type).
+// CHECK: Actual: '0x4l'
+// CHECK: .reg .u32 d0_b0_t0:r0 = 0x4l;
+// CHECK:                             ^
+// CHECK: on line 3, col 28

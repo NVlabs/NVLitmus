@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// No mixing: a float type rejects an integer initializer.
+.global .f32 x = 5;
+
+d0_b0_t0() {
+    ld.global.b32 r0, [x];
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/float_decl_int_value.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! non-float value for float type.
+// CHECK: Problem: Type .f32 requires a floating-point literal; got '5'.
+// CHECK: Line: 4.
+// CHECK: Expected: A float literal (e.g. 1.0, -2.5, 0f3F800000).
+// CHECK: Actual: '5'.
+// CHECK: Fix: Use a float literal or a 0f/0d hex float.
+// CHECK: .global .f32 x = 5;
+// CHECK:                   ^
+// CHECK: on line 4, col 18

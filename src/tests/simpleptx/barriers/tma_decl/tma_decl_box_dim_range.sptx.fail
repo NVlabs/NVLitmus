@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// box_dim = 2^32 is outside the range of its .b32 new_val (PTX ISA 9.4,
+// tensormap.replace) -> parse error.
+
+.global .tma.b1024 desc = ( box_dim = 4294967296 );
+
+d0_b0_t0 () {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/tma_decl/tma_decl_box_dim_range.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! tensormap box_dim out of range.
+// CHECK: Problem: box_dim must be in [0, 4294967295].
+// CHECK: Line: 6.
+// CHECK: Expected: box_dim in [0, 4294967295].
+// CHECK: Actual: box_dim is 4294967296.
+// CHECK: Fix: Use a value in [0, 4294967295].
+// CHECK: .global .tma.b1024 desc = ( box_dim = 4294967296 );
+// CHECK:                                                 ^

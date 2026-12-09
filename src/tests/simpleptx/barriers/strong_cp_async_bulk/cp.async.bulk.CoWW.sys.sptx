@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// CoWW
+.shared::cta .u32 in0 = 1;
+.shared::cta .u32 in1 = 2;
+.global .u32 x = 0;
+
+// Thread 0 GPU 0: writer
+d0_b0_t0() {
+    cp.async.bulk.global.shared::cta.bulk_group.relaxed.sys.u32 [x], [in0], 4;
+    cp.async.bulk.commit_group; // redundant
+    cp.async.bulk.wait_group 0; // redundant
+
+    cp.async.bulk.global.shared::cta.bulk_group.relaxed.sys.u32 [x], [in1], 4;
+    cp.async.bulk.commit_group;
+    cp.async.bulk.wait_group 0;
+
+    fence.proxy.async;
+    assert(ld.weak.u32 r0, [x]; == 2);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_cp_async_bulk/cp.async.bulk.CoWW.sys.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 19:r0 = 2 }

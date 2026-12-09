@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Unsigned 64-bit `.global` initializer (value ≥ 2^63).
+
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .global .align 8 .u64 big = 0xffffffffffffffff;
+
+.visible .func _Z8d0_b0_t0v()
+{
+    .reg .u64 r1;
+    ld.global.u64 r1, [big];
+    assert.eq.u64 r1, 0xffffffffffffffff;
+    ret;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/global_u64_unsigned_init.ptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 15:r1 = 18446744073709551615 }

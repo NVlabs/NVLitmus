@@ -1,0 +1,32 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+ // Tests Write-Read-Check pattern: t0 writes x=2; t1 reads x then writes y=1; t2 reads y, writes to z[y&128], writes x=1, reads x
+.global .u32 x = 0;
+.global .u32 y = 0;
+
+d0_b0_t0() {
+    st.release.sys.u32 [x], 1;
+    ret;
+}
+
+d0_b1_t1() {
+    mov.u32 r0, 0;
+    ld.acquire.sys.u32 r0, [x];
+    assume.eq.u32 r0, 1;
+    st.release.sys.u32 [y], 1;
+    ret;
+}
+
+d0_b2_t2() {
+    mov.u32 r0, 0;
+    mov.u32 r1, 0;
+    mov.u32 r2, 0;
+    ld.acquire.sys.u32 r0, [y];
+    assume.eq.u32 r0, 1;
+    ld.acquire.sys.u32 r1, [x];
+    assert.ne.u32 r1, 0;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/scopes/WRC_diff_block.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 15:r0 = 1, line 25:r0 = 1, line 27:r1 = 1 }

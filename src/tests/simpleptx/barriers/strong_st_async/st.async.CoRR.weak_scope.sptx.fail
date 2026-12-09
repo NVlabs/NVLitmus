@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// CoRR with st.async.weak.cta — .weak takes no scope, so nvlitmus rejects it.
+.shared::cta .u32 s = 0;
+.shared::cta .b64 bar = 0;
+d0_b0_t0 {
+    mbarrier.init.shared.b64 [bar], 1;
+    st.async.weak.cta.shared::cluster.mbarrier::complete_tx::bytes.u32 [s], 1, [bar];
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 4;
+    mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    assume.eq.pred p, 1;
+    while(ld.weak.shared.u32 r1, [s]; == 0);
+    ld.weak.shared.u32 r2, [s];
+}
+forbid(r1 == 1 && r2 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_st_async/st.async.CoRR.weak_scope.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'st.async.weak.cta.shared::cluster.mbarrier::complete_tx::bytes.u32 [s], 1, [bar];'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 8.
+// CHECK: Problem: strong st.async sem modifier not set.
+// CHECK: Expected: for strong async ops the sem modifier must be set.
+// CHECK: Actual: sem modifier not set.
+// CHECK: Fix: Add sem modifier.

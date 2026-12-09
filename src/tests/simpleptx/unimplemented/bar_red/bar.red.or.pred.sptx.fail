@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX ISA 9.4, bar, barrier: bar{.cta}.red.{and,or}.pred p, a{, b}, {!}c (sm_20+). Not supported by rubigi.
+d0_b0_t0() {
+    bar.cta.red.or.pred p, 0, 32, q;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/unimplemented/bar_red/bar.red.or.pred.sptx.fail --sptx
+// CHECK: Parser Error! Unknown or unsupported PTX instruction 'bar.cta.red.or.pred p, 0, 32, q;' on line 5, col 5.
+// CHECK:     bar.cta.red.or.pred p, 0, 32, q;
+// CHECK:     ^

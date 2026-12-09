@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Same-block .shared access: threads in the same CTA share .shared memory.
+// One thread writes, the other can observe the write (no sync → both outcomes).
+.global .u32 data = 0;
+.shared .u32 sdata = 0;
+
+d0_b0_t0 {
+    st.relaxed.sys.u32 [data], 42;
+    st.relaxed.sys.shared.u32 [sdata], 42;
+}
+
+d0_b0_t1 {
+    permit(ld.relaxed.sys.shared.u32 r1, [sdata]; == 42);
+    permit(ld.relaxed.sys.u32 r2, [data]; == 42);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/statespaces/false_dsmem_alias_same_block.sptx --sptx
+// CHECK: Permitted: 4
+// CHECK: 1: { line 14:r1 = 0, line 15:r2 = 0 }
+// CHECK: 2: { line 14:r1 = 0, line 15:r2 = 42 }
+// CHECK: 3: { line 14:r1 = 42, line 15:r2 = 0 }
+// CHECK: 4: { line 14:r1 = 42, line 15:r2 = 42 }

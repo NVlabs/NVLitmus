@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// .f64 literal forms: negative decimal, signed exponent, 0D hex.
+.global .f64 a = -2.5;
+.global .f64 b = 1e-3;
+.global .f64 c = 0D400921FB54442D18;
+d0_b0_t0() {
+    ld.global.b64 r0, [a];
+    ld.global.b64 r1, [b];
+    ld.global.b64 r2, [c];
+}
+forbid(r0 != 13836183955189006336 || r1 != 4562254508917369340 || r2 != 4614256656552045848)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/float_lit_f64.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 12:r0 = 13836183955189006336, line 12:r1 = 4562254508917369340, line 12:r2 = 4614256656552045848 }

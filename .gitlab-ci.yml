@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+image: gcc:13.3
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    # A branch with an open merge request runs only its merge-request pipeline.
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+build:
+  stage: build
+  script:
+    - ./scripts/docker config
+    - ./scripts/docker build
+  artifacts:
+    paths:
+      - target/build/
+    expire_in: 1 day
+
+test:cpu:
+  stage: test
+  needs:
+    - job: build
+      artifacts: true
+  script:
+    - ./scripts/docker tests
+
+compliance:
+  stage: test
+  needs: []
+  variables:
+    GIT_DEPTH: 0
+  script:
+    - ./scripts/compliance.sh "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-$CI_COMMIT_BEFORE_SHA}" "${CI_MERGE_REQUEST_SOURCE_BRANCH_SHA:-$CI_COMMIT_SHA}"

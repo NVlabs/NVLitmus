@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// fence.release.sync_restrict::shared::cta.cluster does not order weak stores
+// The producer uses a weak store to the flag. The sync_restrict release fence
+// only orders prior strong ops before subsequent strong stores.
+// A weak flag store is not ordered after the fence, so the bad MP
+// outcome (r0 == 1 && r1 == 0) is observable.
+.shared::cta .u32 data = 0;
+.shared::cta .u32 flag = 0;
+
+d0_b0_t0() {
+    st.relaxed.cta.shared::cta.u32 [data], 42;
+    fence.release.sync_restrict::shared::cta.cluster;
+    st.weak.shared::cta.u32 [flag], 1;
+}
+
+d0_b0_t1() {
+    ld.relaxed.cta.shared::cta.u32 r0, [flag];
+    fence.acquire.cluster;
+    ld.relaxed.cta.shared::cta.u32 r1, [data];
+}
+
+allow(r0 == 1 && r1 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/fence/fence.sync_restrict.release.weak_st.sptx --sptx
+// CHECK: Permitted: 4
+// CHECK: 1: { line 23:r0 = 0, line 23:r1 = 0 }
+// CHECK: 2: { line 23:r0 = 0, line 23:r1 = 42 }
+// CHECK: 3: { line 23:r0 = 1, line 23:r1 = 0 }
+// CHECK: 4: { line 23:r0 = 1, line 23:r1 = 42 }

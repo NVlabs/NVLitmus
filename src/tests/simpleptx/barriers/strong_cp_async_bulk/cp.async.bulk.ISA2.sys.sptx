@@ -1,0 +1,39 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 data = 2;
+.global .u32 flag0 = flag1 = 0;
+.shared::cta .u64 b0 = 0;
+.shared::cta .u32 out0 = 0;
+
+d0_b0_t0() {
+    st.relaxed.cta.u32 [data], 1;
+    st.release.gpu.u32 [flag0], 1;
+}
+
+d0_b0_t1() {
+    // The write propagates to t1 visibility (but not to t2)
+    mbarrier.init.shared.b64 [b0], 1;
+    while(ld.acquire.cta.u32 r0, [flag0]; != 1);
+    fence.proxy.async; // orders the flag0 acquire before the async-proxy read of data, so out0 gets 1
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 complete, [b0],4;
+
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.relaxed.sys.b32 [out0], [data], 4, [b0];
+    mbarrier.try_wait.acquire.cta.shared.b64 p0, [b0], complete;
+    assume.eq.pred p0, 1;
+    assert(ld.relaxed.gpu.shared.u32 r1, [out0]; == 1);
+    st.release.gpu.u32 [flag1], 2;
+}
+
+d0_b1_t2() {
+    while(ld.acquire.gpu.u32 r0, [flag1]; != 2);
+    // t2, knowing that t1 saw the updated data,
+    // reinitializes the data data
+    // to the INIT sentinel
+    assert(ld.relaxed.gpu.u32 r0, [data]; == 1);
+    st.relaxed.gpu.u32 [data], 42;
+    assert(ld.relaxed.gpu.u32 r1, [data]; == 42);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_cp_async_bulk/cp.async.bulk.ISA2.sys.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 22:p0 = 1, line 23:r1 = 1, line 32:r0 = 1, line 34:r1 = 42 }

@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// test that parsing of thread IDs works as expected
+.global .u32 x = 0;
+
+t0_b0_d0() {
+  st.relaxed.sys.u32 [x], 1;
+}
+
+t1_b1_d1() {
+  ld.relaxed.sys.u32 r0, [x];
+  assume.eq.u32 r0, 1;
+  ld.weak.u32 r1, [x];
+  permit.eq.u32 r1, 0;
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/bad_thds.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Bad thread ID.
+// CHECK: Problem: id 't0_b0_d0' does not match thread ID format.
+// CHECK: Expected: d[i]_s[j]_g[k]_c[l]_b[m]_t[n] where s,g, and c are optional.
+// CHECK: Actual: 't0_b0_d0'.

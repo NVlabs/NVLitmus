@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Arriving with a count of 0 is undefined, so the program is illegal.
+
+.shared::cta .b64 bar = 0;
+
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 1;
+    mbarrier.arrive.release.cta.shared.b64 _, [bar], 0;
+}
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/barriers/mbarrier_state/arrive_count_zero.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program is legal'
+// CHECK: [FAIL]: Sanity check 'mbarrier update with undefined behaviour: a count of 0, or a pending arrival count or tx-count outside its PTX range.'
+// CHECK: [FAIL]: mbarrier update with undefined behaviour:
+// CHECK: i1_w: thread d0_g0_c0_b0_t0:line 9 'mbarrier.arrive.release.cta.shared.b64 _, [bar], 0;'

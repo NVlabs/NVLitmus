@@ -1,0 +1,109 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Stress test: 6 threads each writing to a separate location, one reader.
+// The allow statement references registers from all reader threads.
+
+.global .u32 a = b = c = d = e = f = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [a], 1;
+}
+
+d0_b0_t1 {
+    st.weak.u32 [b], 1;
+}
+
+d0_b0_t2 {
+    st.weak.u32 [c], 1;
+}
+
+d0_b0_t3 {
+    st.weak.u32 [d], 1;
+}
+
+d0_b0_t4 {
+    st.weak.u32 [e], 1;
+}
+
+d0_b0_t5 {
+    st.weak.u32 [f], 1;
+}
+
+d0_b0_t6 {
+    ld.weak.u32 r0, [a];
+    ld.weak.u32 r1, [b];
+    ld.weak.u32 r2, [c];
+    ld.weak.u32 r3, [d];
+    ld.weak.u32 r4, [e];
+    ld.weak.u32 r5, [f];
+}
+
+allow(r0 == 1 && r1 == 1 && r2 == 1 && r3 == 1 && r4 == 1 && r5 == 1)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_many_threads.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 64
+// CHECK: 1:  { line 41:r0 = 0, line 41:r1 = 0, line 41:r2 = 0, line 41:r3 = 0, line 41:r4 = 0, line 41:r5 = 0 }
+// CHECK: 2:  { line 41:r0 = 0, line 41:r1 = 0, line 41:r2 = 0, line 41:r3 = 0, line 41:r4 = 0, line 41:r5 = 1 }
+// CHECK: 3:  { line 41:r0 = 0, line 41:r1 = 0, line 41:r2 = 0, line 41:r3 = 0, line 41:r4 = 1, line 41:r5 = 0 }
+// CHECK: 4:  { line 41:r0 = 0, line 41:r1 = 0, line 41:r2 = 0, line 41:r3 = 0, line 41:r4 = 1, line 41:r5 = 1 }
+// CHECK: 5:  { line 41:r0 = 0, line 41:r1 = 0, line 41:r2 = 0, line 41:r3 = 1, line 41:r4 = 0, line 41:r5 = 0 }
+// CHECK: 6:  { line 41:r0 = 0, line 41:r1 = 0, line 41:r2 = 0, line 41:r3 = 1, line 41:r4 = 0, line 41:r5 = 1 }
+// CHECK: 7:  { line 41:r0 = 0, line 41:r1 = 0, line 41:r2 = 0, line 41:r3 = 1, line 41:r4 = 1, line 41:r5 = 0 }
+// CHECK: 8:  { line 41:r0 = 0, line 41:r1 = 0, line 41:r2 = 0, line 41:r3 = 1, line 41:r4 = 1, line 41:r5 = 1 }
+// CHECK: 9:  { line 41:r0 = 0, line 41:r1 = 0, line 41:r2 = 1, line 41:r3 = 0, line 41:r4 = 0, line 41:r5 = 0 }
+// CHECK: 10: { line 41:r0 = 0, line 41:r1 = 0, line 41:r2 = 1, line 41:r3 = 0, line 41:r4 = 0, line 41:r5 = 1 }
+// CHECK: 11: { line 41:r0 = 0, line 41:r1 = 0, line 41:r2 = 1, line 41:r3 = 0, line 41:r4 = 1, line 41:r5 = 0 }
+// CHECK: 12: { line 41:r0 = 0, line 41:r1 = 0, line 41:r2 = 1, line 41:r3 = 0, line 41:r4 = 1, line 41:r5 = 1 }
+// CHECK: 13: { line 41:r0 = 0, line 41:r1 = 0, line 41:r2 = 1, line 41:r3 = 1, line 41:r4 = 0, line 41:r5 = 0 }
+// CHECK: 14: { line 41:r0 = 0, line 41:r1 = 0, line 41:r2 = 1, line 41:r3 = 1, line 41:r4 = 0, line 41:r5 = 1 }
+// CHECK: 15: { line 41:r0 = 0, line 41:r1 = 0, line 41:r2 = 1, line 41:r3 = 1, line 41:r4 = 1, line 41:r5 = 0 }
+// CHECK: 16: { line 41:r0 = 0, line 41:r1 = 0, line 41:r2 = 1, line 41:r3 = 1, line 41:r4 = 1, line 41:r5 = 1 }
+// CHECK: 17: { line 41:r0 = 0, line 41:r1 = 1, line 41:r2 = 0, line 41:r3 = 0, line 41:r4 = 0, line 41:r5 = 0 }
+// CHECK: 18: { line 41:r0 = 0, line 41:r1 = 1, line 41:r2 = 0, line 41:r3 = 0, line 41:r4 = 0, line 41:r5 = 1 }
+// CHECK: 19: { line 41:r0 = 0, line 41:r1 = 1, line 41:r2 = 0, line 41:r3 = 0, line 41:r4 = 1, line 41:r5 = 0 }
+// CHECK: 20: { line 41:r0 = 0, line 41:r1 = 1, line 41:r2 = 0, line 41:r3 = 0, line 41:r4 = 1, line 41:r5 = 1 }
+// CHECK: 21: { line 41:r0 = 0, line 41:r1 = 1, line 41:r2 = 0, line 41:r3 = 1, line 41:r4 = 0, line 41:r5 = 0 }
+// CHECK: 22: { line 41:r0 = 0, line 41:r1 = 1, line 41:r2 = 0, line 41:r3 = 1, line 41:r4 = 0, line 41:r5 = 1 }
+// CHECK: 23: { line 41:r0 = 0, line 41:r1 = 1, line 41:r2 = 0, line 41:r3 = 1, line 41:r4 = 1, line 41:r5 = 0 }
+// CHECK: 24: { line 41:r0 = 0, line 41:r1 = 1, line 41:r2 = 0, line 41:r3 = 1, line 41:r4 = 1, line 41:r5 = 1 }
+// CHECK: 25: { line 41:r0 = 0, line 41:r1 = 1, line 41:r2 = 1, line 41:r3 = 0, line 41:r4 = 0, line 41:r5 = 0 }
+// CHECK: 26: { line 41:r0 = 0, line 41:r1 = 1, line 41:r2 = 1, line 41:r3 = 0, line 41:r4 = 0, line 41:r5 = 1 }
+// CHECK: 27: { line 41:r0 = 0, line 41:r1 = 1, line 41:r2 = 1, line 41:r3 = 0, line 41:r4 = 1, line 41:r5 = 0 }
+// CHECK: 28: { line 41:r0 = 0, line 41:r1 = 1, line 41:r2 = 1, line 41:r3 = 0, line 41:r4 = 1, line 41:r5 = 1 }
+// CHECK: 29: { line 41:r0 = 0, line 41:r1 = 1, line 41:r2 = 1, line 41:r3 = 1, line 41:r4 = 0, line 41:r5 = 0 }
+// CHECK: 30: { line 41:r0 = 0, line 41:r1 = 1, line 41:r2 = 1, line 41:r3 = 1, line 41:r4 = 0, line 41:r5 = 1 }
+// CHECK: 31: { line 41:r0 = 0, line 41:r1 = 1, line 41:r2 = 1, line 41:r3 = 1, line 41:r4 = 1, line 41:r5 = 0 }
+// CHECK: 32: { line 41:r0 = 0, line 41:r1 = 1, line 41:r2 = 1, line 41:r3 = 1, line 41:r4 = 1, line 41:r5 = 1 }
+// CHECK: 33: { line 41:r0 = 1, line 41:r1 = 0, line 41:r2 = 0, line 41:r3 = 0, line 41:r4 = 0, line 41:r5 = 0 }
+// CHECK: 34: { line 41:r0 = 1, line 41:r1 = 0, line 41:r2 = 0, line 41:r3 = 0, line 41:r4 = 0, line 41:r5 = 1 }
+// CHECK: 35: { line 41:r0 = 1, line 41:r1 = 0, line 41:r2 = 0, line 41:r3 = 0, line 41:r4 = 1, line 41:r5 = 0 }
+// CHECK: 36: { line 41:r0 = 1, line 41:r1 = 0, line 41:r2 = 0, line 41:r3 = 0, line 41:r4 = 1, line 41:r5 = 1 }
+// CHECK: 37: { line 41:r0 = 1, line 41:r1 = 0, line 41:r2 = 0, line 41:r3 = 1, line 41:r4 = 0, line 41:r5 = 0 }
+// CHECK: 38: { line 41:r0 = 1, line 41:r1 = 0, line 41:r2 = 0, line 41:r3 = 1, line 41:r4 = 0, line 41:r5 = 1 }
+// CHECK: 39: { line 41:r0 = 1, line 41:r1 = 0, line 41:r2 = 0, line 41:r3 = 1, line 41:r4 = 1, line 41:r5 = 0 }
+// CHECK: 40: { line 41:r0 = 1, line 41:r1 = 0, line 41:r2 = 0, line 41:r3 = 1, line 41:r4 = 1, line 41:r5 = 1 }
+// CHECK: 41: { line 41:r0 = 1, line 41:r1 = 0, line 41:r2 = 1, line 41:r3 = 0, line 41:r4 = 0, line 41:r5 = 0 }
+// CHECK: 42: { line 41:r0 = 1, line 41:r1 = 0, line 41:r2 = 1, line 41:r3 = 0, line 41:r4 = 0, line 41:r5 = 1 }
+// CHECK: 43: { line 41:r0 = 1, line 41:r1 = 0, line 41:r2 = 1, line 41:r3 = 0, line 41:r4 = 1, line 41:r5 = 0 }
+// CHECK: 44: { line 41:r0 = 1, line 41:r1 = 0, line 41:r2 = 1, line 41:r3 = 0, line 41:r4 = 1, line 41:r5 = 1 }
+// CHECK: 45: { line 41:r0 = 1, line 41:r1 = 0, line 41:r2 = 1, line 41:r3 = 1, line 41:r4 = 0, line 41:r5 = 0 }
+// CHECK: 46: { line 41:r0 = 1, line 41:r1 = 0, line 41:r2 = 1, line 41:r3 = 1, line 41:r4 = 0, line 41:r5 = 1 }
+// CHECK: 47: { line 41:r0 = 1, line 41:r1 = 0, line 41:r2 = 1, line 41:r3 = 1, line 41:r4 = 1, line 41:r5 = 0 }
+// CHECK: 48: { line 41:r0 = 1, line 41:r1 = 0, line 41:r2 = 1, line 41:r3 = 1, line 41:r4 = 1, line 41:r5 = 1 }
+// CHECK: 49: { line 41:r0 = 1, line 41:r1 = 1, line 41:r2 = 0, line 41:r3 = 0, line 41:r4 = 0, line 41:r5 = 0 }
+// CHECK: 50: { line 41:r0 = 1, line 41:r1 = 1, line 41:r2 = 0, line 41:r3 = 0, line 41:r4 = 0, line 41:r5 = 1 }
+// CHECK: 51: { line 41:r0 = 1, line 41:r1 = 1, line 41:r2 = 0, line 41:r3 = 0, line 41:r4 = 1, line 41:r5 = 0 }
+// CHECK: 52: { line 41:r0 = 1, line 41:r1 = 1, line 41:r2 = 0, line 41:r3 = 0, line 41:r4 = 1, line 41:r5 = 1 }
+// CHECK: 53: { line 41:r0 = 1, line 41:r1 = 1, line 41:r2 = 0, line 41:r3 = 1, line 41:r4 = 0, line 41:r5 = 0 }
+// CHECK: 54: { line 41:r0 = 1, line 41:r1 = 1, line 41:r2 = 0, line 41:r3 = 1, line 41:r4 = 0, line 41:r5 = 1 }
+// CHECK: 55: { line 41:r0 = 1, line 41:r1 = 1, line 41:r2 = 0, line 41:r3 = 1, line 41:r4 = 1, line 41:r5 = 0 }
+// CHECK: 56: { line 41:r0 = 1, line 41:r1 = 1, line 41:r2 = 0, line 41:r3 = 1, line 41:r4 = 1, line 41:r5 = 1 }
+// CHECK: 57: { line 41:r0 = 1, line 41:r1 = 1, line 41:r2 = 1, line 41:r3 = 0, line 41:r4 = 0, line 41:r5 = 0 }
+// CHECK: 58: { line 41:r0 = 1, line 41:r1 = 1, line 41:r2 = 1, line 41:r3 = 0, line 41:r4 = 0, line 41:r5 = 1 }
+// CHECK: 59: { line 41:r0 = 1, line 41:r1 = 1, line 41:r2 = 1, line 41:r3 = 0, line 41:r4 = 1, line 41:r5 = 0 }
+// CHECK: 60: { line 41:r0 = 1, line 41:r1 = 1, line 41:r2 = 1, line 41:r3 = 0, line 41:r4 = 1, line 41:r5 = 1 }
+// CHECK: 61: { line 41:r0 = 1, line 41:r1 = 1, line 41:r2 = 1, line 41:r3 = 1, line 41:r4 = 0, line 41:r5 = 0 }
+// CHECK: 62: { line 41:r0 = 1, line 41:r1 = 1, line 41:r2 = 1, line 41:r3 = 1, line 41:r4 = 0, line 41:r5 = 1 }
+// CHECK: 63: { line 41:r0 = 1, line 41:r1 = 1, line 41:r2 = 1, line 41:r3 = 1, line 41:r4 = 1, line 41:r5 = 0 }
+// CHECK: 64: { line 41:r0 = 1, line 41:r1 = 1, line 41:r2 = 1, line 41:r3 = 1, line 41:r4 = 1, line 41:r5 = 1 }

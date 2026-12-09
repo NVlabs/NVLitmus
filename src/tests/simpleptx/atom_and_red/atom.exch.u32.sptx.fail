@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// atom.exch takes .b32, .b64 or .b128, not .u32 (PTX ISA 9.4, atom, Table 41).
+.global .u32 x = 0;
+
+d0_b0_t0() {
+    atom.relaxed.gpu.exch.u32 r0, [x], 1;
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/atom_and_red/atom.exch.u32.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error!
+// CHECK: Instruction: 'atom.relaxed.gpu.exch.u32 r0, [x], 1;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 7.
+// CHECK: Problem: atom.exch does not take .u32.
+// CHECK: Expected: a type the PTX ISA allows for atom.exch: .b32, .b64 or .b128.
+// CHECK: Actual: .u32.
+// CHECK: Fix: Use one of those types.

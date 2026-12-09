@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .s32 a = 0;
+.shared::cta .b64 bar = 0;
+
+// OUTCOME: The assertion fails, that means it is possible to observe either a==0 or a==1 because the arrive barrier is missing the expect_tx qualifier needed to set the arrive and expect_tx counts that complement the arrive and complete_tx of the st.async
+
+// RATIONALE: if the arrive happens before the st, then the st can race with the load, meaning we an observe a race of the st.async and the read on the issuing thread.
+
+d0_b0_t0() {
+    mov.s32 %r1, 0;
+    mov.s32 %r2, 0;
+    .reg .pred p;
+
+    mbarrier.init.shared.b64 [bar], 1;
+
+    st.async.shared::cluster.mbarrier::complete_tx::bytes.s32  [a], 1, [bar];
+    mbarrier.arrive.release.cta.shared.b64 complete, [bar], 1;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    @!p bra loop;
+
+    ld.weak.shared.s32 %r1, [a];
+    assert.eq.s32 %r1, 1; // RACY read either a==1 or a==0 is allowed.
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/st_async/st.async.racy.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 23 'assert.eq.s32 %r1, 1;'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 23:%r1 = 0 }
+// CHECK: 2: { line 23:%r1 = 1 }

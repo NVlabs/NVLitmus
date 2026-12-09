@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// ld.weak.b1024 is rejected without --experimental: .b1024 is not a PTX ld type.
+.global .u32 x = 0;
+.global .tma.b1024 desc = ( global_address = x );
+d0_b0_t0() {
+    ld.weak.b1024 r0, [desc];
+}
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/ld_weak_b1024_no_experimental.sptx --sptx
+// CHECK: [FAIL]: Instruction: 'ld.weak.b1024 r0, [desc];'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 7.
+// CHECK: Problem: ld.b1024 is experimental.
+// CHECK: Expected: when --experimental is not set, ld with a type of at most 64 bits.
+// CHECK: Actual: flag is not set and the type is .b1024.
+// CHECK: Fix: change your program, or re-run NVLitmus with --experimental.

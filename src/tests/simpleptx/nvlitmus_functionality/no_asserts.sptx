@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// test checks if an appropriate message is displayed if the user writes no asserts
+
+.global .u32 x = 0;
+
+d0_b0_t0 () {
+    ld.weak.u32 r0, [x];
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/no_asserts.sptx --sptx
+// CHECK: Permitted: 0

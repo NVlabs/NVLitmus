@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Negative hex literal in a .global declaration.
+.global .s32 x = -0x10;
+
+d0_b0_t0() {
+    ld.weak.s32 r0, [x];
+}
+
+allow(r0 == -0x10)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/hex_negative_initial_decl.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 10:r0 = 4294967280 }

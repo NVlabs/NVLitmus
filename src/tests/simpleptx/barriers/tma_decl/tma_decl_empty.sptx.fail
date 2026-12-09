@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Empty '()' rejected.
+
+.global .tma.b1024 desc = ();
+
+d0_b0_t0 () {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/tma_decl/tma_decl_empty.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Empty tensormap initialiser.
+// CHECK: Problem: Named-field '( ... )' initialiser requires at least one field.
+// CHECK: Line: 5.
+// CHECK: Expected: One or more of: global_address, rank, elemtype, box_dim, global_dim, element_stride.
+// CHECK: Actual: empty '()'.
+// CHECK: Fix: List at least one field, e.g. ( elemtype = u8 ).
+// CHECK: .global .tma.b1024 desc = ();
+// CHECK:                             ^
+// CHECK: on line 5, col 28

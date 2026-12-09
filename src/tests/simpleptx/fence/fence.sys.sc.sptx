@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = 0;
+.global .u32 flag = 0;
+
+// the PTX parser accepts both 'fence.sys.sc' and 'fence.sc.sys'
+
+d0_b0_t0() {
+    st.u32 [x], 42;
+    fence.sys.sc;
+    st.release.gpu.u32 [flag], 1;
+}
+
+d0_b1_t0() {
+    mov.u32 r1, 0;
+    mov.u32 r2, 0;
+    ld.acquire.gpu.u32 r1, [flag];
+    assume.eq.u32 r1, 1;
+    fence.sys.sc;
+    ld.weak.u32 r2, [x];
+    assert.eq.u32 r2, 42;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/fence/fence.sys.sc.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 18:r1 = 1, line 21:r2 = 42 }

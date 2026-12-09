@@ -1,0 +1,52 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A sense-reversing barrier between two blocks in global memory: each
+// participant arrives with a device-scope acq_rel atom.add, the last one
+// resets the count and flips the flag, and the other polls the flag.
+
+.global .u32 count = 0;
+.global .u32 flag = 0;
+.global .u32 data0 = 0;
+.global .u32 data1 = 0;
+
+// Participant 0: block 0, thread 0.
+d0_b0_t0() {
+    // Round 1: sense 0 -> 1.
+    st.weak.u32 [data0], 1;
+    ld.relaxed.gpu.u32 r0, [flag];
+    atom.acq_rel.gpu.add.u32 r1, [count], 1;
+    setp.eq.u32 p0, r1, 1;
+    @p0 bra T0_LAST1;
+    while(ld.acquire.gpu.u32 r2, [flag]; == r0) {}
+    bra T0_DONE1;
+T0_LAST1:
+    st.relaxed.gpu.u32 [count], 0;
+    atom.acq_rel.gpu.xor.b32 r3, [flag], 1;
+T0_DONE1:
+    assert(ld.weak.u32 other_data, [data1]; == 1);
+    assert(ld.relaxed.gpu.u32 final_count, [count]; == 0);
+    assert(ld.relaxed.gpu.u32 final_flag, [flag]; == 1);
+}
+
+// Participant 1: block 1, thread 0.
+d0_b1_t0() {
+    // Round 1: sense 0 -> 1.
+    st.weak.u32 [data1], 1;
+    ld.relaxed.gpu.u32 r0, [flag];
+    atom.acq_rel.gpu.add.u32 r1, [count], 1;
+    setp.eq.u32 p0, r1, 1;
+    @p0 bra T1_LAST1;
+    while(ld.acquire.gpu.u32 r2, [flag]; == r0) {}
+    bra T1_DONE1;
+T1_LAST1:
+    st.relaxed.gpu.u32 [count], 0;
+    atom.acq_rel.gpu.xor.b32 r3, [flag], 1;
+T1_DONE1:
+    assert(ld.weak.u32 other_data, [data0]; == 1);
+    assert(ld.relaxed.gpu.u32 final_count, [count]; == 0);
+    assert(ld.relaxed.gpu.u32 final_flag, [flag]; == 1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/atom_and_red/sense_reversing_barrier_global.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 26:other_data = 1, line 27:final_count = 0, line 28:final_flag = 1, line 45:other_data = 1, line 46:final_count = 0, line 47:final_flag = 1 }

@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// SB+2fsc variant with T0's fence weakened to acq_rel: with only one SeqCst fence the per-thread W; F; R ordering is broken, and the SB bad outcome r1 == r2 == 0 is observable.
+.global .u32 x = y = 0;
+
+d0_b0_t0 {
+    st.relaxed.cta.u32 [x], 1;
+    fence.acq_rel.cta;
+    ld.relaxed.cta.u32 r1, [y];
+}
+
+d0_b0_t1 {
+    st.relaxed.cta.u32 [y], 1;
+    fence.sc.cta;
+    ld.relaxed.cta.u32 r2, [x];
+}
+
+allow(r1 == 0 && r2 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/fence/SB_fencesc_relaxed_cta_acqrel.sptx --sptx
+// CHECK: Permitted: 4
+// CHECK: 1: { line 18:r1 = 0, line 18:r2 = 0 }
+// CHECK: 2: { line 18:r1 = 0, line 18:r2 = 1 }
+// CHECK: 3: { line 18:r1 = 1, line 18:r2 = 0 }
+// CHECK: 4: { line 18:r1 = 1, line 18:r2 = 1 }

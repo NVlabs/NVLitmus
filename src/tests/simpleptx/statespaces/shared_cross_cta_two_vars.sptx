@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Cross-CTA shared memory: two variables, read from remote CTA
+
+.shared::cta .u32 x = 0;
+.shared::cta .u32 y = 0;
+.global .u32 flag = 0;
+
+d0_b1_t0() {
+    st.shared::cta.u32 [x], 42;
+    st.shared::cta.u32 [y], 7;
+    fence.release.cluster;
+    st.relaxed.cluster.u32 [flag], 1;
+}
+
+d0_b0_t0() {
+    while(ld.relaxed.cluster.u32 r0, [flag]; == 0);
+    fence.acquire.cluster;
+    mapa.shared::cluster.u32 mx, x, 1;
+    mapa.shared::cluster.u32 my, y, 1;
+    ld.weak.shared::cluster.u32 r1, [mx];
+    ld.weak.shared::cluster.u32 r2, [my];
+    assert.eq.u32 r1, 42;
+    assert.eq.u32 r2, 7;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/statespaces/shared_cross_cta_two_vars.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 23:r1 = 42, line 24:r2 = 7 }

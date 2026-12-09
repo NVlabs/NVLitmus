@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Named-field mbarrier initialiser used in raw PTX (no --simpleptx) -> reject.
+// The declared-mbarrier syntax is simpleptx-only by design.
+
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .shared .mbarrier.b64 bar = ( expectedCount = 1 );
+
+.visible .func _Z8d0_b0_t0v()
+{
+    ret;
+}
+
+// RUN: nvlitmus --ptx ../src/tests/command_line/named_init_in_ptx.ptx.fail
+// CHECK: [FAIL]: Parser Error! Named-field initialiser is simpleptx-only.
+// CHECK: Problem: Named-field '( ... )' initialiser is only available in --simpleptx mode.
+// CHECK: Line: 10.
+// CHECK: Expected: --simpleptx (or --sptx) flag, or a scalar/array initialiser.
+// CHECK: Actual: Named-field syntax in non-simpleptx mode.
+// CHECK: Fix: Run with --simpleptx, or initialise the descriptor at runtime instead.
+// CHECK: .visible .shared .mbarrier.b64 bar = ( expectedCount = 1 );
+// CHECK:                                       ^

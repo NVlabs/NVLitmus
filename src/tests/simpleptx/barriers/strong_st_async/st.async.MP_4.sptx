@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// MP variant — two stores on t0, try_wait on t1.
+.global .u32 data = data2 = 0;
+.shared .u32 flag = 0;
+.shared .u64 bar = 0;
+
+
+d0_b0_t0 {
+    mbarrier.init.shared.b64 [bar], 1;
+    barrier.cta.sync 0;
+    st.weak.u32 [data], 1;
+    fence.release.cta;
+    st.weak.u32 [data2], 1;
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 _, [bar], 4;
+    st.async.relaxed.cta.shared::cluster.mbarrier::complete_tx::bytes.u32  [flag], 1, [bar];
+}
+
+d0_b0_t1 {
+    barrier.cta.sync 0;
+    mbarrier.try_wait.parity.acquire.cta.shared.b64 p, [bar], 0;
+    assume.eq.pred p, 1;
+    while(ld.acquire.cta.shared::cta.u32 r1, [flag]; != 1);
+    ld.weak.u32 r3, [data];
+    ld.weak.u32 r4, [data2];
+}
+
+allow(r3 == 1 && r4 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_st_async/st.async.MP_4.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 22:p = 1, line 28:r3 = 1, line 28:r4 = 0 }
+// CHECK: 2: { line 22:p = 1, line 28:r3 = 1, line 28:r4 = 1 }

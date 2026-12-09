@@ -1,0 +1,41 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
+// shows what happens if a bar in an array
+// is not initialised - the reads the stale 64 value from the initial state
+
+// OUTCOME: All sanity checks fail
+// RATIONALE: the second mbarrier is never initialised, so st.async, arrive.expect_tx and
+// try_wait operate on a location that does not hold a valid mbarrier object.
+// Any mbarrier operation other than mbarrier.init on such a location is undefined
+// behaviour, so the program could do anything.
+// This test shows that the PTX model reports the program as not legal.
+
+.shared::cta .u32 a = 0;
+.shared::cta .u64 bars[2] = {0, 64}; // second mbar has stale value in it
+
+d0_b0_t0 () {
+    mov.u32 r1, 0;
+    mov.u32 r2, 0;
+    mov.u32 r3, 0;
+    .reg .pred p;
+
+    mbarrier.init.shared.b64 [bars], 1; // first mbar
+    mov.u32 r1, bars;
+    add.u32 r1, r1, 8;
+
+    st.async.shared::cluster.mbarrier::complete_tx::bytes.s32  [a], 1, [r1];
+
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [r1], 4;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [r1], complete;
+    @!p bra loop;
+
+    ld.weak.shared.u32 r3, [a];
+    assert.eq.u32 r3, 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_inval/init2.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program has at least one well-formed execution.'
+// CHECK: [FAIL]: Sanity check 'Program is legal'
+// CHECK: [FAIL]: Sanity check 'Program has any consistent executions.'
+// CHECK: [FAIL]: command line: print all outcomes.

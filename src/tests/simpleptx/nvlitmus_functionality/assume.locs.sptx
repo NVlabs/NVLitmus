@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// This test checks if we can assume directly from globals.
+// ie do assume.eq.u32 a, 1 accessing a directly
+
+.global .u32 a = 0;
+.global .u32 b = 0;
+
+d0_b0_t0 () {
+    mov.u32 r0, 0;
+    // assuming a is generic
+    assume.eq.u32 a, 0;
+    assume.eq.u32 0, a;
+    assume.eq.u32 a, a;
+    assume.eq.u32 r0, a;
+    assume.eq.u32 a, r0;
+    assume.eq.u32 a, b;
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/assume.locs.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { a = 0, b = 0, line 15:r0 = 0, line 16:r0 = 0 }

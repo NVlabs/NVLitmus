@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// setp with the .or boolean operator: p3 = (odd==1) or (odd!=1) is always true.
+
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .func _Z8d0_b0_t0v()
+{
+    .reg .pred p1, p3;
+
+    // odd = 0
+    mov.u32 r0, 0;
+    setp.ne.u32 p1, r0, 1;
+    setp.eq.u32.or p3, r0, 1, p1;
+    mov.u32 r1, 0;
+    @p3 mov.u32 r1, 1;
+    assert.eq.u32 r1, 1;
+
+    // odd = 1
+    mov.u32 r2, 1;
+    setp.ne.u32 p1, r2, 1;
+    setp.eq.u32.or p3, r2, 1, p1;
+    mov.u32 r3, 0;
+    @p3 mov.u32 r3, 1;
+    assert.eq.u32 r3, 1;
+    ret;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/sequential_instructions/sync_divergent.ptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 19:r1 = 1, line 27:r3 = 1 }

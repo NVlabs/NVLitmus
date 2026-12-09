@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 data = flag = 0;
+.shared::cta .u64 bar = 0;
+// OUTCOME: The assert requires the st to be visible to t1
+// RATIONALE: shows st forms a rel sequence in this setup
+// variant where try_wait is on t0
+// OVERSYNCHRONISED as we use a release fence on t0, despite there not being a write on that thread to form a release pattern
+d0_b0_t0 {
+    st.shared.u32 [data], 1;
+    fence.release.cta;
+    mbarrier.init.shared.b64 [bar], 1;
+    mbarrier.arrive.relaxed.cta.shared.b64 done, [bar], 1;
+    st.relaxed.cta.shared.u32 [flag], 1;
+    loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], done;
+    @!p bra loop;
+    assume.eq.pred p, 1;
+}
+
+d0_b0_t1 {
+    while(ld.acquire.cta.shared.u32 r1, [flag]; != 1);
+    assert.eq.u32 r1, 1;
+    assert(ld.shared.u32 r2, [data]; == 1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_st/st.MP.oversync.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 17:p = 1, line 22:r1 = 1, line 23:r2 = 1 }

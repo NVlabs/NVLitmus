@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Reading a parameter that was never declared or written is rejected.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .entry foo (.param .align 8 .b8 foo_param_0[16])
+{
+    .reg .u64 %rd1;
+    ld.param.u64 %rd1, [not_a_param];
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/param/ld_param_unknown.ptx.fail
+// CHECK: [FAIL]: Instruction: 'ld.param.u64 %rd1, [not_a_param];'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 11.
+// CHECK: Problem: Read of unknown parameter 'not_a_param'.
+// CHECK: Expected: a parameter of this function, or a slot written by an earlier st.param.
+// CHECK: Actual: 'not_a_param' is neither.
+// CHECK: Fix: Declare it in the parameter list.

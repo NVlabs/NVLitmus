@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// permit with spaces before '(' and '|' (duplicate alternative so both branches hold when x==0)
+.global .u32 x = 0;
+
+d0_b0_t0() {
+    permit   (ld.weak.u32 r0, [x]; == 0|0);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/macro_permit_spaces_pipe.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 7:r0 = 0 }

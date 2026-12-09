@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Register names containing an 'e' or 'E' are not FP literals.
+d0_b0_t0 {
+    mov.f32 e7, 7.0;
+    ex2.approx.f32 twoE, e7;
+    lg2.approx.ftz.f32 exponent, twoE;
+    cvt.rzi.s32.f32 seven, exponent;
+}
+allow(twoE == 128.0 && seven == 7)
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/fp_operand_name_with_e.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 10:seven = 7, line 10:twoE = 1124073472 }

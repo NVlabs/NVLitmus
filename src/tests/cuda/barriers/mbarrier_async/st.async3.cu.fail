@@ -1,0 +1,45 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+#include <cuda/barrier>
+#include <cuda/atomic>
+#include <cooperative_groups.h>
+
+#pragma nv_diag_suppress static_var_with_dynamic_init
+
+// OUTCOME: NVlitmus fails - all assertions fail because bar is initialised but the mbarrier arrive instruction has the incorrect count of 2 when 1 is expected.
+
+// RATIONALE: mismatching the pending/expected arrival and actual counts of async ops can lead to a race on the read of a in the below example, in NVLitmus the assertions fail
+
+__device__ void d0_b0_t0() {
+    namespace cg = cooperative_groups;
+    cg::cluster_group cluster = cg::this_cluster();
+    __shared__ cuda::barrier<cuda::thread_scope_block> bar;
+    uint64_t *bar_ptr = cuda::device::barrier_native_handle(bar);
+    __shared__ int a;
+    init(&bar, 1);
+
+    cuda::ptx::st_async(&a, 1, bar_ptr);
+
+    uint64_t complete = cuda::ptx::mbarrier_arrive(
+        cuda::ptx::sem_release,
+        cuda::ptx::scope_cluster,
+        cuda::ptx::space_shared,
+        bar_ptr,
+        2);
+
+    while(!cuda::ptx::mbarrier_try_wait(
+        cuda::ptx::sem_acquire,
+        cuda::ptx::scope_cluster,
+        bar_ptr,
+        complete));
+
+    permit(a == 1);
+
+    // all sanity checks and assertions assertions fail
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/cuda/barriers/mbarrier_async/st.async3.cu.fail
+// CHECK: [FAIL]: Sanity check 'Program has at least one well-formed execution.'
+// CHECK: [FAIL]: Sanity check 'Program is legal'
+// CHECK: [FAIL]: Sanity check 'Program has any consistent executions.'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 36 'permit(a == 1);'
+// CHECK: [FAIL]: command line: print all outcomes.

@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Test that allow fails when the specified state is unreachable.
+// x is only ever 0 (initial) or 1 (stored), so r0 == 2 is impossible.
+
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [x], 1;
+}
+
+d0_b0_t1 {
+    ld.weak.u32 r0, [x];
+}
+
+allow(r0 == 2)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_unreachable.sptx.fail --sptx
+// CHECK: [FAIL]: assertion: line 16 'allow(r0 == 2)'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 16:r0 = 0 }
+// CHECK: 2: { line 16:r0 = 1 }

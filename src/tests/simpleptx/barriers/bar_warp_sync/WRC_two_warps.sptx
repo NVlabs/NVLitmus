@@ -1,0 +1,40 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Expected: PASS.
+//
+// WRC chain across two warps in the same CTA. Warp 0 publishes x via
+// bar.warp.sync, then writes y with release.cta. Warp 1 spins on y,
+// republishes via shared z, and warp 1's other lane reads z. The
+// chain works only because (a) the bar.warp.sync barriers
+// release-acquire each warp's pair, and (b) the cross-warp y handoff
+// is a spin-acquire. bar.warp.sync 0x3 synchronises lanes 0 and 1 of each warp:
+// t0/t1 in warp 0 and t32/t33 in warp 1.
+.shared .u32 x = 0;
+.global .u32 y = 0;
+.shared .u32 z = 0;
+
+d0_b0_t0() {
+    st.shared.u32 [x], 42;
+    bar.warp.sync 0x3;
+}
+
+d0_b0_t1() {
+    bar.warp.sync 0x3;
+    ld.shared.u32 r1, [x];
+    st.release.cta.u32 [y], r1;
+}
+
+d0_b0_t32() {
+    while(ld.acquire.cta.u32 r2, [y]; == 0) {}
+    st.shared.u32 [z], r2;
+    bar.warp.sync 0x3;
+}
+
+d0_b0_t33() {
+    bar.warp.sync 0x3;
+    assert(ld.shared.u32 r3, [z]; == 42);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/bar_warp_sync/WRC_two_warps.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 35:r3 = 42 }

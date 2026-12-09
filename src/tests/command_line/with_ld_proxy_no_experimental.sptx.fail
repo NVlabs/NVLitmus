@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    ld.relaxed.proxy::tensormap.gpu.u32 r0, [x];
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/command_line/with_ld_proxy_no_experimental.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'ld.relaxed.proxy::tensormap.gpu.u32 r0, [x];'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 6.
+// CHECK: Problem: ld.proxy::tensormap is experimental.
+// CHECK: Expected: when --experimental is not set, ld without a proxy qualifier.
+// CHECK: Actual: flag is not set and the instruction has .proxy::tensormap.
+// CHECK: Fix: change your program, or re-run NVLitmus with --experimental.

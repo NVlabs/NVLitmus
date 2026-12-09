@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Constant declarations are parsed only for the numeral types, so a .pred initializer is rejected.
+.global .pred x = 1;
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/parsing_pred_constants.sptx.fail --sptx
+// CHECK: [FAIL]: Code path not implemented!
+// CHECK: Declaration: '.global .pred x = '1' (alignment = 1, length = 1)'.
+// CHECK: Line: line 4.
+// CHECK: Problem: constant parsing of 'pred' types not implemented.
+// CHECK: Fix: Set the value at runtime instead.

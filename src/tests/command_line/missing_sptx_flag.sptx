@@ -1,0 +1,10 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = 0;
+
+d0_b0_t0() {
+    assert(ld.relaxed.sys.u32 r0, [x]; == 0);
+}
+// RUN: nvlitmus ../src/tests/command_line/missing_sptx_flag.sptx
+// CHECK: {{.*}}missing_sptx_flag.sptx{{.*}}: error: macro "assert" passed
+// CHECK: nvcc failed to compile the CUDA input.

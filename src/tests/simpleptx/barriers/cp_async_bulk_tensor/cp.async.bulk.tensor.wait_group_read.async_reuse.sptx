@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// wait_group.read orders the async source read before a later async-proxy
+// reuse of the source, so the copy reads the old value: r1 never 2.
+.shared::cta .u8 sdata = 1;
+.global      .u8 dst   = 0;
+.global      .tma.b1024 tma_desc = ( global_address = dst, rank = 0, elemtype = u8, global_dim = 1, box_dim = 1, element_stride = 1 );
+
+d0_b0_t0() {
+    cp.async.bulk.tensor.1d.global.shared::cta.bulk_group [tma_desc, {0}], [sdata];
+    cp.async.bulk.commit_group;
+    cp.async.bulk.wait_group.read 0;
+
+    st.weak.shared::cta.proxy::async.u8 [sdata], 2;
+
+    ld.relaxed.cta.global.u8 r1, [dst];
+}
+
+forbid(r1 == 2)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/cp_async_bulk_tensor/cp.async.bulk.tensor.wait_group_read.async_reuse.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 19:r1 = 0 }
+// CHECK: 2: { line 19:r1 = 1 }

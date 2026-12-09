@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// new_val is a .b32 for every field except global_address and global_stride.
+.global .b1024 descriptor = 0;
+
+d0_b0_t0() {
+    tensormap.replace.tile.rank.global.b1024.b64 [descriptor], 0;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/tensormap/tensormap.replace_type_b64.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'tensormap.replace.tile.rank.global.b1024.b64 [descriptor], 0;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 7.
+// CHECK: Problem: tensormap.replace type modifier must be b64 when field is global_address or global_stride, else type must be b32.
+// CHECK: Expected: type == 'b32' for field 'rank'.
+// CHECK: Actual: type == 'b64' for field 'rank'.
+// CHECK: Fix: Use .b32 for field 'rank'.

@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// .bf16x2 decl: 0f hex bit-pattern initializer (packed) + in-function .reg.
+.global .bf16x2 x = 0f00000000;
+d0_b0_t0() {
+    .reg .bf16x2 f;
+    ld.global.b32 r0, [x];
+}
+forbid(r0 != 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/float_decl_bf16x2.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 9:r0 = 0 }

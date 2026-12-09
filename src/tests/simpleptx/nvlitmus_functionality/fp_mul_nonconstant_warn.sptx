@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// mul.f32 with non-constant operands is accepted but warns: the result is
+// unconstrained.
+.global .b32 g = 0;
+d0_b0_t0 {
+    ld.global.b32 r0, [g];
+    mul.f32 r1, r0, r0;
+}
+forbid(r0 != 0)
+
+// RUN: nvlitmus --all ../src/tests/simpleptx/nvlitmus_functionality/fp_mul_nonconstant_warn.sptx --sptx
+// CHECK: 1: { line 10:r0 = 0 }
+// CHECK: [WARNING]: Instruction: 'mul.f32 r1, r0, r0;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 8.
+// CHECK: Problem: mul on 'f32' has a non-constant operand.
+// CHECK: Expected: an IEEE multiply.
+// CHECK: Actual: an unconstrained result.
+// CHECK: Fix: use constant operands if the result matters.

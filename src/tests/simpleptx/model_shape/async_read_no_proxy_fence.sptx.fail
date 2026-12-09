@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// t0 writes x in the generic proxy and the async op reads it in the async
+// proxy, with only bar.sync between them.
+.global .u32 x = 1;
+.shared::cta .u32 y = 0;
+.shared::cta .b64 bar = 0;
+
+d0_b0_t0 {
+    st.weak.global.u32 [x], 42;
+    barrier.cta.sync;
+}
+
+d0_b0_t1 {
+    mbarrier.init.shared.b64 [bar], 1;
+    barrier.cta.sync;
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 done, [bar], 4;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [y], [x], 4, [bar];
+    mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], done;
+    assume.eq.pred p, 1;
+    assert(ld.weak.shared.u32 r1, [y]; == 42);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/model_shape/async_read_no_proxy_fence.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t1:line 21 'assert.eq.u32 r1, 42;'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 20:p = 1, line 21:r1 = 1 }
+// CHECK: 2: { line 20:p = 1, line 21:r1 = 42 }

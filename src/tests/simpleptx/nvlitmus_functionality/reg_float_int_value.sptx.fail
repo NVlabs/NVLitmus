@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// No mixing: a float register rejects an integer initializer.
+.reg .f32 d0_b0_t0:f = 5;
+.global .b32 g = 0;
+
+d0_b0_t0() {
+    ld.global.b32 r0, [g];
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/reg_float_int_value.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! non-float value for float type.
+// CHECK: Problem: Register type .f32 requires a floating-point literal.
+// CHECK: Line: 4.
+// CHECK: Expected: A float literal (e.g. 1.0, 0f3F800000).
+// CHECK: Fix: Use a float literal or a 0f/0d hex float.
+// CHECK: .reg .f32 d0_b0_t0:f = 5;
+// CHECK:                         ^
+// CHECK: on line 4, col 24

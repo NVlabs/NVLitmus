@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Same location assumed twice in the same thread with contradictory values.
+// The contradictory assumes make all executions invalid (no candidates).
+.global .u32 x = 0;
+d0_b0_t0() {
+    st.weak.u32 [x], 1;
+    assume.eq.u32 x, 1;
+    assume.eq.u32 x, 2;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/assume_dup_loc.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program has at least one well-formed execution.'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 8 'assume.eq.u32 x, 1;'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 9 'assume.eq.u32 x, 2;'

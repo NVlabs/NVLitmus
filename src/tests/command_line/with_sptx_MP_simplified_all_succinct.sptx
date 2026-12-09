@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// MP shape (producer writes 42, consumer assumes flag==1, asserts data==42).
+.global .u32 data = flag = 0;
+
+d0_b0_t0() {
+    st.weak.u32 [data], 42;
+    st.release.gpu.u32 [flag], 1;
+}
+
+d0_b1_t0() {
+    ld.acquire.gpu.u32 r1, [flag];
+    assume.eq.u32 r1, 1;
+    ld.weak.u32 r2, [data];
+    assert.eq.u32 r2, 42;
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/command_line/with_sptx_MP_simplified_all_succinct.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 13:r1 = 1, line 15:r2 = 42 }

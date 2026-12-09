@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+d0_b0_t0() {
+    cvta.to.param.u64 r2, r1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/cvta_to_param.sptx.fail --sptx
+// CHECK: [FAIL]: Code path not implemented!
+// CHECK: Instruction: 'cvta.to.param.u64 r2, r1;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 4.
+// CHECK: Problem: cvta with the .param state space is not modelled.
+// CHECK: Expected: the .global, .shared, .shared::cta or .shared::cluster state space.
+// CHECK: Actual: the .param state space.
+// CHECK: Fix: Use cvta with a .global or .shared address.

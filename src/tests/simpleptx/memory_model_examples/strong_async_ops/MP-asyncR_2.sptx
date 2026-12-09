@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 data = flag = 0;
+.global .u32 f = 0;
+.shared::cta .u64 bar = 0;
+// MP where t1 reads flag into f with a strong (relaxed.sys) cp.async.bulk,
+// waits for the bulk group, reads f == 1, then fence.acquire.sys.
+// Racy: data may read 0 or 1.
+d0_b0_t0 {
+    st.shared.u32 [data], 1;
+    fence.release.sys;
+    st.relaxed.sys.shared.u32 [flag], 1;
+}
+
+d0_b0_t1 {
+    mbarrier.init.shared.b64 [bar], 1;
+    cp.async.bulk.global.shared::cta.bulk_group.relaxed.sys.u32 [f], [flag], 4;
+    cp.async.bulk.commit_group;
+    cp.async.bulk.wait_group 0;
+    assume(ld.u32 r1, [f]; == 1);
+    fence.acquire.sys;
+    permit(ld.shared.u32 r2, [data]; == 0|1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/memory_model_examples/strong_async_ops/MP-asyncR_2.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 20:r1 = 1, line 22:r2 = 0 }
+// CHECK: 2: { line 20:r1 = 1, line 22:r2 = 1 }

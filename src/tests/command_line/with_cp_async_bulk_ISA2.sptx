@@ -1,0 +1,39 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 data = 2;
+.global .u32 flag0 = flag1 = 0;
+.shared .u64 b0 = 0;
+.shared .u32 out0 = 0;
+
+// Three-thread ISA2 with cp.async.bulk. Has 4 user queries,
+// plus --all.
+
+d0_b0_t0 {
+    st.relaxed.cta.u32 [data], 1;
+    st.release.gpu.u32 [flag0], 1;
+}
+
+d0_b0_t1 {
+    mbarrier.init.shared.b64 [b0], 1;
+    while(ld.acquire.cta.u32 r0, [flag0]; != 1);
+    fence.proxy.async;
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 complete, [b0],4;
+
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.relaxed.sys.b32 [out0], [data], 4, [b0];
+    mbarrier.try_wait.acquire.cta.shared.b64 p0, [b0], complete;
+    assume.eq.pred p0, 1;
+    assert(ld.relaxed.gpu.shared.u32 r1, [out0]; == 1);
+    st.release.gpu.u32 [flag1], 2;
+}
+
+d0_b1_t2 {
+    while(ld.acquire.gpu.u32 r0, [flag1]; != 2);
+    assert.eq.u32 r0, 2;
+    assert(ld.relaxed.gpu.u32 r0, [data]; == 1);
+    st.relaxed.gpu.u32 [data], 42;
+    assert(ld.relaxed.gpu.u32 r1, [data]; == 42);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/command_line/with_cp_async_bulk_ISA2.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 24:p0 = 1, line 25:r1 = 1, line 31:r0 = 2, line 32:r0 = 1, line 34:r1 = 42 }

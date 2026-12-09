@@ -1,0 +1,42 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+#include <cuda/barrier>
+#include <cuda/atomic>
+#include <cooperative_groups.h>
+
+#pragma nv_diag_suppress static_var_with_dynamic_init
+
+// OUTCOME: The assertion fails, that means it is possible to observe either a==0 or a==1 because the arrive barrier is missing the expect_tx qualifier needed to set the arrive and expect_tx counts that complement the arrive and complete_tx of the red.async
+
+// RATIONALE: if the arrive happens before the red, then the red can race with the load, meaning we an observe a race of the red.async and the read on the issuing thread.
+
+__device__ void d0_b0_t0() {
+    namespace cg = cooperative_groups;
+    cg::cluster_group cluster = cg::this_cluster();
+    __shared__ cuda::barrier<cuda::thread_scope_block> bar;
+    uint64_t *bar_ptr = cuda::device::barrier_native_handle(bar);
+    __shared__ int a;
+    init(&bar, 1);
+
+    cuda::ptx::red_async(cuda::ptx::op_add, &a, 1, bar_ptr);
+
+    uint64_t complete = cuda::ptx::mbarrier_arrive(
+        cuda::ptx::sem_release,
+        cuda::ptx::scope_cluster,
+        cuda::ptx::space_shared,
+        bar_ptr);
+
+    while(!cuda::ptx::mbarrier_try_wait(
+        cuda::ptx::sem_acquire,
+        cuda::ptx::scope_cluster,
+        bar_ptr,
+        complete));
+
+    assert(a == 1); // RACY read either a==1 or a==0 is allowed.
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/cuda/barriers/mbarrier_async/red.async.racy.cu.fail
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 35 'assert(a == 1); // RACY read either a==1 or a==0 is allowed.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 35:a = 0 }
+// CHECK: 2: { line 35:a = 1 }

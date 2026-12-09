@@ -1,0 +1,36 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// MP via relaxed gpu-scope flag with data in .global, threads in different clusters.
+.global          .u32   data = 0;
+.shared::cta     .u32   tensordata_shared = 0;
+.global          .u32   tensordata_global = 1;
+.global          .b1024 descriptor = 0;
+.shared::cta     .b64   bar = 0;
+.global          .u32   flag = 0;
+
+d0_c0_b0_t0 {
+    tensormap.replace.tile.global_address.global.b1024.b64 [descriptor], tensordata_global;
+    fence.proxy.tensormap::generic.release.cta;
+    fence.proxy.tensormap::generic.acquire.cta;
+
+    st.relaxed.gpu.u32 [data], 1;
+    mbarrier.init.shared.b64 [bar], 1;
+    cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes [tensordata_shared], [descriptor, {0}], [bar];
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 4;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    @!p bra loop;
+    assume.eq.pred p, 1;
+
+    st.relaxed.gpu.u32 [flag], 1;
+}
+
+d0_c1_b0_t0 {
+    while(ld.relaxed.gpu.u32 r0, [flag]; != 1);
+    ld.relaxed.gpu.u32 r1, [data];
+}
+
+allow(r1 == 0)
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/cp_async_bulk_tensor/cp.async.bulk.tensor.mbarrier.cluster.MP.no_acquire.diff_cluster.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK: 1: { line 22:p = 1, line 32:r1 = 0 }
+// CHECK: 2: { line 22:p = 1, line 32:r1 = 1 }

@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// cp.async.cg always copies 16 bytes.
+.shared::cta .u32 a[4];
+.global .u32 g[4];
+
+d0_b0_t0() {
+    cp.async.cg.shared::cta.global [a], [g], 4;
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/barriers/cp_async/cp.async.cg_size.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'cp.async.cg.shared::cta.global [a], [g], 4;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 8.
+// CHECK: Problem: cp.async.cg must copy 16 bytes.
+// CHECK: Expected: cp-size is 16.
+// CHECK: Actual: cp-size is 4.
+// CHECK: Fix: Use 16, or .ca.

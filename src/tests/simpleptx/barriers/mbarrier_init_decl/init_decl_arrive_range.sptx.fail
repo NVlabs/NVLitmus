@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// arriveCount = 2^20 is outside the pending arrival count range [0, 2^20 - 1]
+// (PTX ISA 9.4, "Contents of the mbarrier object") -> parse error.
+
+.shared::cta .mbarrier.b64 bar = ( arriveCount = 0x100000 );
+
+d0_b0_t0 () {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_decl/init_decl_arrive_range.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Field out of range.
+// CHECK: Problem: Field 'arriveCount' must be in [0, 1048575].
+// CHECK: Line: 6.
+// CHECK: Expected: Value in [0, 1048575].
+// CHECK: Actual: 1048576.
+// CHECK: Fix: Use a value in [0, 1048575].
+// CHECK: .shared::cta .mbarrier.b64 bar = ( arriveCount = 0x100000 );
+// CHECK:                                                          ^

@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Two { } blocks each define DONE, as inlined asm blocks do; each branch goes
+// to the DONE of its own block.
+.version 9.4
+.target sm_100a
+.address_size 64
+.global .align 4 .b32 x;
+.visible .entry k()
+{
+.reg .pred %p<2>;
+mov.u32 %r0, %tid.x;
+setp.ne.u32 %p1, %r0, 0;
+{
+@%p1 bra DONE;
+st.global.u32 [x], 1;
+DONE:
+}
+{
+@!%p1 bra DONE;
+st.global.u32 [x], 2;
+DONE:
+}
+ret;
+}
+
+// RUN: nvlitmus --ptx --succinct --layout 1blocks_2threads ../src/tests/ptx/scoped_labels.ptx
+// CHECK: data races
+// CHECK: Permitted: 0

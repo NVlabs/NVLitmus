@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u64 bar;
+// OUTCOME: This test allows an mbarrier to be invalidated again after initialisation ie nvlitmus return code == 0, no assertions are checked
+
+// RATIONALE: This test describes a case where a barrier is invalidated after use and later initialised and invalidated
+
+d0_b0_t0 () {
+    mbarrier.init.shared.b64 [bar], 1;
+    mbarrier.inval.shared.b64 [bar];
+    mbarrier.init.shared.b64 [bar], 1;
+    mbarrier.inval.shared.b64 [bar];
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_inval/double-inval.sptx --sptx
+// CHECK: Permitted: 0

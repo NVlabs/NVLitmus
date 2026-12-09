@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    fence.proxy.tensormap::generic.acquire.gpu;
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/command_line/with_tensormap_acquire_no_operands_no_experimental.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'fence.proxy.tensormap::generic.acquire.gpu;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 6.
+// CHECK: Problem: fence.proxy.tensormap::generic.acquire without [addr], size is experimental.
+// CHECK: Expected: when --experimental is not set, fence.proxy.tensormap::generic.acquire with [addr], 128.
+// CHECK: Actual: flag is not set and the fence has no [addr], size.
+// CHECK: Fix: add [addr], 128, or re-run NVLitmus with --experimental.

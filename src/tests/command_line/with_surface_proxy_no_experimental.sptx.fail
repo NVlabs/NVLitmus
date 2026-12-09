@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    st.weak.proxy::surface.u32 [x], 1;
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/command_line/with_surface_proxy_no_experimental.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'st.weak.proxy::surface.u32 [x], 1;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 6.
+// CHECK: Problem: the surface proxy is experimental.
+// CHECK: Expected: the --experimental flag.
+// CHECK: Actual: flag is not set and the surface proxy is used.
+// CHECK: Fix: change your program, or re-run NVLitmus with --experimental.

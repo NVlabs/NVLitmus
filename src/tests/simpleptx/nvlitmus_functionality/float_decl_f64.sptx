@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// .f64 decl: init-state global initializer + in-function .reg, via ld/st.
+.global .f64 x = 1.0;
+.global .b64 out = 0;
+d0_b0_t0() {
+    .reg .f64 f;
+    ld.global.f64 f, [x];
+    st.global.f64 [out], f;
+    ld.global.b64 r0, [out];
+}
+forbid(r0 != 4607182418800017408)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/float_decl_f64.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 12:r0 = 4607182418800017408 }

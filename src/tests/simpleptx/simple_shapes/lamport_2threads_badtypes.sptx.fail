@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// test fails because the types were not right
+// test to track that and see useful error messages
+// lamport 2 thread
+.global .u64 data = 0;
+
+d0_b0_t0 {
+    st.relaxed.gpu.u64 [data], 1;
+    while(ld.relaxed.gpu.u32 r0, [data]; != 2);
+    st.relaxed.gpu.u64 [data], 3;
+}
+
+d0_b0_t2 {
+    while(ld.relaxed.gpu.u64 r0, [data]; != 1);
+    st.relaxed.gpu.u64 [data], 2;
+    assume(ld.relaxed.gpu.u64 r0, [data]; == 3);
+    assert(ld.relaxed.gpu.u64 r1, [data]; == 3);
+}
+
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/simple_shapes/lamport_2threads_badtypes.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program is legal'
+// CHECK: [FAIL]: Sanity check 'Program has any consistent executions.'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t2:line 17 'assume.eq.u64 r0, 3;'
+// CHECK: [FAIL]: command line: print all outcomes.

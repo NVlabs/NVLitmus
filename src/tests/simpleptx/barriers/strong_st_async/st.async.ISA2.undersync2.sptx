@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// ISA2 undersync — try_wait does not loop (single try_wait without retry).
+.shared::cta .u32 flag1 = flag2 = data = 0;
+.shared .u64 bar = 0;
+d0_b0_t0 {
+    st.shared.u32 [data], 1;
+    mbarrier.init.shared.b64 [bar], 1;
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 done, [bar], 4;
+    st.async.relaxed.cta.shared::cluster.mbarrier::complete_tx::bytes.u32  [flag1], 1, [bar];
+    mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], done;
+}
+
+d0_b0_t1 {
+    while(ld.relaxed.cta.shared.u32 r1, [flag1]; != 1);
+    st.release.cta.shared.u32 [flag2], 1;
+}
+
+d0_b0_t2 {
+    while(ld.acquire.cta.shared.u32 r2, [flag2]; != 1);
+    ld.shared.u32 r3, [data];
+}
+
+allow(r3 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_st_async/st.async.ISA2.undersync2.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 24:r3 = 0 }
+// CHECK: 2: { line 24:r3 = 1 }

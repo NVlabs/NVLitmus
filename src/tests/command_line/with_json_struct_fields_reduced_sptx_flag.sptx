@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// mbarrier / tensormap struct fields in the --json graph must be reduced to
+// decimals (e.g. t:4, gdim:0), not the raw unreduced bitvector literal (#x...).
+// The CHECKs require every numeric subfield to be a decimal, which fails if the
+// value is emitted as an unreduced "#x..." expression.
+// This file only carries the harness; the RUN runs the cluster tensor MP.
+d0_b0_t0 { }
+
+// RUN: sh -c 'd=$(mktemp -d); NVLITMUS_OUTPUT_PATH="$d" nvlitmus --all --experimental --json src/tests/simpleptx/barriers/cp_async_bulk_tensor/cp.async.bulk.tensor.mbarrier.cluster.MP.sptx --sptx >/dev/null 2>&1; cat "$d"/*.json | grep -oE "(mbarrier data|TMA descriptor): \{[^}]*\}" | LC_ALL=C sort -u; rm -rf "$d"'
+// CHECK: {{TMA descriptor: \{ vaddr:[a-z_]+, rank:[^,]*, gdim:[0-9]+, bdim:[0-9]+, etype:[^,]*, estride:[0-9]+ [}]}}
+// CHECK: {{mbarrier data: \{p:-?[0-9]+, a:-?[0-9]+, t:-?[0-9]+, e:-?[0-9]+[}]}}
+// CHECK-NOT: #x

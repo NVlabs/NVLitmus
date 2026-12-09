@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// only async::generic is accepted; any other to::from pair must be rejected
+
+d0_b0_t0() {
+    fence.proxy.tensormap::generic.release.sync_restrict::shared::cta.cluster;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/fence/fence.proxy.async_generic.release.bad_proxy.sptx.fail --sptx
+// CHECK: Parser Error! Unknown or unsupported PTX instruction 'fence.proxy.tensormap::generic.release.sync_restrict::shared::cta.cluster;' on line 6, col 5.
+// CHECK:     fence.proxy.tensormap::generic.release.sync_restrict::shared::cta.cluster;
+// CHECK:     ^

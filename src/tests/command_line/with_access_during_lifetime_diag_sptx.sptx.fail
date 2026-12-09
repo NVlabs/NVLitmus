@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Non-mbar store between init and inval.
+.shared::cta .u64 bar;
+
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 1;
+    st.weak.shared::cta.u32 [bar], 42;
+    mbarrier.inval.shared.b64 [bar];
+}
+
+// RUN: nvlitmus ../src/tests/command_line/with_access_during_lifetime_diag_sptx.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program is legal'
+// CHECK: [FAIL]: Sanity check 'Program is legal->Correct mbarrier use'
+// CHECK: [FAIL]: Sanity check 'Program loads from or stores to mbarrier during its lifetime (between init and inval instructions).'
+// CHECK: [FAIL]: Non-mbarrier instruction access detected between:
+// CHECK:        i0: thread d0_g0_c0_b0_t0:line 7 'mbarrier.init.shared.b64 [bar], 1;' and
+// CHECK:        i1: thread d0_g0_c0_b0_t0:line 8 'st.weak.shared::cta.u32 [bar], 42;'

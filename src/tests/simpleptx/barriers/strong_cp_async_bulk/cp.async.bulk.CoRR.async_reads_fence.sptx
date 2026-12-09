@@ -1,0 +1,32 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// CoRR, two strong async reads of x: the fence.acquire.cta after the first
+// copy's relaxed wait orders its read before the second's, so r1 must read 42.
+.global .u32 x = 0;
+.shared::cta .u32 smem0 = smem1 = 0;
+.shared::cta .b64 bar0 = bar1 = 0;
+
+d0_b0_t0() {
+    st.relaxed.sys.u32 [x], 42;
+}
+
+d1_b0_t0() {
+    mbarrier.init.shared.b64 [bar0], 1;
+    mbarrier.init.shared.b64 [bar1], 1;
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 c0, [bar0], 4;
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 c1, [bar1], 4;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.relaxed.sys.b32 [smem0], [x], 4, [bar0];
+    mbarrier.try_wait.relaxed.cta.shared.b64 p0, [bar0], c0;
+    assume.eq.pred p0, 1;
+    fence.acquire.cta;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.relaxed.sys.b32 [smem1], [x], 4, [bar1];
+    mbarrier.try_wait.relaxed.cta.shared.b64 p1, [bar1], c1;
+    assume.eq.pred p1, 1;
+    fence.acquire.cta; // lets the ld.shared below read the copies' results
+    assume(ld.shared.u32 r0, [smem0]; == 42);
+    assert(ld.shared.u32 r1, [smem1]; == 42);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_cp_async_bulk/cp.async.bulk.CoRR.async_reads_fence.sptx --sptx
+// CHECK-NOT: Sanity check 'Program has data races.'
+// CHECK: Permitted: 1
+// CHECK: 1: { line 20:p0 = 1, line 24:p1 = 1, line 26:r0 = 42, line 27:r1 = 42 }

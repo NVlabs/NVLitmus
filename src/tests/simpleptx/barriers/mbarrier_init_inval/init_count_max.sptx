@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// The largest init count, 2^20 - 1, is legal and is not truncated: the phase
+// completes once all 2^20 - 1 arrivals have happened, so the wait terminates.
+
+.shared::cta .b64 bar = 0;
+
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 1048575;
+    mbarrier.arrive.release.cta.shared.b64 _, [bar], 1048574;
+    mbarrier.arrive.release.cta.shared.b64 _, [bar];
+wait: mbarrier.try_wait.parity.acquire.cta.shared.b64 phase0_complete, [bar], 0;
+    @!phase0_complete bra wait;
+}
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/barriers/mbarrier_init_inval/init_count_max.sptx --sptx
+// CHECK: [PASS]: All sanity checks succeeded.
+// CHECK: [PASS]: No outcomes.

@@ -1,0 +1,45 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// An array element a[i] is an operand (PTX ISA 9.4, "Arrays as Operands"): the index
+// is a constant integer, a register, or a register plus or minus a constant,
+// as in ld.global.u32 s, a[0] and mov.u32 s, a[1], which moves the address of
+// a[1]. A2 is not A[2].
+.version 9.4
+.target sm_100a
+.address_size 64
+.global .align 4 .u32 A[4] = {10, 11, 12, 13};
+.global .align 4 .u32 A2 = 99;
+.shared .align 8 .u64 S[2];
+.visible .entry k()
+{
+.reg .b32 %r<9>;
+.reg .b64 %rd<4>;
+.param .b32 q[2];
+ld.global.u32 %r1, A[0];
+ld.global.u32 %r2, A[2];
+mov.u32 %r3, 1;
+ld.global.u32 %r4, A[%r3];
+ld.global.u32 %r5, A[%r3+2];
+ld.global.u32 %r6, A[ %r3 - 1 ];
+mov.u64 %rd1, A[3];
+ld.global.u32 %r7, [%rd1];
+mov.u64 %rd2, 7;
+st.shared.u64 S[1], %rd2;
+ld.shared.u64 %rd3, [S+8];
+st.param.b32 q[1], %r5;
+ld.param.b32 %r8, [q+4];
+assert.eq.u32 %r1, 10;
+assert.eq.u32 %r2, 12;
+assert.eq.u32 %r4, 11;
+assert.eq.u32 %r5, 13;
+assert.eq.u32 %r6, 10;
+assert.eq.u32 %r7, 13;
+assert.eq.u64 %rd3, 7;
+assert.eq.u32 %r8, 13;
+ret;
+}
+
+// RUN: nvlitmus --ptx --succinct --layout 1blocks_1threads ../src/tests/ptx/array_element_operands.ptx
+// CHECK-NOT: FAIL
+// CHECK: Permitted: 1
+// CHECK: 1: { line 31:%r1 = 10, line 32:%r2 = 12, line 33:%r4 = 11, line 34:%r5 = 13, line 35:%r6 = 10, line 36:%r7 = 13, line 37:%rd3 = 7, line 38:%r8 = 13 }

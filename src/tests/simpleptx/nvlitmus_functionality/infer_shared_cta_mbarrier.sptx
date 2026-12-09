@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// b is undeclared and a generic mbarrier address can only point to shared::cta memory.
+
+d0_b0_t0() {
+    mbarrier.init.b64 [b], 1;
+    mbarrier.arrive.release.cta.shared::cta.b64 s, [b];
+    mbarrier.try_wait.parity.acquire.cta.b64 p, [b], 0;
+    permit.eq.pred p, 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/infer_shared_cta_mbarrier.sptx --sptx
+// CHECK-NOT: [FAIL]
+// CHECK: Permitted: 1
+// CHECK-NEXT: 1: { line 9:p = 1 }

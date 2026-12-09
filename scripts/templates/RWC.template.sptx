@@ -1,0 +1,63 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// The only way to forbid SB is to use a fence.sc on each thread.
+//% for (t0_store_mo, t0_fence_mo, t1_load1_mo, t1_fence_mo,
+//%      t1_load2_mo, t2_store_mo, t2_fence_mo) in itertools.product(
+//%        xptx_store_mos, xptx_fence_mos, xptx_load_mos, xptx_fence_mos,
+//%        xptx_load_mos, xptx_store_mos, xptx_fence_mos):
+//%     t0_store_releasey = memory_order_ge(t0_store_mo, release)
+//%     t0_fence_releasey = memory_order_ge(t0_fence_mo, release) and memory_order_ge(t0_store_mo, relaxed)
+//%     t0_releasey = t0_store_releasey or t0_fence_releasey
+//%     t1_fence_sc = t1_fence_mo == sc
+//%     t1_load_acquirey = memory_order_ge(t1_load1_mo, acquire)
+//%     t1_fence_acquirey = (memory_order_ge(t1_fence_mo, acquire)
+//%             and memory_order_ge(t1_load1_mo, relaxed))
+//%     t1_acquirey = t1_load_acquirey or t1_fence_acquirey
+//%     t2_fence_sc = t2_fence_mo == sc
+//%     correctly_synchronized = t0_releasey and t1_acquirey and t1_fence_sc and t2_fence_sc
+//%     title = "Read Write Causality (RWC)"
+//%     vs = ["data", "flag"]
+//%     type = "u32"
+//%     ops = [
+//%         doc_write(t0_store_mo, "1", "data", ""),
+//%         doc_fence(t0_fence_mo),
+//%         doc_thread("d0_b0_t1"),
+//%         doc_read(t1_load1_mo, "data", "", "r0"),
+//%         doc_fence(t1_fence_mo),
+//%         doc_read(t1_load2_mo, "flag", "", "r1"),
+//%         doc_thread("d0_b0_t2"),
+//%         doc_write(t2_store_mo, "1", "flag", ""),
+//%         doc_fence(t2_fence_mo),
+//%         doc_read("relaxed", "data", "", "r2"),
+//%     ]
+//%     assertions = "r0 == 0 && r1 == 0 && r2 == 0"
+//%     doc = doc_test(title, type, vs, ops, assertions)
+//%     name = test_name(
+//%         [st_name(t0_store_mo), fence_name(t0_fence_mo)],
+//%         [ld_name(t1_load1_mo), fence_name(t1_fence_mo), ld_name(t1_load2_mo)],
+//%         [st_name(t2_store_mo), fence_name(t2_fence_mo)],
+//%     )
+//%     yield (correctly_synchronized, name, template.render(locals()))
+{{ doc }}
+.global .u32 data = flag = 0;
+
+d0_b0_t0 {
+    {{ xptx_st(t0_store_mo, "sys", "u32", "data", "1") }}
+    {{ xptx_fence(t0_fence_mo, "sys") }}
+}
+
+d0_b0_t1 {
+    while({{ xptx_ld(t1_load1_mo, "sys", "u32", "r0", "data") }} == 0);
+    {{ xptx_fence(t1_fence_mo, "sys") }}
+    {{ xptx_ld(t1_load2_mo, "sys", "u32", "r1", "flag") }}
+    assume.eq.u32 r0, 1;
+    assume.eq.u32 r1, 0;
+}
+
+d0_b0_t2 {
+    {{ xptx_st(t2_store_mo, "sys", "u32", "flag", "1") }}
+    {{ xptx_fence(t2_fence_mo, "sys") }}
+    ld.relaxed.sys.u32 r2, [data];
+    {% if correctly_synchronized %}assert.eq.u32 r2, 1;
+    {% else %}permit.ne.u32 r2, 1; {% endif %}
+}

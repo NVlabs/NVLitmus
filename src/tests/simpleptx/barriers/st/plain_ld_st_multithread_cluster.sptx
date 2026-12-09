@@ -1,0 +1,40 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Initially:
+.shared::cta .u32 a = 0;
+.shared::cta .u64 mbar = 0;
+
+// same cluster, different cta
+// stores into shmem of c0_b1 from c0_b0
+
+// OUTCOME: The assertion passes, that is the only outcome allowed is when a==1.
+// RATIONALE: The cluster barrier orders the store to a before the load, but the remote arrive
+// on mbar is unordered with its mbarrier.init, so those accesses race.
+
+// device 0, block 1 thread 0
+d0_b1_t0 () {
+    mbarrier.init.shared.b64 [mbar], 1;
+    barrier.cluster.arrive;
+    barrier.cluster.wait;
+
+loop: mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 p, [mbar], 0;
+    @!p bra loop;
+
+    assert(ld.weak.shared::cta.u32 r3, [a]; == 1); // PASS
+}
+
+// device 0, block 0 thread 1
+d0_b0_t1 () {
+    mapa.shared::cluster.u32 m, a, 1;
+    mapa.shared::cluster.u32 mbar2, mbar, 1;
+    st.weak.shared::cluster.u32 [m], 1;
+
+    mbarrier.arrive.relaxed.cta.shared::cluster.b64 _, [mbar2], 1;
+
+    barrier.cluster.arrive;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/st/plain_ld_st_multithread_cluster.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 1
+// CHECK: 1: { line 23:r3 = 1 }

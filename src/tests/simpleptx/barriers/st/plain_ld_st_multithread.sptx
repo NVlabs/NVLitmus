@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// OUTCOME: The assertion passes, that is the only outcome allowed is when a==1.
+
+// RATIONALE: This is the correct use of mbarrier with plain loads and stores in the same block/CTA.
+// One thread arrives and waits, and reads the shared value a.
+// The other thead emits stores to a and uses mbarrier arrive/try_wait to loop until completion before also arriving at the barrier.
+
+.shared::cta .u32 x = 0;
+.shared::cta .u64 mbar = 0;
+
+d0_b0_t0 () {
+    mbarrier.init.shared.b64 [mbar], 1;
+    barrier.cta.sync 0;
+    barrier.cluster.arrive;
+    barrier.cluster.wait;
+    assert(ld.weak.shared.u32 r3, [x]; == 1); // PASS
+}
+
+d0_b0_t1 () {
+    barrier.cta.sync 0;
+    st.weak.shared.u32 [x], 1;
+    mbarrier.arrive.release.cta.shared::cta.b64 complete, [mbar], 1;
+loop: mbarrier.try_wait.acquire.cta.shared::cta.b64 p, [mbar], complete;
+    @!p bra loop;
+    barrier.cluster.arrive;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/st/plain_ld_st_multithread.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 17:r3 = 1 }

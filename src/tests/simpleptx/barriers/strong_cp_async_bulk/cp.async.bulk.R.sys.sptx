@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 flag = buffer = 0;
+.shared::cta .u32 out0 = 0;
+.shared::cta .u64 b0 = 0;
+
+d0_b0_t0() {
+    st.relaxed.sys.u32 [buffer], 1;
+    st.release.sys.u32 [flag], 1;
+}
+
+d0_b0_t1() {
+    st.relaxed.cta.u32 [flag], 2;
+    mbarrier.init.shared.b64 [b0], 1;
+
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 complete, [b0],4;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.relaxed.sys.b32 [out0], [buffer], 4, [b0];
+    mbarrier.try_wait.acquire.cta.shared.b64 p0, [b0], complete;
+    assume.eq.pred p0, 1;
+
+    permit(ld.relaxed.gpu.shared.u32 r0, [out0]; == 0|1);
+}
+
+// t1 may read 0 or 1 from out0,
+// so r0 == 0 is permitted.
+// run '--all' to see.
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_cp_async_bulk/cp.async.bulk.R.sys.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK: 1: { line 19:p0 = 1, line 21:r0 = 0 }
+// CHECK: 2: { line 19:p0 = 1, line 21:r0 = 1 }

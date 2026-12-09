@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX ISA 9.4, atom: atom{...}.cas.b16 d, [a], b, c (sm_70+). Rubigi parses cas only with b32/b64/b128.
+d0_b0_t0() {
+    atom.relaxed.gpu.global.cas.b16 r1, [a], r2, r3;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/unimplemented/atom_fp/atom.cas.b16.sptx.fail --sptx
+// CHECK: Parser Error! Unknown or unsupported PTX instruction 'atom.relaxed.gpu.global.cas.b16 r1, [a], r2, r3;' on line 5, col 5.
+// CHECK:     atom.relaxed.gpu.global.cas.b16 r1, [a], r2, r3;
+// CHECK:     ^

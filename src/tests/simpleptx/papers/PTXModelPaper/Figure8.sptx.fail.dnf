@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = 0;
+.global .u32 y = 0;
+
+// fails because we don't have a no-thin-air constraint
+// because we lack a formal definition of dep
+// running with --all will spin (almost) forever, producing values out of
+// thin air, because we do not enforce no-thin-air.
+
+// As such, mark as dnf
+
+d0_b0_t0 () {
+    mov.u32 r1, 0;
+    ld.weak.u32 r1, [y];
+    st.weak.u32 [x], r1;
+    assert.ne.u32 r1, 42;
+}
+
+d0_b1_t1 () {
+    mov.u32 r2, 0;
+    ld.weak.u32 r2, [x];
+    st.weak.u32 [y], r2;
+    assert.ne.u32 r2, 42;
+}
+

@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = 0;
+.global .u32 y = 0;
+
+d0_b0_t0 () {
+    st.relaxed.gpu.u32 [x], 1;
+}
+
+d0_b1_t1 () {
+    mov.u32 r1, 0;
+    mov.u32 r2, 0;
+    ld.relaxed.gpu.u32 r1, [x];
+    st.relaxed.gpu.u32 [x], 2;
+    assume.eq.u32 r1, 1;
+    ld.relaxed.gpu.u32 r2, [x];
+    assert.ne.u32 r2, 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/papers/PTXModelPaper/Figure9b.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 15:r1 = 1, line 17:r2 = 2 }

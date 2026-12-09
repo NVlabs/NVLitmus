@@ -1,0 +1,39 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Cross-CTA read of cluster-shared after release/acquire flag — non-
+// cumulative, both race and well-sync'd outcomes permitted.
+// Racy, so the copy can read the stale descriptor, whose global address is 0.
+// No constraint fixes the layout, so tensordata_global may lie at address 1.
+.shared::cta     .u8   tensordata_shared[2] = {0, 0};
+.global          .u8   tensordata_global[2] = {1, 2};
+.global          .tma.b1024 descriptor = ( rank = 0, elemtype = u8, global_dim = 2, box_dim = 2, element_stride = 1 );
+.shared::cta     .b64  bar = 0;
+.global          .u32  flag = 0;
+
+d0_b0_t0() {
+    tensormap.replace.tile.global_address.global.b1024.b64 [descriptor], tensordata_global;
+    fence.proxy.tensormap::generic.release.cta;
+
+    mbarrier.init.shared.b64 [bar], 1;
+    cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes [tensordata_shared], [descriptor, {0}], [bar];
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 2;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    @!p bra loop;
+
+    st.release.cluster.u32 [flag], 1;
+}
+
+d0_b1_t0() {
+    while(ld.acquire.cluster.u32 r0, [flag]; == 0);
+    mapa.shared::cluster.u32 m, tensordata_shared, 0;
+    ld.relaxed.cta.shared::cluster.u8 r1, [m];
+    ld.relaxed.cta.shared::cluster.u8 r2, [m+1];
+}
+
+allow(r1 == 0 && r2 == 0)
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/cp_async_bulk_tensor/cp.async.bulk.tensor.mbarrier.cluster.cross_cta.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 3
+// CHECK: 1: { line 33:r1 = 0, line 33:r2 = 0 }
+// CHECK: 2: { line 33:r1 = 0, line 33:r2 = 1 }
+// CHECK: 3: { line 33:r1 = 1, line 33:r2 = 2 }

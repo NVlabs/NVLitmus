@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX ISA 9.4, getctarank: getctarank.shared::cluster.{u32,u64} d, a (sm_90+). Not supported by rubigi.
+d0_b0_t0() {
+    getctarank.shared::cluster.u32 r1, a;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/unimplemented/getctarank/getctarank.cluster.sptx.fail --sptx
+// CHECK: Parser Error! Unknown or unsupported PTX instruction 'getctarank.shared::cluster.u32 r1, a;' on line 5, col 5.
+// CHECK:     getctarank.shared::cluster.u32 r1, a;
+// CHECK:     ^

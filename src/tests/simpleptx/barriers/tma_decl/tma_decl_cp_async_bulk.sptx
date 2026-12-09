@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Declarative .tma.b1024 drops the runtime tensormap.replace setup and the
+// fence.proxy + flag handshake needed to publish the descriptor across
+// threads.
+
+.shared::cta .u8 tensordata_shared[2] = {1, 2};
+.global      .u8 tensordata_global[2] = {0, 0};
+.global      .tma.b1024 descriptor = ( global_address = tensordata_global, rank = 0, elemtype = u8, global_dim = 2, box_dim = 2, element_stride = 1 );
+
+d0_b0_t0() {
+    cp.async.bulk.tensor.1d.global.shared::cta.bulk_group [descriptor, {0}], [tensordata_shared];
+    cp.async.bulk.commit_group;
+    cp.async.bulk.wait_group 0;
+
+    ld.relaxed.cta.shared.u8 r1, [tensordata_shared];
+    ld.relaxed.cta.shared.u8 r2, [tensordata_shared+1];
+    ld.relaxed.cta.global.u8 r3, [tensordata_global];
+    ld.relaxed.cta.global.u8 r4, [tensordata_global+1];
+}
+
+allow(r1 == 1 && r2 == 2 && r3 == 1 && r4 == 2)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/tma_decl/tma_decl_cp_async_bulk.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 22:r1 = 1, line 22:r2 = 2, line 22:r3 = 1, line 22:r4 = 2 }

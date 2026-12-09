@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+d0_b0_t0() {
+    .reg .u16 %r16;
+    .reg .u32 %r32;
+    .reg .u64 %r64;
+    div.u16 %r16, 0xffff, 3;
+    assert.eq.u16 %r16, 21845;
+    div.u32 %r32, 0xffffffff, 3;
+    assert.eq.u32 %r32, 1431655765;
+    div.u64 %r64, 0xffffffffffffffff, 3;
+    assert.eq.u64 %r64, 6148914691236517205;
+    div.u16 %r16, 7, 0xffff;
+    assert.eq.u16 %r16, 0;
+    div.u32 %r32, 7, 0xffffffff;
+    assert.eq.u32 %r32, 0;
+    div.u64 %r64, 7, 0xffffffffffffffff;
+    assert.eq.u64 %r64, 0;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/udiv.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 10:%r32 = 1431655765, line 12:%r64 = 6148914691236517205, line 14:%r16 = 0, line 16:%r32 = 0, line 18:%r64 = 0, line 8:%r16 = 21845 }

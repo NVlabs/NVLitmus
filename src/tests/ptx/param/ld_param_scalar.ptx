@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// The scalar parameter form, one parameter per kernel argument. The value
+// comes from the host, so either parity may be read.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .entry foo (.param .u64 p_in, .param .u32 p_n)
+{
+    .reg .u64 %rd1;
+    .reg .u32 %r1;
+
+    ld.param.u64 %rd1, [p_in];
+    ld.param.u32 %r1, [p_n];
+    and.b32 %r1, %r1, 1;
+    permit.eq.u32 %r1, 0|1;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/param/ld_param_scalar.ptx
+// CHECK: Permitted: 2
+// CHECK: 1: { line 17:%r1 = 0 }
+// CHECK: 2: { line 17:%r1 = 1 }

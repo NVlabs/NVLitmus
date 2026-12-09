@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+//% for (t0_load_mo, t0_fence_mo, t0_store_mo) in itertools.product(
+//%     xptx_load_mos, xptx_fence_mos, xptx_store_mos):
+//%     correctly_synchronized = True
+//%     title = "Coherent Read Write (CoRW1)"
+//%     vs = ["data"]
+//%     type = "u32"
+//%     ops = [
+//%         doc_read(t0_load_mo, "data", "", "r0"),
+//%         doc_fence(t0_fence_mo),
+//%         doc_write(t0_store_mo, "1", "data", ""),
+//%     ]
+//%     assertions = "r0 == 1"
+//%     doc = doc_test(title, type, vs, ops, assertions)
+//%     name = test_name(
+//%         [ld_name(t0_load_mo), fence_name(t0_fence_mo), st_name(t0_store_mo)],
+//%     )
+//%     yield (correctly_synchronized, name, template.render(locals()))
+{{ doc }}
+.global .u32 data = 0;
+
+d0_b0_t0 {
+    {{ xptx_ld(t0_load_mo, "sys", "u32", "r0", "data") }}
+    {{ xptx_fence(t0_fence_mo, "sys") }}
+    {{ xptx_st(t0_store_mo, "sys", "u32", "data", "1") }}
+}
+
+{% if correctly_synchronized %}forbid({{ assertions }}){% else %}allow({{ assertions }}){% endif %}

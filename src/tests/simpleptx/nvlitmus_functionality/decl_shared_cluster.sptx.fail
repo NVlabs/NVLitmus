@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// .shared::cluster is an access window, not a declaration storage class.
+
+.shared::cluster .u32 x = 0;
+
+d0_b0_t0 () {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/decl_shared_cluster.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! .shared::cluster is not a valid state space for a variable declaration.
+// CHECK: Problem: .shared::cluster used to declare .u32 variable.
+// CHECK: Line: 5.
+// CHECK: Expected: .shared or .shared::cta.
+// CHECK: Actual: .shared::cluster.
+// CHECK: Fix: Declare with .shared or .shared::cta; use .shared::cluster only as an instruction operand (e.g. ld/st/cp.async/mapa) to reach another CTA's shared memory.
+// CHECK: .shared::cluster .u32 x = 0;
+// CHECK: ^

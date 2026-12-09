@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// To do any work with the TMA we need a tensor and a tensormap descriptor
+// The simplest way to set up a descriptor (at the PTX level) is to use tensormap.replace
+
+// A field that is valid PTX but not implemented by nvlitmus is rejected.
+.global .b1024 descriptor = 0;
+
+d0_b0_t0() {
+    tensormap.replace.tile.interleave_layout.global.b1024.b32 [descriptor], 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/tensormap/tensormap.replace_init5.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'tensormap.replace.tile.interleave_layout.global.b1024.b32 [descriptor], 1;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 10.
+// CHECK: Problem: tensormap.replace field modifier 'interleave_layout' is unimplemented.
+// CHECK: Expected: field is global_address, rank, elemtype, global_dim, box_dim, or element_stride.
+// CHECK: Actual: field is 'interleave_layout'.
+// CHECK: Fix: Use a supported field.

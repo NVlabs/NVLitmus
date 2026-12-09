@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Test shl instruction with b32 type
+// Tests b32 shift operation
+
+d0_b0_t0() {
+    // Test shl.b32
+    mov.b32 r0, 15;    // 0000 1111
+    mov.u32 r1, 2;     // Shift by 2
+    shl.b32 r2, r0, r1;  // Expected: 0011 1100 (60)
+
+    // Assert result
+    assert.eq.b32 r2, 60;   // Check shl.b32 result
+
+    ret;
+} 
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/shl.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 13:r2 = 60 }

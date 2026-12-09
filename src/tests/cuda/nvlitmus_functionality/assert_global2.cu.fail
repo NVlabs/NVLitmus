@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+#include <cuda/atomic>
+
+// tests if a shared location or local var has an asserted value
+// and outcomes print as expected
+__device__ cuda::atomic<int> flag = 0;
+__device__ cuda::atomic<int> data = 0;
+__device__ volatile int r0 = 0;
+
+__device__ void d0_b0_t0() {
+    flag = 42;
+    data = 42;
+    cuda::atomic_thread_fence(cuda::memory_order_release);
+
+    assert(flag == 42);
+    assert(flag != 42);
+    r0 = flag;
+    assert(r0 == 42);
+    assert(r0 != 42);
+    assert(data != 42 && flag == 42);
+    assert(data != 42 && r0 == 42);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/cuda/nvlitmus_functionality/assert_global2.cu.fail
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 17 'assert(flag != 42);'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 20 'assert(r0 != 42);'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 21 'assert(data != 42 && flag == 42);'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 22 'assert(data != 42 && r0 == 42);'
+// CHECK: Permitted: 1
+// CHECK: 1: { line 16:flag = 42, line 17:flag = 42, line 19:r0 = 42, line 20:r0 = 42, line 21:data = 42, line 21:flag = 0, line 22:data = 42, line 22:r0 = 0 }

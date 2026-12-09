@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A vector operand may follow the modifiers with no space: whitespace only
+// separates tokens (PTX ISA 9.4, "Source Format").
+.global .u32 x[2] = {1, 2};
+
+d0_b0_t0 {
+    ld.global.v2.u32{r0, r1}, [x];
+}
+allow(r0 == 1 && r1 == 2)
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/sequential_instructions/vector_operand_unspaced.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 10:r0 = 1, line 10:r1 = 2 }

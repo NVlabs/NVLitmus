@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Two fields without an intervening ',' -> parse error.
+
+.shared::cta .mbarrier.b64 bar = ( phase = 0 txCount = 0 );
+
+d0_b0_t0 () {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_decl/init_decl_missing_comma.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Expected ',', but received 'txCount'
+// CHECK: .shared::cta .mbarrier.b64 bar = ( phase = 0 txCount = 0 );
+// CHECK: on line 5, col 45

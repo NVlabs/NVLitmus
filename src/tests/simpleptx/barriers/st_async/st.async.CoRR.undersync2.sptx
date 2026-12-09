@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 s = 0;
+.shared::cta .b64 bar = 0;
+// RATIONALE: shows st.async respects CoRR when used as the st in the async thread
+// UNDERSYNCHRONISED as st.async does not set expect_tx bits
+d0_b0_t0 {
+    mbarrier.init.shared.b64 [bar], 1;
+    st.async.shared::cluster.mbarrier::complete_tx::bytes.u32  [s], 1, [bar];
+loop: mbarrier.try_wait.parity.acquire.cta.shared.b64 p, [bar], 1;
+    @!p bra loop;
+    while(ld.weak.shared.u32 r1, [s]; == 0);
+    assume.eq.u32 r1, 1;
+    permit(ld.weak.shared.u32 r2, [s]; == 0|1);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/st_async/st.async.CoRR.undersync2.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 13:r1 = 1, line 14:r2 = 0 }
+// CHECK: 2: { line 13:r1 = 1, line 14:r2 = 1 }

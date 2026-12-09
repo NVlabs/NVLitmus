@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX ISA 9.4, redux.sync: redux.sync.{add,min,max}.{u32,s32} dst, src, mask (sm_80+). Not supported by rubigi.
+d0_b0_t0() {
+    redux.sync.add.u32 r1, r2, 0xffffffff;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/unimplemented/redux_sync/redux.sync.add.u32.sptx.fail --sptx
+// CHECK: Parser Error! Unknown or unsupported PTX instruction 'redux.sync.add.u32 r1, r2, 0xffffffff;' on line 5, col 5.
+// CHECK:     redux.sync.add.u32 r1, r2, 0xffffffff;
+// CHECK:     ^

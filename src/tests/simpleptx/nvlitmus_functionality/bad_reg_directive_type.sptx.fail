@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// check that .reg directives require a type token with a leading dot
+d0_b0_t0() {
+    .reg s32 r1;
+    ret;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/bad_reg_directive_type.sptx.fail --sptx
+// CHECK: [FAIL]: Line: line 5.
+// CHECK: Problem: Register declaration type must start with a dot.
+// CHECK: Expected: Format '.reg .<type> <reg name>'.
+// CHECK: Actual: 's32'.
+// CHECK: Fix: Add the leading dot to the register type, e.g. '.reg .u32 r0'.
+// CHECK: .reg s32 r1;
+// CHECK:     ^

@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// newline before '(' is not horizontal whitespace for macro calls
+d0_b0_t0 {
+    assert
+    (ld.weak.u32 r0, [x]; == 0);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/bad_assert_newline_before_paren.sptx.fail --sptx
+// CHECK: [FAIL]: Expect '(' after 'assert', got 'end of line'
+// CHECK: ^
+// CHECK: on line 5, col 11

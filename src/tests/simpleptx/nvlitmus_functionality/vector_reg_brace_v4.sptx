@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Brace-tuple vector operand: `ld.v4.b32 {r0, r1, r2, r3}, [buf]`.
+.global .b32 buf[4] = { 11, 22, 33, 44 };
+
+d0_b0_t0 {
+    .reg .b32 r0;
+    .reg .b32 r1;
+    .reg .b32 r2;
+    .reg .b32 r3;
+    ld.weak.v4.b32 {r0, r1, r2, r3}, [buf];
+}
+
+allow(r0 == 11 && r1 == 22 && r2 == 33 && r3 == 44)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/vector_reg_brace_v4.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 14:r0 = 11, line 14:r1 = 22, line 14:r2 = 33, line 14:r3 = 44 }

@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.reg .u32 d0_b0_t0:r0 = d0_b0_t1:r0 = 0;
+
+d0_b0_t0() {
+    assert.eq.u32 r0, 0;
+}
+
+d0_b0_t1() {
+    assert.eq.u32 r0, 0;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/reg_initial_value_multi.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 10:r0 = 0, line 6:r0 = 0 }

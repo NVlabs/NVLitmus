@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .s32 a = 0;
+.shared::cta .b64 bar = 0;
+
+//With unnecessary synchronisation. specifically:
+// fence.proxy.async
+// cluster scope on the mbarrier arrive and try_wait
+// ld.acquire
+
+// OUTCOME: The assertion passes, that is the only outcome allowed is when a==1.
+
+// RATIONALE: This is the correct use of mbarrier with st.async using a single thread that issues an asynchronous op and then waits on the value written by that op to become visible to the issuing thread.
+
+d0_b0_t0() {
+    mov.s32 %r1, 0;
+    mov.s32 %r2, 0;
+    .reg .pred p;
+
+    mbarrier.init.shared.b64 [bar], 1;
+    fence.proxy.async;
+    st.async.shared::cluster.mbarrier::complete_tx::bytes.s32  [a], 1, [bar];
+
+    mbarrier.arrive.expect_tx.release.cluster.shared.b64 complete, [bar], 4;
+loop: mbarrier.try_wait.acquire.cluster.shared.b64 p, [bar], complete;
+    @!p bra loop;
+
+    ld.acquire.sys.shared.s32 %r1, [a];
+    assert.eq.s32 %r1, 1; // PASS
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/st_async/st.async.sptx.oversync --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 29:%r1 = 1 }

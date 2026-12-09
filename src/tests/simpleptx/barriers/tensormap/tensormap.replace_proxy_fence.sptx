@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Same as tensormap.replace_no_proxy_fence.sptx, with the proxy fence: the
+// release/acquire pair orders the generic-proxy write of the descriptor
+// before the copy's tensormap-proxy read, so the copy uses the new
+// global_address and writes dst2.
+.shared::cta .u8 sdata = 1;
+.global      .u8 dst1  = 0;
+.global      .u8 dst2  = 0;
+.global      .tma.b1024 tma_desc = ( global_address = dst1, rank = 0, elemtype = u8, global_dim = 1, box_dim = 1, element_stride = 1 );
+
+d0_b0_t0() {
+    tensormap.replace.tile.global_address.global.b1024.b64 [tma_desc], dst2;
+    fence.proxy.tensormap::generic.release.cta;
+    fence.proxy.tensormap::generic.acquire.cta [tma_desc], 128;
+
+    cp.async.bulk.tensor.1d.global.shared::cta.bulk_group [tma_desc, {0}], [sdata];
+    cp.async.bulk.commit_group;
+    cp.async.bulk.wait_group 0;
+
+    ld.relaxed.cta.global.u8 r1, [dst1];
+    ld.relaxed.cta.global.u8 r2, [dst2];
+}
+
+forbid(r1 == 1 || r2 == 0)
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/barriers/tensormap/tensormap.replace_proxy_fence.sptx --sptx
+// CHECK: [PASS]: All sanity checks succeeded.
+// CHECK: [PASS]: Bad outcome is not observable.
+// CHECK: 1: { line 25:r1 = 0, line 25:r2 = 1 }
+// CHECK: [PASS]: All user checks succeeded.

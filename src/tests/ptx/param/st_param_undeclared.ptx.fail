@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Storing to a name that is not a .param variable of this function is rejected.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .func _Z8d0_b0_t0v()
+{
+    .reg .u64 %rd1;
+    mov.u64 %rd1, 7;
+    st.param.b64 [not_declared], %rd1;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/param/st_param_undeclared.ptx.fail
+// CHECK: [FAIL]: Instruction: 'st.param.b64 [not_declared], %rd1;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 12.
+// CHECK: Problem: Write to undeclared parameter 'not_declared'.
+// CHECK: Expected: a .param variable declared in this function.
+// CHECK: Actual: 'not_declared' is not declared here.
+// CHECK: Fix: Declare it before storing to it.

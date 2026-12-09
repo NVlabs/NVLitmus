@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A `.param` declaration in a function body may name several variables, each
+// with its own array size (PTX ISA 9.4, "Variable Declarations").
+
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .func _Z8d0_b0_t0v()
+{
+    .reg .b32 r<4>;
+    .param .b32 a, b[2];
+    mov.u32 r0, 3;
+    mov.u32 r1, 5;
+    st.param.b32 [a], r0;
+    st.param.b32 [b+4], r1;
+    ld.param.b32 r2, [a];
+    ld.param.b32 r3, [b+4];
+    assert.eq.u32 r2, 3;
+    assert.eq.u32 r3, 5;
+    ret;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/param_comma_list.ptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 20:r2 = 3, line 21:r3 = 5 }

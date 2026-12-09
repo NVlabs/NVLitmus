@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A barrier carries cumulativity: T2's write is co-after the one T1 observed.
+
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    st.relaxed.gpu.u32 [x], 1;
+}
+
+d0_b0_t1 {
+    assume(ld.relaxed.gpu.u32 r1, [x]; == 1);
+    barrier.cta.sync;
+}
+
+d0_b0_t2 {
+    barrier.cta.sync;
+    st.relaxed.gpu.u32 [x], 2;
+}
+
+forbid(x == 1)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/model_shape/constructed_sync_cumulative.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 12:r1 = 1, x = 2 }

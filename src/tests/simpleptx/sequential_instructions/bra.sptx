@@ -1,0 +1,38 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 counter = 0;
+
+d0_b0_t0() {
+    // Initialize counter in local register
+    mov.u32 r0, 0;
+
+    // Compare with 3
+    setp.ge.u32 p0, r0, 3;
+    @p0 bra done;
+
+    // Increment counter
+    add.u32 r0, r0, 1;
+
+    // Compare with 3
+    setp.ge.u32 p0, r0, 3;
+    @p0 bra done;
+
+    // Increment counter
+    add.u32 r0, r0, 1;
+
+    // Compare with 3
+    setp.ge.u32 p0, r0, 3;
+    @p0 bra done;
+
+    // Increment counter
+    add.u32 r0, r0, 1;
+
+done:
+    // Verify final value
+    assert.eq.u32 r0, 3;
+
+    ret;
+} 
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/bra.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 32:r0 = 3 }

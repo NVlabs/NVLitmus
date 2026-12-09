@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A device function's parameters are per-thread.
+// Two threads reading their own parameter
+// vary independently.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .func _Z8d0_b0_t0v (.param .b32 fp)
+{
+    .reg .u32 p0, r0;
+    ld.param.u32 p0, [fp];
+    and.b32 r0, p0, 1;
+    permit.eq.u32 r0, 0|1;
+}
+
+.visible .func _Z8d0_b0_t1v (.param .b32 fp)
+{
+    .reg .u32 p1, r1;
+    ld.param.u32 p1, [fp];
+    and.b32 r1, p1, 1;
+    permit.eq.u32 r1, 0|1;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/param/func_param_per_thread.ptx
+// CHECK: Permitted: 4
+// CHECK: 1: { line 15:r0 = 0, line 23:r1 = 0 }
+// CHECK: 2: { line 15:r0 = 0, line 23:r1 = 1 }
+// CHECK: 3: { line 15:r0 = 1, line 23:r1 = 0 }
+// CHECK: 4: { line 15:r0 = 1, line 23:r1 = 1 }

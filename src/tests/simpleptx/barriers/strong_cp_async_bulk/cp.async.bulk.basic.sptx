@@ -1,0 +1,48 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// .relaxed.sys cp.async.bulk: GPU 0 copies in to x (bulk_group), GPU 1 copies x to out (mbarrier).
+
+// Input shared memory:
+.shared::cta .u32 in = 1; // in decimal
+// Output shared memory: initially zero
+.shared::cta .u32 out = 0;
+// Global memory is zero
+.global .u32 x = 0;
+// Shared memory barrier: uninitialized
+.shared::cta .u64 b0 = 0;
+
+// Thread 0 GPU 0: writer
+d0_b0_t0() {
+    // Element-wise async-bulk copy from shared to global.
+    // The granularity of the writes is .u32, and their .sem.sco is .relaxed.sys.
+    // The reads from shared memory are .weak.
+    cp.async.bulk.global.shared::cta.bulk_group.relaxed.sys.u32 [x], [in], 4;
+    cp.async.bulk.commit_group;
+    cp.async.bulk.wait_group 0;
+}
+
+// Thread 1 GPU 1: reader
+d1_b0_t0() {
+    // Initialize barrier (weak):
+    mbarrier.init.shared.b64 [b0], 1;
+    fence.proxy.async;
+
+    // Arrive and set transaction count of barrier (relaxed)
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 complete, [b0], 4;
+    // Element-wise async-bulk copy from global to shared.
+    // The granularity of the reads is .u32, and their .sem.sco is .relaxed.sys.
+    // The writes to shared memory are .weak
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.relaxed.sys.b32 [out], [x], 4, [b0];
+    // Wait on the barrier (relaxed)
+    mbarrier.try_wait.relaxed.cta.shared.b64 p, [b0], complete;
+    assume.eq.pred p, 1; // Assume that the first wait succeeds
+    fence.acquire.cluster;
+
+    // Read data from shared memory:
+    permit(ld.weak.shared.u32 r1, [out]; == 0|1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_cp_async_bulk/cp.async.bulk.basic.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK: 1: { line 38:p = 1, line 42:r1 = 0 }
+// CHECK: 2: { line 38:p = 1, line 42:r1 = 1 }

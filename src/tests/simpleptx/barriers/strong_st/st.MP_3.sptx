@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// OUTCOME: The assert requires the st to be visible to t1
+// RATIONALE: shows st forms a rel sequence in this setup
+// Pattern where try_wait is on t1
+.shared::cta .u32 flag = data = 0;
+.shared .u64 bar = 0;
+
+
+d0_b0_t0 {
+    mbarrier.init.shared.b64 [bar], 1;
+    barrier.cta.sync 0;
+    st.shared.u32 [data], 1;
+    st.relaxed.cta.shared.u32 [flag], 1;
+    mbarrier.arrive.release.cta.shared.b64 _, [bar], 1;
+}
+
+d0_b0_t1 {
+    barrier.cta.sync 0;
+    loop: mbarrier.try_wait.parity.acquire.cta.shared.b64 p, [bar], 0;
+    @!p bra loop;
+    assume.eq.pred p, 1;
+    assert(ld.shared.u32 r1, [flag]; == 1);
+    assert(ld.shared.u32 r2, [data]; == 1);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_st/st.MP_3.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 22:p = 1, line 23:r1 = 1, line 24:r2 = 1 }

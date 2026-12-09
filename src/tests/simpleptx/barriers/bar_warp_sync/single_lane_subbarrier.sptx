@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Expected: PASS.
+//
+// Two threads in lanes 0 and 1. They first sync together on mask
+// 0x3 (lanes 0+1). Then t1 alone hits a "single-lane" barrier 0x2
+// (lane 1 only) — popcount(0x2) = 1, so a 1-thread barrier is fine.
+// Both lane-in-mask checks pass: lane 0 in 0x3, lane 1 in 0x3, lane 1
+// in 0x2.
+
+d0_b0_t0() {
+    bar.warp.sync 0x3;
+}
+
+d0_b0_t1() {
+    bar.warp.sync 0x3;
+    bar.warp.sync 0x2;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/bar_warp_sync/single_lane_subbarrier.sptx --sptx
+// CHECK: Permitted: 0

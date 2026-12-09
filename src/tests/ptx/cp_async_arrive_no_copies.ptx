@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// cp.async.mbarrier.arrive tracks all prior cp.async operations of the
+// executing thread, possibly none (PTX ISA 9.4, cp.async.mbarrier.arrive). Without
+// .noinc it adds one to the pending count, and its arrive-on takes that one
+// back once those operations complete, so here the phase can complete after
+// the thread's own arrive.
+.version 9.4
+.target sm_100a
+.address_size 64
+.shared .align 8 .b64 bar;
+.visible .entry k()
+{
+.reg .pred %p<2>;
+.reg .b64 %rd<2>;
+mbarrier.init.shared.b64 [bar], 1;
+cp.async.mbarrier.arrive.shared.b64 [bar];
+mbarrier.arrive.shared.b64 %rd1, [bar];
+mbarrier.try_wait.shared.b64 %p1, [bar], %rd1;
+permit.eq.pred %p1, 1;
+ret;
+}
+
+// RUN: nvlitmus --ptx --succinct --layout 1blocks_1threads ../src/tests/ptx/cp_async_arrive_no_copies.ptx
+// CHECK-NOT: FAIL
+// CHECK: Permitted: 2
+// CHECK: 1: { line 20:%p1 = 0 }
+// CHECK: 2: { line 20:%p1 = 1 }

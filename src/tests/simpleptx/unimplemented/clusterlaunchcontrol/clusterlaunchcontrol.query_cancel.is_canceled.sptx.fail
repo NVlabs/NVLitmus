@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX ISA 9.4, clusterlaunchcontrol.query_cancel: clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 (sm_100+). Not supported by rubigi.
+d0_b0_t0() {
+    clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 p, r1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/unimplemented/clusterlaunchcontrol/clusterlaunchcontrol.query_cancel.is_canceled.sptx.fail --sptx
+// CHECK: Parser Error! Unknown or unsupported PTX instruction 'clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 p, r1;' on line 5, col 5.
+// CHECK:     clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 p, r1;
+// CHECK:     ^

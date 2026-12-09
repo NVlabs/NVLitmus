@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Used to check the printed program outcome when offsetting an array
+.global .u32 value = 42;
+.global .b8 arr[5] = {104, 101, 108, 108, 111};
+
+d0_b0_t0() {
+    ld.u32 r1, [value];
+    assert.eq.u32 r1, 42;
+    ld.b8 r2, [arr+1];
+    assert.eq.b8 r2, 20;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/offset.sptx.fail --sptx
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 11 'assert.eq.b8 r2, 20;'
+// CHECK: Permitted: 1
+// CHECK: 1: { line 11:r2 = 101, line 9:r1 = 42 }

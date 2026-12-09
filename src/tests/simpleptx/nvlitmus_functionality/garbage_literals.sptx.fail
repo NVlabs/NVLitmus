@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// test if we appropriately error out with garbage literals
+// in initial state
+.global .u32 x = 0x4l;
+.global .u32 y = 0xl4;
+
+d0_b0_t0 {
+    mov.u32 r0, 0xfl; // 15
+    mov.u32 r1, 0xAl; // 10
+    add.u32 r2, r0, r1; // 25 = 0x19
+    add.u32 r2, r1, 0xff1l; // 4081 + 10
+    assert.eq.u32 r2, 0xffbl; // 4091
+    assert(ld.weak.u32 r3, [x]; == 4l);
+    assert(ld.weak.u32 r3, [x]; == 0x4l);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/garbage_literals.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! non-integer value.
+// CHECK: Problem: Bad value string '0x4l'.
+// CHECK: Line: 5.
+// CHECK: Expected:  integer or hex literal (FP literals need a float type).
+// CHECK: Actual: '0x4l'
+// CHECK: .global .u32 x = 0x4l;
+// CHECK:                      ^
+// CHECK: on line 5, col 21

@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared .u32 flag = 0;
+.shared .u64 bar = 0;
+// OUTCOME: The program correctly fails as no sem is provided
+// RATIONALE: st.async.scope ops also require a sem modifier
+d0_b0_t0 {
+    st.async.sys.shared::cluster.mbarrier::complete_tx::bytes.u32  [flag], 1, [bar];
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_st_async/st.async.no_sem.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'st.async.sys.shared::cluster.mbarrier::complete_tx::bytes.u32  [flag], 1, [bar];'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 8.
+// CHECK: Problem: strong st.async sem modifier not set.
+// CHECK: Expected: for strong async ops the sem modifier must be set.
+// CHECK: Actual: sem modifier not set.
+// CHECK: Fix: Add sem modifier.

@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Write-Read Causality. PLAIN, no cumulativity break
+.global .u32 x = y = 0;
+
+// Device 0, block 0, thread 0
+d0_b0_t0() {
+    st.relaxed.sys.u32 [x], 1;
+}
+
+// Device 0, block 1, thread 1
+d0_b1_t1() {
+    while(ld.acquire.sys.u32 r0, [x]; != 1);
+    st.release.sys.u32 [y], 1;
+}
+
+// Device 0, block 2, thread 2
+d0_b2_t2() {
+    while(ld.acquire.sys.u32 r1, [y]; != 1);
+    assert(ld.weak.u32 r2, [x]; == 1);
+}
+
+// Observing
+// { line 20:r2 = 0 }
+// means the read of x on t2 got its value from the initial state
+// of x, ie the cumulativity chain breaks between t0 -> t1 -> t2
+// ie time travel (bad), this is a basic assumption of the model
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/scopes/WRC.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 20:r2 = 1 }

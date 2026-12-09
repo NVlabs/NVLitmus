@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = 0;
+
+// tests not.pred works as expected
+d0_b0_t0 {
+    mov.pred p1, 0;
+    mov.pred p2, 0;
+    mov.pred p3, 0;
+    not.pred p3, p2;
+    @p3 st.u32 [x], 1;
+    assert(ld.u32 r0, [x]; == 1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/not.pred.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 12:r0 = 1 }

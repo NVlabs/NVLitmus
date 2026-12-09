@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 message;
+.global .u32 flag;
+
+d0_b0_t0() {
+    st.relaxed.cta.u32 [message], 42;
+    st.relaxed.cta.u32 [flag], 1;
+}
+
+d0_b0_t1() {
+    while(ld.relaxed.cta.u32 r0, [flag]; == 0);
+    permit(ld.relaxed.cta.u32 r1, [message]; == 0|42);
+}
+
+d0_b0_t2() {
+    while(ld.relaxed.cta.u32 r0, [flag]; == 0);
+    permit(ld.relaxed.cta.u32 r1, [message]; == 0|42);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/memory_model_examples/relaxed_accesses/MP2Crlx+block.sptx --sptx
+// CHECK: Permitted: 4
+// CHECK: 1: { line 13:r1 = 0, line 18:r1 = 0 }
+// CHECK: 2: { line 13:r1 = 0, line 18:r1 = 42 }
+// CHECK: 3: { line 13:r1 = 42, line 18:r1 = 0 }
+// CHECK: 4: { line 13:r1 = 42, line 18:r1 = 42 }

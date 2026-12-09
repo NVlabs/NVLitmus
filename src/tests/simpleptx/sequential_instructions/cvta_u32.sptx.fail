@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 As[2] = {0, 0};
+
+d0_b0_t0() {
+    cvta.shared::cta.u32 p, As+4;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/cvta_u32.sptx.fail --sptx
+// CHECK: [FAIL]: Code path not implemented!
+// CHECK: Instruction: 'cvta.shared::cta.u32 p, As+4;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 6.
+// CHECK: Problem: cvta.u32 is not modelled.
+// CHECK: Expected: .u64.
+// CHECK: Actual: .u32.
+// CHECK: Fix: Use .u64.

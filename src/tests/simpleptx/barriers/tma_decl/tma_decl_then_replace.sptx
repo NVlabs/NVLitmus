@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// No double-init axiom: runtime tensormap.replace on a declared descriptor works.
+// After the replace, desc equals a descriptor declared with the new elemtype.
+
+.global .tma.b1024 desc = ( elemtype = u8, global_dim = 2, box_dim = 2, element_stride = 1 );
+.global .tma.b1024 expected = ( elemtype = s64, global_dim = 2, box_dim = 2, element_stride = 1 );
+
+d0_b0_t0() {
+    tensormap.replace.tile.elemtype.global.b1024.b32 [desc], 5;
+}
+
+forbid(desc != expected)
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/barriers/tma_decl/tma_decl_then_replace.sptx --sptx
+// CHECK: [PASS]: All sanity checks succeeded.
+// CHECK: [PASS]: Bad outcome is not observable.
+// CHECK: [PASS]: All user checks succeeded.

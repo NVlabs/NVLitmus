@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// e4m3 decl is accepted but warns: non-IEEE, FP semantics in question.
+.global .e4m3 x = 1.0;
+d0_b0_t0() {
+    ld.global.b8 r0, [x];
+}
+allow(r0 == 56)
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/nvlitmus_functionality/float_decl_e4m3_warn.sptx --sptx
+// CHECK: [PASS]: Expected outcome { r0 = 56 } is observable.
+// CHECK: 1: { line 8:r0 = 56 }
+// CHECK: [WARNING]: Problem: e4m3 is non-IEEE (no infinities; OCP encoding) and its decimal->bits conversion is best-effort.
+// CHECK: Expected: IEEE floating-point semantics.
+// CHECK: Actual: an opaque 8-bit value; FP arithmetic is not modeled.
+// CHECK: Fix: treat the value as opaque bits.

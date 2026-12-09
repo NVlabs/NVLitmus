@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Expected: PASS. With the membermask delivered through a
+// register. Each thread does mov.u32 m, 0x3; bar.warp.sync m; The
+// release/acquire pair must order t0's load before t1's store,
+// so t0's load of x must observe the initial value 0.
+.global .u32 x;
+
+d0_b0_t0() {
+    assert(ld.weak.u32 r, [x]; == 0);
+    mov.u32 m, 0x3;
+    bar.warp.sync m;
+}
+
+d0_b0_t1() {
+    mov.u32 m, 0x3;
+    bar.warp.sync m;
+    st.weak.u32 [x], 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/bar_warp_sync/register_mask_S.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 10:r = 0 }

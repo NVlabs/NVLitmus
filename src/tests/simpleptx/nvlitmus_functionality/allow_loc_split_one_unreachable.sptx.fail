@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// With the disjunction split into two allows. Each allow is checked on its
+// own, so x == 99 fails even though y == 2 holds.
+
+.global .u32 x = 0;
+.global .u32 y = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [x], 1;
+}
+
+d0_b0_t1 {
+    st.weak.u32 [y], 2;
+}
+
+allow(x == 99)
+allow(y == 2)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_loc_split_one_unreachable.sptx.fail --sptx
+// CHECK: [FAIL]: assertion: line 17 'allow(x == 99)'
+// CHECK-NOT: [FAIL]: assertion: line 18 'allow(y == 2)'
+// CHECK: Permitted: 1
+// CHECK: 1: { x = 1, y = 2 }

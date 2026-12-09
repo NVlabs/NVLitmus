@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Saturating a float to a 64-bit integer must clamp to the destination range;
+// 2^63 is not representable in s64.
+d0_b0_t0 {
+    mov.f32 r0, 1e30;
+    cvt.rzi.s64.f32 r1, r0;
+    mov.f32 r2, -1e30;
+    cvt.rzi.s64.f32 r3, r2;
+    mov.f32 r4, 1e30;
+    cvt.rzi.u64.f32 r5, r4;
+}
+allow(r1 == 9223372036854775807 && r3 == -9223372036854775808 && r5 == 18446744073709551615)
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/sequential_instructions/cvt_float_to_64bit.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 13:r1 = 9223372036854775807, line 13:r3 = 9223372036854775808, line 13:r5 = 18446744073709551615 }

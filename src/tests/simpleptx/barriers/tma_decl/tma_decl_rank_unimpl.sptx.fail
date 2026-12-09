@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// rank > 0 unimplemented.
+
+.global .tma.b1024 desc = ( rank = 1 );
+
+d0_b0_t0 () {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/tma_decl/tma_decl_rank_unimpl.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! tensormap rank > 0 is unimplemented.
+// CHECK: Problem: rank is the number of dimensions minus one; only 1-D tensors (rank = 0) are implemented.
+// CHECK: Line: 5.
+// CHECK: Expected: rank is 0.
+// CHECK: Actual: rank is 1.
+// CHECK: Fix: Use rank = 0.
+// CHECK: .global .tma.b1024 desc = ( rank = 1 );
+// CHECK:                                     ^

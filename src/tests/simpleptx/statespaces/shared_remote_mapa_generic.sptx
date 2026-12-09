@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A store through the generic address mapa.u64 gives for x in CTA 1 is read
+// back through the .shared::cluster address of x in CTA 1.
+.shared::cta .u32 x = 0;
+
+d0_b0_t0() {
+    mov.u32 a, x;
+    cvt.u64.u32 a64, a;
+    cvta.shared.u64 g, a64;
+    mapa.u64 gm, g, 1;
+    st.u32 [gm], 1;
+    mapa.shared::cluster.u32 m, x, 1;
+    ld.shared::cluster.u32 r, [m];
+    assert.eq.u32 r, 1;
+}
+
+d0_b1_t0() {
+    mov.u32 r0, 0;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/statespaces/shared_remote_mapa_generic.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 15:r = 1 }

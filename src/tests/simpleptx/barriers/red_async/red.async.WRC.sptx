@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 a = 0;
+.global .u32 g = 1;
+.shared::cta .b64 bar = 0;
+// OUTCOME: The permit allows both the well-sync'd (1) outcome and the noncumulative (0) case
+// RATIONALE: shows red.async is non-cumulative, when used as the st in t0
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 1;
+    red.async.relaxed.cluster.shared::cluster.mbarrier::complete_tx::bytes.add.s32  [a], 1, [bar];
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 4;
+    loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    @!p bra loop;
+    while(ld.shared.s32 r1, [a]; == 0);
+    st.relaxed.cta.s32 [g], 2;
+}
+
+d0_b0_t1() {
+    while(ld.relaxed.cta.s32 %r1, [g]; == 1);
+    assert.eq.s32 %r1, 2;
+    permit(ld.relaxed.sys.shared.s32 %r2, [a]; == 0|1);
+    // allowed because of lack of sw edge from t0 to t1
+}
+
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/red_async/red.async.WRC.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK: 1: { line 20:%r1 = 2, line 21:%r2 = 0 }
+// CHECK: 2: { line 20:%r1 = 2, line 21:%r2 = 1 }

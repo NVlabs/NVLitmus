@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Vector field references `.x/.y/.z/.w`.
+d0_b0_t0 {
+    .reg .v4 .b32 quad;
+    mov.b32 quad.x, 11;
+    mov.b32 quad.y, 22;
+    mov.b32 quad.z, 33;
+    mov.b32 quad.w, 44;
+}
+
+allow(quad.x == 11 && quad.y == 22 && quad.z == 33 && quad.w == 44)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/vector_reg_field_xyzw.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 12:quad.w = 44, line 12:quad.x = 11, line 12:quad.y = 22, line 12:quad.z = 33 }

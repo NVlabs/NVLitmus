@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// The emitted --json must be well-formed JSON even when the program text (echoed
+// into the "source" field) contains characters that must be escaped: a quote ("),
+// a backslash (\) and a brace (}).
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [x], 1;
+}
+
+d0_b0_t1 {
+    while(ld.weak.u32 r0, [x]; == 0);
+    assert.eq.u32 r0, 1;
+}
+
+// RUN: sh -c 'd=$(mktemp -d); NVLITMUS_OUTPUT_PATH="$d" nvlitmus --all --experimental --json src/tests/command_line/with_json_valid_json_sptx_flag.sptx --sptx >/dev/null 2>&1; ok=1; for f in "$d"/*.json; do python3 -m json.tool "$f" >/dev/null 2>&1 || ok=0; done; [ "$ok" = 1 ] && echo ALL_VALID_JSON || echo INVALID_JSON; rm -rf "$d"'
+// CHECK: ALL_VALID_JSON
+// CHECK-NOT: INVALID_JSON

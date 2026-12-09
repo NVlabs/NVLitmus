@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = 0;
+.global .u32 g = 1;
+.shared::cta .u32 s = 0;
+
+// OUTCOME: r0 = 0 is permitted: t1 then does not issue the cp.async.
+
+d0_b0_t0() {
+    st.relaxed.gpu.u32 [x], 1;
+}
+
+d0_b0_t1() {
+    ld.relaxed.gpu.u32 r0, [x];
+    setp.eq.u32 p, r0, 1;
+    @p cp.async.ca.shared::cta.global [s], [g], 4;
+    permit.eq.u32 r0, 0;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/cp_async/cp.async.predicated.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK: 1: { line 17:r0 = 0 }
+// CHECK: 2: { line 17:r0 = 1 }

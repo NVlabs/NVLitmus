@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// The tx-count is signed, so a declaration may start it negative. With
+// txCount = -5, the phase completes once an arrive raises it back to 0, so the
+// wait loop exits.
+
+.shared::cta .mbarrier.b64 bar = ( expectedCount = 1, txCount = -5 );
+
+d0_b0_t0 () {
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 _, [bar], 5;
+wait: mbarrier.try_wait.parity.acquire.cta.shared.b64 done, [bar], 0;
+    @!done bra wait;
+}
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/barriers/mbarrier_init_decl/init_decl_tx_negative.sptx --sptx
+// CHECK: [PASS]: All sanity checks succeeded.

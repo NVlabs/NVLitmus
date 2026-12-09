@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// fence.release.sync_restrict::shared::cta.cluster across different devices
+// The sync_restrict fence has cluster scope. Threads on different devices
+// are outside this scope, so the fence does not provide ordering.
+// The bad MP outcome (r0 == 1 && r1 == 0) is observable.
+.global .u32 data = 0;
+.global .u32 flag = 0;
+
+d0_b0_t0() {
+    st.weak.u32 [data], 42;
+    fence.release.sync_restrict::shared::cta.cluster;
+    st.relaxed.sys.u32 [flag], 1;
+}
+
+d1_b0_t0() {
+    ld.relaxed.sys.u32 r0, [flag];
+    fence.acquire.sys;
+    ld.weak.u32 r1, [data];
+}
+
+allow(r0 == 1 && r1 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/fence/fence.sync_restrict.release.diff_device.sptx --sptx
+// CHECK: Permitted: 4
+// CHECK: 1: { line 22:r0 = 0, line 22:r1 = 0 }
+// CHECK: 2: { line 22:r0 = 0, line 22:r1 = 42 }
+// CHECK: 3: { line 22:r0 = 1, line 22:r1 = 0 }
+// CHECK: 4: { line 22:r0 = 1, line 22:r1 = 42 }

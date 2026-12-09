@@ -1,0 +1,48 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+#include <cuda/barrier>
+#include <cuda/atomic>
+
+#pragma nv_diag_suppress static_var_with_dynamic_init
+
+__device__ int g = 1;
+__device__ int h = 1;
+__device__ int i = 1;
+__device__ int j = 1;
+
+// OUTCOME: NVlitmus fails - all assertions fail because there are two commit groups but the wait group only waits for 1 group completion
+// which means the other group can fail and we observe racy values
+
+// RATIONALE: issuing the incorrect number of wait groups can induce data races
+
+// does 2 copies
+// puts them in a commit group and waits on their completion
+
+__device__ void d0_b0_t0() {
+    __shared__ int a;
+    __shared__ int b;
+    __shared__ int c;
+    __shared__ int d;
+
+    asm("cp.async.ca.shared::cta.global [%0], [%1], 4;" :: "r"((unsigned)__cvta_generic_to_shared(&a)), "l"(&g) : "memory");
+    asm("cp.async.ca.shared::cta.global [%0], [%1], 4;" :: "r"((unsigned)__cvta_generic_to_shared(&b)), "l"(&h) : "memory");
+    asm("cp.async.commit_group;" :: : "memory"); // commit group 1
+    asm("cp.async.ca.shared::cta.global [%0], [%1], 4;" :: "r"((unsigned)__cvta_generic_to_shared(&c)), "l"(&i) : "memory");
+    asm("cp.async.ca.shared::cta.global [%0], [%1], 4;" :: "r"((unsigned)__cvta_generic_to_shared(&d)), "l"(&j) : "memory");
+    asm("cp.async.commit_group;" :: : "memory"); // commit group 2
+    asm("cp.async.wait_group 1;" :: : "memory");
+
+    assume(a == 1); // assuming the first group succeeds
+    assume(b == 1);
+    assert(c == 1); // fails - can race on c and d
+    assert(d == 1); // and vice versa if group 2 succeeds
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/cuda/barriers/commit_group/cp.async.commit_group2.cu.fail
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 37 'assert(c == 1); // fails - can race on c and d'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 38 'assert(d == 1); // and vice versa if group 2 succeeds'
+// CHECK: Permitted: 4
+// CHECK: 1: { line 35:a = 1, line 36:b = 1, line 37:c = 0, line 38:d = 0 }
+// CHECK: 2: { line 35:a = 1, line 36:b = 1, line 37:c = 0, line 38:d = 1 }
+// CHECK: 3: { line 35:a = 1, line 36:b = 1, line 37:c = 1, line 38:d = 0 }
+// CHECK: 4: { line 35:a = 1, line 36:b = 1, line 37:c = 1, line 38:d = 1 }

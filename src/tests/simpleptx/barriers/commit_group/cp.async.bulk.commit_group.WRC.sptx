@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 a = 0;
+.global .u32 g = 0;
+.shared::cta .b64 bar = 0;
+// OUTCOME: The permit allows both the well-sync'd (2) outcome and the noncumulative (1) case
+// RATIONALE: shows cp.async.bulk (commit_group/wait_group) is non-cumulative, when used as the ld and st in t1
+d0_b0_t0() {
+    mov.s32 %r1, 0;
+    mov.s32 %r2, 0;
+    .reg .pred p;
+    st.relaxed.sys.shared.s32 [a], 2;
+   
+    cp.async.bulk.global.shared::cta.bulk_group [g], [a], 4;
+    cp.async.bulk.commit_group;
+    cp.async.bulk.wait_group 0;
+}
+
+d0_b0_t1() {
+    while(ld.relaxed.sys.s32 %r1, [g]; == 0);
+    assert.eq.s32 %r1, 2;
+    permit(ld.relaxed.sys.shared.s32 %r2, [a]; == 0|2);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/commit_group/cp.async.bulk.commit_group.WRC.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 21:%r1 = 2, line 22:%r2 = 0 }
+// CHECK: 2: { line 21:%r1 = 2, line 22:%r2 = 2 }

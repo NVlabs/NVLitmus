@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A parity wait takes a scalar phase parity.
+// Complete two consecutive phases to exercise both parity values.
+.shared::cta .b64 bar = 0;
+
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 1;
+
+    mbarrier.arrive.release.cta.shared.b64 state0, [bar];
+    mbarrier.try_wait.parity.acquire.cta.shared.b64 phase0_complete, [bar], 0;
+    assert.eq.pred phase0_complete, 1;
+
+    mbarrier.arrive.release.cta.shared.b64 state1, [bar];
+    mbarrier.try_wait.parity.acquire.cta.shared.b64 phase1_complete, [bar], 1;
+    assert.eq.pred phase1_complete, 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_try_wait/parity_two_phases.sptx --sptx
+// CHECK-NOT: [FAIL]
+// CHECK: Permitted: 1
+// CHECK: 1: { line 12:phase0_complete = 1, line 16:phase1_complete = 1 }

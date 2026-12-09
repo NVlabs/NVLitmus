@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
+.global .u32 data = flag = 0;
+
+d0_g0_b0_t0() {
+    st.weak.u32 [data], 1;
+    st.release.gpu.u32 [flag], 1;
+}
+
+d0_g0_b1_t0() {
+    while(ld.acquire.gpu.u32 r0, [flag]; == 0);
+    ld.weak.u32 r1, [data];
+    assert.eq.u32 r1, 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/device_grid_block_thread_MP.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 14:r1 = 1 }

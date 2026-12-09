@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Permit x==1 then assert x==2 on the same location.
+// The assert on x==2 fails because x=1.
+.global .u32 x = 0;
+d0_b0_t0() {
+    st.weak.u32 [x], 1;
+    permit.eq.u32 x, 1;
+    assert.eq.u32 x, 2;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/mixed_permit_assert_loc.sptx.fail --sptx
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 9 'assert.eq.u32 x, 2;'
+// CHECK: Permitted: 1
+// CHECK: 1: { x = 1 }

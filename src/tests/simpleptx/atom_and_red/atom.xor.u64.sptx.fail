@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// atom.xor takes .b32 or .b64, not .u64 (PTX ISA 9.4, atom, Table 41).
+.global .u64 x = 0;
+
+d0_b0_t0() {
+    atom.relaxed.gpu.xor.u64 r0, [x], 1;
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/atom_and_red/atom.xor.u64.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error!
+// CHECK: Instruction: 'atom.relaxed.gpu.xor.u64 r0, [x], 1;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 7.
+// CHECK: Problem: atom.xor does not take .u64.
+// CHECK: Expected: a type the PTX ISA allows for atom.xor: .b32 or .b64.
+// CHECK: Actual: .u64.
+// CHECK: Fix: Use one of those types.

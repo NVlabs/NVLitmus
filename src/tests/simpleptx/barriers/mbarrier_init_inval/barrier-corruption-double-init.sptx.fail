@@ -1,0 +1,52 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// This test
+// describes a case where a barrier is not invalidated after use and before the next use
+// leading to a double-init failure
+
+.shared::cta .s32 a = 0;
+.shared::cta .s32 b = 0;
+.shared::cta .b64 bar = 0;
+
+// An mbarrier must be invalidated before its location is re-initialised.
+// OUTCOME: The program is not well-formed (it is missing the inval), so assertions vacuously pass, meaning any outcome allowed including a==1 and b==0.
+
+// RATIONALE: This test describes a case where a barrier is not invalidated after use and before the next use
+// leading to a double-init failure
+
+// does not invalidate mbar between use
+d0_b0_t0() {
+    mov.s32 %r1, 0;
+    mov.s32 %r2, 0;
+    .reg .pred p;
+
+    mbarrier.init.shared.b64 [bar], 1; // Initialize new barrier for first time in this location
+    st.async.shared::cluster.mbarrier::complete_tx::bytes.s32  [a], 1, [bar];
+
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 4;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    @!p bra loop;
+    ld.weak.shared.s32 %r1, [a];
+    assert.eq.s32 %r1, 1; // PASS
+
+    //mbarrier.inval.shared.b64 [bar]; // mbarrier.inval, per programming model
+    // since this mbar is not invalidated, the re-init below
+    // is undefined behaviour
+
+    mbarrier.init.shared.b64 [bar], 1; // Initialize next barrier in same location
+    // re-initialises a valid mbarrier: UB
+    st.async.shared::cluster.mbarrier::complete_tx::bytes.s32  [b], 2, [bar];
+
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete2, [bar], 4;
+loop2: mbarrier.try_wait.acquire.cta.shared.b64 p3, [bar], complete2;
+    @!p3 bra loop2;
+    ld.weak.shared.s32 %r2, [b];
+    assert.eq.s32 %r2, 0; // CAN PASS
+
+    //ie the mbar can fail
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_inval/barrier-corruption-double-init.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program is legal'
+// CHECK: [FAIL]: Sanity check 'Program has any consistent executions.'
+// CHECK: [FAIL]: command line: print all outcomes.

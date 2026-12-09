@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// we do not support parsing of unsized arrays, fail in the parser.
+.global .u32 x[] = {0,1,2};
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/unsized_array.sptx.fail --sptx
+// CHECK: [FAIL]: Code path not implemented!
+// CHECK: Problem: Unsized 'u32' array 'x' is not supported.
+// CHECK: Line: line 4
+// CHECK: Expected: Array declaration of fixed size (as an integer).
+// CHECK: Actual: Array declaration has no size parameter in brackets.
+// CHECK: Fix: Specify size of array.
+// CHECK: .global .u32 x[] = {0,1,2};
+// CHECK:                 ^

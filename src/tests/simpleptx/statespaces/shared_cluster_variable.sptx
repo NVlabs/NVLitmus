@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A .shared variable used as a .shared::cluster address is the executing CTA's copy.
+.shared::cta .u32 s = 0;
+
+d0_b0_t0() {
+    ld.shared::cta.u32 r0, [s];
+}
+
+d0_b1_t0() {
+    st.shared::cluster.u32 [s], 1;
+    ld.shared::cta.u32 r1, [s];
+}
+
+allow(r0 == 0 && r1 == 1)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/statespaces/shared_cluster_variable.sptx --sptx
+// CHECK-NOT: [FAIL]
+// CHECK: Permitted: 1
+// CHECK: 1: { line 15:r0 = 0, line 15:r1 = 1 }

@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 counter = 0;
+
+// The two cases of
+// e.g. counter == 2 && ((r0 == 0 && r1 == 1) || (r0 == 1 && r1 == 0))
+// are split over two tests - see also rmw.sptx
+
+d0_b0_t0() {
+    mov.u32 r0, 0;
+    mov.u32 r2, 0;
+    atom.add.relaxed.u32 r0, [counter], 1;
+    ld.relaxed.sys.u32 r2, [counter];
+    assume.eq.u32 r2, 2;
+    assume.eq.u32 r0, 0;
+}
+
+d0_b0_t1() {
+    mov.u32 r1, 0;
+    mov.u32 r2, 0;
+    atom.add.relaxed.u32 r1, [counter], 1;
+    ld.relaxed.sys.u32 r2, [counter];
+    assume.eq.u32 r2, 2;
+    assert.eq.u32 r1, 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/memory_model_examples/relaxed_accesses/rmw2.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 14:r2 = 2, line 15:r0 = 0, line 23:r2 = 2, line 24:r1 = 1 }

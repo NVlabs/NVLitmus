@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// bar.sync without the ISA-required id 'a' is rejected without --experimental.
+.global .u32 x = 0;
+d0_b0_t0() {
+    bar.cta.sync;
+}
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/bar_sync_no_id.sptx --sptx
+// CHECK: [FAIL]: Instruction: 'bar.cta.sync;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 6.
+// CHECK: Problem: bar/barrier without a barrier-id operand is non-ISA.
+// CHECK: Expected: an explicit barrier-resource id, e.g. 'barrier.cta.sync 0;', or --experimental.
+// CHECK: Actual: no barrier-id operand 'a' was supplied.
+// CHECK: Fix: add a barrier-id operand (e.g. 0), or re-run NVLitmus with --experimental.

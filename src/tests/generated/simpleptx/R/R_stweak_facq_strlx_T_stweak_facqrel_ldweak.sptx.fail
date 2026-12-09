@@ -1,0 +1,43 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Generated from scripts/templates/R.template.sptx
+// R test.
+// T0: st x, 1; [fence]; st y, 1;
+// T1: st y, 2; [fence]; ld x -> r1;
+// The only way to forbid the outcome y==2 && r1==0 is to use a fence.sc on
+// each thread.
+// R Test
+// Operates on 2 shared variables of type u32, which are zero-initialised
+// The first thread
+// Does a weak write of 1 to x
+// Has a acquire fence
+// Does a relaxed write of 1 to y
+// On a different thread in the same CTA/block (d0_b0_t1)
+// Does a weak write of 2 to y
+// Has a acq_rel fence
+// Does a weak read of x into register r1
+// The assertions check if y == 2 && r1 == 0
+
+
+.global .u32 x = y = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [x], 1;
+    fence.acquire.sys;
+    st.relaxed.sys.u32 [y], 1;
+}
+
+d0_b0_t1 {
+    st.weak.u32 [y], 2;
+    fence.acq_rel.sys;
+    ld.weak.u32 r1, [x];
+}
+
+allow(y == 2 && r1 == 0)
+// RUN: nvlitmus --all --succinct ../src/tests/generated/simpleptx/R/R_stweak_facq_strlx_T_stweak_facqrel_ldweak.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 4
+// CHECK: 1: { line 36:r1 = 0, y = 1 }
+// CHECK: 2: { line 36:r1 = 0, y = 2 }
+// CHECK: 3: { line 36:r1 = 1, y = 1 }
+// CHECK: 4: { line 36:r1 = 1, y = 2 }

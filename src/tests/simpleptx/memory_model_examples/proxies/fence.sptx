@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+d0_b0_t0() {
+    fence.proxy.proxyA.global;
+    fence.proxy.proxyA::generic.acquire.gpu;
+    fence.proxy.proxyA::generic.release.gpu;
+
+}
+
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/memory_model_examples/proxies/fence.sptx --sptx
+// CHECK: Permitted: 0

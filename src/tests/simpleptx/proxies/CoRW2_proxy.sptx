@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Tests CoRW pattern: t0 reads x then writes x=1 different proxies
+// t0 uses proxyA, t1 writes x=2 via proxyB; with r0 == 2, t0's re-read r1 may be 1 or 2.
+.global .u32 x;
+
+d0_b0_t0() {
+    ld.weak.global.proxy::proxyA.u32 r0, [x];
+    st.weak.global.proxy::proxyA.u32 [x], 1;
+    ld.weak.global.proxy::proxyA.u32 r1, [x];
+    assume.eq.u32 r0, 2;
+    permit.eq.u32 r1, 1;
+    permit.eq.u32 r1, 2;
+    ret;
+}
+
+d0_b1_t1() {
+    st.weak.global.proxy::proxyB.u32 [x], 2;
+    ret;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/proxies/CoRW2_proxy.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 11:r0 = 2, line 12:r1 = 1, line 13:r1 = 1 }
+// CHECK: 2: { line 11:r0 = 2, line 12:r1 = 2, line 13:r1 = 2 }

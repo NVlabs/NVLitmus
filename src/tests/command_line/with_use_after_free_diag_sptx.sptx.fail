@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// mbar op after inval, no intervening init (use-after-free).
+.shared::cta .u64 bar;
+
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 1;
+    mbarrier.inval.shared.b64 [bar];
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 4;
+}
+
+// RUN: nvlitmus ../src/tests/command_line/with_use_after_free_diag_sptx.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program is legal'
+// CHECK: [FAIL]: Sanity check 'Program is legal->Correct mbarrier use'
+// CHECK: [FAIL]: Sanity check 'Use after free: Mbarrier instruction accesses mbarrier after invalidation.'
+// CHECK: [FAIL]: Mbarrier instruction access detected between:
+// CHECK:        i1: thread d0_g0_c0_b0_t0:line 8 'mbarrier.inval.shared.b64 [bar];' and
+// CHECK:        i2_w: thread d0_g0_c0_b0_t0:line 9 'mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 4;'

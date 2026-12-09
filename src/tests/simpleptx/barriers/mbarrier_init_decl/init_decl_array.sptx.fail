@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Named-field initialiser rejected on arrays.
+
+.shared::cta .mbarrier.b64 bars[4] = ( expectedCount = 1 );
+
+d0_b0_t0 () {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_decl/init_decl_array.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Named-field initialiser is not supported on arrays.
+// CHECK: Problem: Type .mbarrier.b64 declared as an array of 4 with a named-field initialiser; this would pack a single scalar into a multi-element object.
+// CHECK: Line: 5.
+// CHECK: Expected: Scalar declaration (no '[N]') for named-field initialisers.
+// CHECK: Actual: Array of 4 with '( ... )' initialiser.
+// CHECK: Fix: Drop '[N]' and declare a single mbarrier.b64, or use a scalar/array literal initialiser.
+// CHECK: .shared::cta .mbarrier.b64 bars[4] = ( expectedCount = 1 );
+// CHECK:                                       ^

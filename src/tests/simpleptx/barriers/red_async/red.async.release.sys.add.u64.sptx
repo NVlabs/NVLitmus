@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX ISA 9.4, red.async: red.async.release.sys.global.add.{u64,s64} (sm_100+).
+.global .u64 a = 1;
+
+d0_b0_t0() {
+    red.async.release.sys.global.add.u64 [a], 5;
+}
+
+allow(a == 6)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/red_async/red.async.release.sys.add.u64.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK-NEXT: 1: { a = 6 }

@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A kernel parameter is read-only input, so storing to it is rejected.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .entry foo (.param .align 8 .b8 foo_param_0[32])
+{
+    .reg .u64 %rd1;
+    mov.u64 %rd1, 5;
+    st.param.u64 [foo_param_0+0], %rd1;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/param/st_param_input_readonly.ptx.fail
+// CHECK: [FAIL]: Instruction: 'st.param.u64 [foo_param_0+0], %rd1;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 12.
+// CHECK: Problem: Write to input parameter 'foo_param_0'.
+// CHECK: Expected: a .param variable declared in this function for passing call arguments.
+// CHECK: Actual: 'foo_param_0' is an input parameter, which is read-only.
+// CHECK: Fix: Read it with ld.param instead.

@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX ISA 9.4, bar, barrier: bar{.cta}.red.popc.u32 d, a{, b}, {!}c (sm_20+). Not supported by rubigi.
+d0_b0_t0() {
+    bar.cta.red.popc.u32 r1, 0, 32, p;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/unimplemented/bar_red/bar.red.popc.u32.sptx.fail --sptx
+// CHECK: Parser Error! Unknown or unsupported PTX instruction 'bar.cta.red.popc.u32 r1, 0, 32, p;' on line 5, col 5.
+// CHECK:     bar.cta.red.popc.u32 r1, 0, 32, p;
+// CHECK:     ^

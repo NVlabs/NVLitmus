@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Test that allow fails when an unknown boolean operator is used.
+
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    ld.weak.u32 r0, [x];
+    ld.weak.u32 r1, [x];
+}
+
+allow(r0 == 0 ++ r1 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_bad_boolop.sptx.fail --sptx
+// CHECK: [FAIL]: Assertion: 'allow(r0 == 0 ++ r1 == 0)'.
+// CHECK: Line: line 12.
+// CHECK: Problem: Unknown boolean operator in allow/forbid statement.
+// CHECK: Expected: '&&' or '||'.
+// CHECK: Actual: '+'.
+// CHECK: Fix: Use '&&' or '||' to combine expressions.

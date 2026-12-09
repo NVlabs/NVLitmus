@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Each CTA's copy of a .shared object starts in its declared state.
+.shared::cta .u32 s = 5;
+.shared::cta .mbarrier.b64 bar = ( expectedCount = 1 );
+
+d0_b0_t0() {
+    ld.shared::cta.u32 r0, [s];
+}
+
+d0_b1_t0() {
+    ld.shared::cta.u32 r1, [s];
+    mbarrier.arrive.release.cta.shared::cta.b64 _, [bar];
+    mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 p, [bar], 0;
+}
+
+allow(r0 == 5 && r1 == 5 && p == 1)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/statespaces/shared_init_per_cta.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 17:p = 1, line 17:r0 = 5, line 17:r1 = 5 }

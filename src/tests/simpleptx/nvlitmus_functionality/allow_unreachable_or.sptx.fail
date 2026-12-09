@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Test that allow fails when all disjuncts are unreachable.
+// x is only ever 0 or 1, so both r0 == 2 and r1 == 3 are impossible.
+
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [x], 1;
+}
+
+d0_b0_t1 {
+    ld.weak.u32 r0, [x];
+    ld.weak.u32 r1, [x];
+}
+
+allow(r0 == 2 || r1 == 3)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_unreachable_or.sptx.fail --sptx
+// CHECK: [FAIL]: assertion: line 17 'allow(r0 == 2 || r1 == 3)'
+// CHECK: Permitted: 4
+// CHECK: 1: { line 17:r0 = 0, line 17:r1 = 0 }
+// CHECK: 2: { line 17:r0 = 0, line 17:r1 = 1 }
+// CHECK: 3: { line 17:r0 = 1, line 17:r1 = 0 }
+// CHECK: 4: { line 17:r0 = 1, line 17:r1 = 1 }

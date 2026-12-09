@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// `.func` return-value list with neither `.param` nor `.reg`.
+
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .func (.bad .u32 r) _Z8d0_b0_t0v(.param .u32 x)
+{
+    ret;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/func_bad_return_kind.ptx.fail
+// CHECK: [FAIL]: Parser Error! Expected '.param' or '.reg', but received '.bad'.
+// CHECK: Line: 9.
+// CHECK: Problem: Unexpected token in function return-value list.
+// CHECK: Expected: '.param' or '.reg' starting the return value.
+// CHECK: Actual: '.bad'.
+// CHECK: Fix: Prefix the return value with '.param' or '.reg'.
+// CHECK: .visible .func (.bad .u32 r) _Z8d0_b0_t0v(.param .u32 x)
+// CHECK:                     ^

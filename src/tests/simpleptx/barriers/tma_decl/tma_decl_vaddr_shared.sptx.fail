@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// global_address must reference a .global variable.
+
+.shared::cta .u8 sh[2] = {1, 2};
+.global .tma.b1024 desc = ( global_address = sh );
+
+d0_b0_t0 () {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/tma_decl/tma_decl_vaddr_shared.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! tensormap global_address must reference a .global variable.
+// CHECK: Problem: Variable 'sh' is declared in .shared::cta; the tensor a tensormap describes is in global memory.
+// CHECK: Line: 6.
+// CHECK: Expected: .global variable.
+// CHECK: Actual: .shared::cta variable 'sh'.
+// CHECK: Fix: Declare the referenced variable in .global.
+// CHECK: .global .tma.b1024 desc = ( global_address = sh );
+// CHECK:                                                ^

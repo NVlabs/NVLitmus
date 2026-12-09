@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// This test checks if we can assert directly from locs.
+// ie do assert.eq.u32 a, 1; IS NOT A READ
+
+.global .u32 a = 0;
+.global .u32 b = 0;
+.shared::cta .u32 c = 1;
+
+d0_b0_t0 () {
+    mov.u32 r0, 0;
+    // assuming a is generic
+    assert.eq.u32 a, 0;
+    assert.eq.u32 0, a;
+    assert.eq.u32 a, a;
+    assert.eq.u32 r0, a;
+    assert.eq.u32 a, r0;
+    assert.eq.u32 a, b;
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/assert.locs.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { a = 0, b = 0, line 16:r0 = 0, line 17:r0 = 0 }

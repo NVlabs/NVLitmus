@@ -1,0 +1,36 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Tests Independent Reads of Independent Writes: two threads write to different variables while two other threads observe the writes in different orders
+.global .u32 x = 0;
+.global .u32 y = 0;
+
+d0_b0_t0() {
+    st.release.sys.u32 [x], 1;
+}
+
+d0_b1_t1() {
+    st.release.sys.u32 [y], 1;
+}
+
+d0_b2_t2() {
+    mov.u32 r0, 0;
+    mov.u32 r1, 0;
+    ld.acquire.sys.u32 r0, [x];
+    ld.acquire.sys.u32 r1, [y];
+    assume.eq.u32 r0, 1;
+    assume.eq.u32 r1, 0;
+}
+
+d0_b3_t3() {
+    mov.u32 r0, 0;
+    mov.u32 r1, 0;
+    ld.acquire.sys.u32 r0, [y];
+    ld.acquire.sys.u32 r1, [x];
+    assume.eq.u32 r0, 1;
+    permit.eq.u32 r1, 0;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/scopes/IRIW.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK: 1: { line 20:r0 = 1, line 21:r1 = 0, line 29:r0 = 1, line 30:r1 = 0 }
+// CHECK: 2: { line 20:r0 = 1, line 21:r1 = 0, line 29:r0 = 1, line 30:r1 = 1 }

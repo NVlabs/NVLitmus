@@ -1,0 +1,36 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// wait_group orders the copy for block 0 only, so block 1 can still read a
+// stale [g]. Racy.
+.shared::cta .u32 s = 7;
+.global .u32 g = 0;
+.shared::cta .u32 rs = 0;
+.shared::cta .b64 bar = 0;
+
+d0_b0_t0 {
+    cp.async.bulk.global.shared::cta.bulk_group [g], [s], 4;
+    cp.async.bulk.commit_group;
+    cp.async.bulk.wait_group 0;
+    ld.weak.global.u32 r0, [g];
+    mapa.shared::cluster.u32 mrs, rs, 1;
+    mapa.shared::cluster.u64 mbar, bar, 1;
+    st.async.release.cluster.shared::cluster.mbarrier::complete_tx::bytes.u32 [mrs], 1, [mbar];
+}
+
+d0_b1_t0 {
+    mbarrier.init.shared.b64 [bar], 1;
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 done, [bar], 4;
+    mbarrier.try_wait.relaxed.cta.shared.b64 p, [bar], done;
+    assume.eq.pred p, 1;
+    ld.relaxed.cta.shared.u32 r1, [rs];
+    assume.eq.u32 r1, 1;
+    ld.weak.global.u32 r2, [g];
+}
+
+allow(r2 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/memory_model_examples/async_ops_as_noncumulative_fences/async_bulk_st_async_no_propagate.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 24:p = 1, line 26:r1 = 1, line 30:r2 = 0 }
+// CHECK: 2: { line 24:p = 1, line 26:r1 = 1, line 30:r2 = 7 }

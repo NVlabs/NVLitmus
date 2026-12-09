@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Test allow with a shared memory location and competing writes.
+// Two threads write different values to shared x. The final value
+// is determined by coherence order, so x can be 1 or 2.
+// allow(x == 1) is reachable.
+
+.shared::cta .u32 x = 0;
+
+d0_b0_t0 {
+    st.relaxed.cta.shared.u32 [x], 1;
+}
+
+d0_b0_t1 {
+    st.relaxed.cta.shared.u32 [x], 2;
+}
+
+allow(x == 1)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_loc_shared.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK: 1: { x = 1 }
+// CHECK: 2: { x = 2 }

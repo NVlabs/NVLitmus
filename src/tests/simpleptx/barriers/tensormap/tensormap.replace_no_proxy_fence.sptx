@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// tensormap.replace writes the descriptor in the generic proxy, but
+// cp.async.bulk.tensor reads it in the tensormap proxy. Without a
+// fence.proxy.tensormap::generic in between, the copy may use the old
+// global_address and write dst1 instead of dst2.
+.shared::cta .u8 sdata = 1;
+.global      .u8 dst1  = 0;
+.global      .u8 dst2  = 0;
+.global      .tma.b1024 tma_desc = ( global_address = dst1, rank = 0, elemtype = u8, global_dim = 1, box_dim = 1, element_stride = 1 );
+
+d0_b0_t0() {
+    tensormap.replace.tile.global_address.global.b1024.b64 [tma_desc], dst2;
+    // intentionally no fence.proxy.tensormap::generic release/acquire
+
+    cp.async.bulk.tensor.1d.global.shared::cta.bulk_group [tma_desc, {0}], [sdata];
+    cp.async.bulk.commit_group;
+    cp.async.bulk.wait_group 0;
+
+    ld.relaxed.cta.global.u8 r1, [dst1];
+    ld.relaxed.cta.global.u8 r2, [dst2];
+}
+
+allow(r1 == 1 && r2 == 0)
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/barriers/tensormap/tensormap.replace_no_proxy_fence.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: [FAIL]: Non-benign race detected between:
+// CHECK: i0_w: thread d0_g0_c0_b0_t0:line 13 'tensormap.replace.tile.global_address.global.b1024.b64 [tma_desc], dst2;' and
+// CHECK: i1_rd: thread d0_g0_c0_b0_t0:line 16 'cp.async.bulk.tensor.1d.global.shared::cta.bulk_group [tma_desc, {0}], [sdata];'
+// CHECK: [PASS]: Expected outcome { r1 = 1, r2 = 0 } is observable.
+// CHECK: 1: { line 24:r1 = 0, line 24:r2 = 1 }
+// CHECK: 2: { line 24:r1 = 1, line 24:r2 = 0 }
+// CHECK: [PASS]: All user checks succeeded.

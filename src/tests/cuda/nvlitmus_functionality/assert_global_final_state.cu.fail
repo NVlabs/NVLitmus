@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+#include <cuda/atomic>
+
+// Tests that CUDA assert() on global objects correctly resolves.
+__device__ cuda::atomic<int> x = 0;
+
+__device__ void d0_b0_t0() {
+    x = 1;
+    assert(x == 1);
+    assert(x != 1);
+}
+// RUN: nvlitmus --all --succinct ../src/tests/cuda/nvlitmus_functionality/assert_global_final_state.cu.fail
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 11 'assert(x != 1);'
+// CHECK: Permitted: 1
+// CHECK: 1: { line 10:x = 1, line 11:x = 1 }

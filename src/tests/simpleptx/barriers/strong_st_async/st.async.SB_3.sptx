@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// SB variant where t1 omits the fence.sc — a single missing sc fence
+// is sufficient for the SB cycle.
+.shared::cta .u32 data = 0;
+.shared::cta .u32 flag = 0;
+.shared .u64 bar = 0;
+d0_b0_t0 {
+    mbarrier.init.shared.b64 [bar], 1;
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 done, [bar], 4;
+    st.async.relaxed.cta.shared::cluster.mbarrier::complete_tx::bytes.u32  [data], 1, [bar];
+    mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], done;
+    assume.eq.pred p, 1;
+    fence.cta.sc;
+    ld.relaxed.cta.shared.u32 r1, [flag];
+}
+
+d0_b0_t1 {
+    st.relaxed.cta.shared.u32 [flag], 1;
+    ld.relaxed.cta.shared.u32 r2, [data];
+}
+
+allow(r1 == 0 && r2 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_st_async/st.async.SB_3.sptx --sptx
+// CHECK: Permitted: 4
+// CHECK: 1: { line 13:p = 1, line 23:r1 = 0, line 23:r2 = 0 }
+// CHECK: 2: { line 13:p = 1, line 23:r1 = 0, line 23:r2 = 1 }
+// CHECK: 3: { line 13:p = 1, line 23:r1 = 1, line 23:r2 = 0 }
+// CHECK: 4: { line 13:p = 1, line 23:r1 = 1, line 23:r2 = 1 }

@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// tests whether while loops with spaces between while and brackets are accepted
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    while     (ld.relaxed.gpu.u32 r1, [x]; == 0) ;
+}
+
+d0_b0_t1 {
+    st.relaxed.gpu.u32 [x], 1;
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/while_macro.sptx --sptx
+// CHECK: Permitted: 0

@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 msg = flag1 = flag2 = 0;
+
+d0_b0_t0() {
+    st.weak.proxy::proxyB.u32 [msg], 42;
+    fence.proxy.tensormap::proxyB.release.cta;
+    st.relaxed.cta.u32 [flag1], 1;
+}
+
+d0_b0_t1() {
+    while(ld.relaxed.cta.u32 r1, [flag1]; == 0);
+    fence.proxy.tensormap::proxyB.acquire.cta;
+    fence.proxy.proxyA::tensormap.release.cta;
+    st.relaxed.cta.u32 [flag2], 1;
+}
+
+d0_b0_t2() {
+    while(ld.relaxed.cta.u32 r2, [flag2]; == 0);
+    fence.proxy.proxyA::tensormap.acquire.cta;
+    ld.weak.proxy::proxyA.u32 r0, [msg];
+}
+
+forbid(r0 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/proxies/ISA2_proxyA_chain_tensormap.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 24:r0 = 42 } 

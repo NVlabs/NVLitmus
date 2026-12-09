@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// fence.proxy.proxyB is rejected without --experimental: proxyB is an abstract proxy, not PTX.
+.global .u32 x = 0;
+d0_b0_t0() {
+    st.u32 [x], 1;
+    fence.proxy.proxyB;
+}
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/fence_proxy_proxyB_no_experimental.sptx --sptx
+// CHECK: [FAIL]: Instruction: 'fence.proxy.proxyB;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 7.
+// CHECK: Problem: the proxyB proxy is experimental.
+// CHECK: Expected: the --experimental flag.
+// CHECK: Actual: flag is not set and the proxyB proxy is used.
+// CHECK: Fix: change your program, or re-run NVLitmus with --experimental.

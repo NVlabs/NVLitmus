@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Test allow disjunction with locs where both clauses are reachable.
+// t0 writes x=1, t1 writes y=2. Finals are x=1, y=2.
+// Both x == 1 and y == 2 are individually reachable, so the allow passes.
+
+.global .u32 x = 0;
+.global .u32 y = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [x], 1;
+}
+
+d0_b0_t1 {
+    st.weak.u32 [y], 2;
+}
+
+allow(x == 1 || y == 2)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_loc_or.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { x = 1, y = 2 }

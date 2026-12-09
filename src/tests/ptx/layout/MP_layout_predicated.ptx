@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Branchless MP over threads via predication: @%p produces on tid 0, @!%p consumes.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .global .align 4 .u32 data;
+.visible .global .align 4 .u32 flag;
+
+.visible .entry _Z2mpv()
+{
+    mov.u32 r0, %tid.x;
+    setp.eq.u32 %p, r0, 0;
+    @%p  st.global.u32 [data], 42;
+    @%p  st.release.gpu.u32 [flag], 1;
+    @!%p ld.acquire.gpu.u32 r1, [flag];
+    @!%p assume.eq.u32 r1, 1;
+    @!%p ld.global.u32 r2, [data];
+    @!%p assert.eq.u32 r2, 42;
+    ret;
+}
+
+// RUN: nvlitmus --all --ptx --succinct --layout 1blocks_2threads ../src/tests/ptx/layout/MP_layout_predicated.ptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 18:r1 = 1, line 20:r2 = 42 }

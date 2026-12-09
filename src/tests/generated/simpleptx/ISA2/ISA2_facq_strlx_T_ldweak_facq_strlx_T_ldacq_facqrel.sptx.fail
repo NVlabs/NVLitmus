@@ -1,0 +1,46 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Generated from scripts/templates/ISA2.template.sptx
+// ISA2 (ISA2) Test
+// Operates on 3 shared variables of type u32, which are zero-initialised
+// The first thread
+// Does a weak write of 42 to data
+// Has a acquire fence
+// Does a relaxed write of 1 to flag1
+// On a different thread in the same CTA/block (d0_b0_t1)
+// Does a weak read of flag1 into register r2
+// Has a acquire fence
+// Does a relaxed write of 1 to flag2
+// On a different thread in the same CTA/block (d0_b0_t2)
+// Does a acquire read of flag2 into register r0
+// Has a acq_rel fence
+// Does a weak read of data into register r1
+// The assertions check if r0 == 1 && r1 == 0
+
+
+.global .u32 data = flag1 = flag2 = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [data], 42;
+    fence.acquire.sys;
+    st.relaxed.sys.u32 [flag1], 1;
+}
+
+d0_b0_t1 {
+    while(ld.weak.u32 r2, [flag1]; == 0);
+    fence.acquire.sys;
+    st.relaxed.sys.u32 [flag2], 1;
+}
+
+d0_b0_t2 {
+    while(ld.acquire.sys.u32 r0, [flag2]; == 0);
+    fence.acq_rel.sys;
+    ld.weak.u32 r1, [data];
+}
+
+allow(r0 == 1 && r1 == 0)
+// RUN: nvlitmus --all --succinct ../src/tests/generated/simpleptx/ISA2/ISA2_facq_strlx_T_ldweak_facq_strlx_T_ldacq_facqrel.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 41:r0 = 1, line 41:r1 = 0 }
+// CHECK: 2: { line 41:r0 = 1, line 41:r1 = 42 }

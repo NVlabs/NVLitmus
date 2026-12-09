@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+#include <cuda/atomic>
+
+// Tests that CUDA assert() on globals works across threads: one thread
+// writes, the other asserts.
+__device__ cuda::atomic<int> flag = 0;
+__device__ cuda::atomic<int> data = 0;
+
+__device__ void d0_b0_t0() {
+    data = 42;
+    int val = 1;
+    asm("st.release.gpu.u32 [%0], %1;" ::"l"(&flag), "r"(val) : "memory");
+}
+
+__device__ void d0_b1_t0() {
+    int tmp;
+    asm("ld.acquire.gpu.u32 %0, [%1];" : "=r"(tmp) : "l"(&flag) : "memory");
+    assume(tmp == 1);
+    assert(data == 42);
+    assert(data != 42);
+}
+// RUN: nvlitmus --all --succinct ../src/tests/cuda/nvlitmus_functionality/assert_global_two_threads.cu.fail
+// CHECK: [FAIL]: thread d0_g0_c0_b1_t0:line 21 'assert(data != 42);'
+// CHECK: Permitted: 1
+// CHECK: 1: { line 19:flag = 1, line 20:data = 42, line 21:data = 42 }

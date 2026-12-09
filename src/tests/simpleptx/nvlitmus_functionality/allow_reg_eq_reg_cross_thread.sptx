@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Test allow with register-to-register comparison across different threads.
+// r0 is in d0_b0_t1, r1 is in d0_b0_t2. Both read from x.
+// r0 == r1 is reachable (both can independently be 0 or 1).
+
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [x], 1;
+}
+
+d0_b0_t1 {
+    ld.weak.u32 r0, [x];
+}
+
+d0_b0_t2 {
+    ld.weak.u32 r1, [x];
+}
+
+allow(r0 == r1)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_reg_eq_reg_cross_thread.sptx --sptx
+// CHECK: Permitted: 4
+// CHECK: 1: { line 21:r0 = 0, line 21:r1 = 0 }
+// CHECK: 2: { line 21:r0 = 0, line 21:r1 = 1 }
+// CHECK: 3: { line 21:r0 = 1, line 21:r1 = 0 }
+// CHECK: 4: { line 21:r0 = 1, line 21:r1 = 1 }

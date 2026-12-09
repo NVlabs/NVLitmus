@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A negative FP literal in an inline assert keeps its sign: -1.23 -> f32 bits
+// 0xBF9D70A4 = 3214766244.
+.global .f32 x = -1.23;
+d0_b0_t0() {
+    assert(ld.global.f32 r0, [x]; == -1.23);
+}
+forbid(r0 != 3214766244)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/float_assert_negative.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 7:r0 = 3214766244, line 9:r0 = 3214766244 }

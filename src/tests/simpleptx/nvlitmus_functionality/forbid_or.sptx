@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Forbid a disjunction where both clauses are unreachable.
+// x is only written to 1, so x == 99 and x == 98 are both impossible.
+
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [x], 1;
+}
+
+forbid(x == 99 || x == 98)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/forbid_or.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { x = 1 }

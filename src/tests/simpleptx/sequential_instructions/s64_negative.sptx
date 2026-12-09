@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A negative .s64 register prints as its bits.
+
+d0_b0_t0() {
+    mov.s64 r0, -2;
+    assert.eq.s64 r0, -2;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/s64_negative.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 7:r0 = 18446744073709551614 }

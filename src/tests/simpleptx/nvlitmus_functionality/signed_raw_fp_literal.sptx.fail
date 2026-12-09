@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A sign prefix on a 0f/0d raw-bit literal is rejected: the bit pattern already
+// encodes the sign (e.g. 0fBF800000 is -1.0).
+.global .f32 x = -0f3F800000;
+d0_b0_t0() {
+    ld.global.b32 r0, [x];
+}
+allow(r0 == r0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/signed_raw_fp_literal.sptx.fail --sptx
+// CHECK: [FAIL]: Problem: raw FP-bit literal '-0f3F800000' has a sign prefix, but the bit pattern already encodes the sign.
+// CHECK: Expected: an unsigned 0f/0d bit literal (e.g. 0fBF800000 for -1.0).
+// CHECK: Actual: '-0f3F800000'.
+// CHECK: Fix: drop the sign, or use a signed decimal literal.

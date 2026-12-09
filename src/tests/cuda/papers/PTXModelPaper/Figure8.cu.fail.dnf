@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+#include <cuda/atomic>
+
+__device__ int x, y;
+
+__device__ void d0_b0_t0() {
+    int r1 = y;
+    x = r1;
+    assert(r1 != 42);
+}
+__device__ void d0_b1_t1() {
+    int r2 = x;
+    y = r2;
+    assert(r2 != 42);
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/cuda/papers/PTXModelPaper/Figure8.cu.fail
+// CHECK: Command timed out.

@@ -1,0 +1,51 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+//% for (t0_fence_mo, t0_store_mo, t1_load_mo, t1_fence_mo) in itertools.product(
+//%        xptx_fence_mos, xptx_store_mos,
+//%        xptx_load_mos, xptx_fence_mos):
+//%     t0_store_releasey = memory_order_ge(t0_store_mo, release)
+//%     t0_fence_releasey = (memory_order_ge(t0_fence_mo, release)
+//%             and memory_order_ge(t0_store_mo, relaxed))
+//%     t0_releasey = t0_store_releasey or t0_fence_releasey
+//%
+//%     t1_fence_acquirey = (memory_order_ge(t1_fence_mo, acquire)
+//%             and memory_order_ge(t1_load_mo, relaxed))
+//%     t1_load_acquirey = memory_order_ge(t1_load_mo, acquire)
+//%     t1_acquirey = t1_fence_acquirey or t1_load_acquirey
+//%
+//%     correctly_synchronized = t0_releasey and t1_acquirey
+//%     title = "Load Buffering (LB)"
+//%     vs = ["data", "flag"]
+//%     type = "u32"
+//%     ops = [
+//%         doc_read("weak", "data", "", "r0"),
+//%         doc_fence(t0_fence_mo),
+//%         doc_write(t0_store_mo, "1", "flag", ""),
+//%         doc_thread(),
+//%         doc_read(t1_load_mo, "flag", "", "r1"),
+//%         doc_fence(t1_fence_mo),
+//%         doc_write("weak", "1", "data", ""),
+//%     ]
+//%     assertions = "r0 == 1 && r1 == 1"
+//%     doc = doc_test(title, type, vs, ops, assertions)
+//%     name = test_name(
+//%         [fence_name(t0_fence_mo), st_name(t0_store_mo)],
+//%         [ld_name(t1_load_mo), fence_name(t1_fence_mo)],
+//%     )
+//%     yield (correctly_synchronized, name, template.render(locals()))
+{{ doc }}
+.global .u32 data = flag = 0;
+
+d0_b0_t0 {
+    ld.weak.u32 r0, [data];
+    {{ xptx_fence(t0_fence_mo, "sys") }}
+    {{ xptx_st(t0_store_mo, "sys", "u32", "flag", "1") }}
+}
+
+d0_b0_t1 {
+    while({{ xptx_ld(t1_load_mo, "sys", "u32", "r1", "flag") }} == 0);
+    {{ xptx_fence(t1_fence_mo, "sys") }}
+    st.weak.u32 [data], 1;
+}
+
+{% if correctly_synchronized %}forbid({{ assertions }}){% else %}allow({{ assertions }}){% endif %}

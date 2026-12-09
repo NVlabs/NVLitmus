@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Same fields, different order -> same descriptor.
+
+.global .tma.b1024 da = ( rank = 0, elemtype = s64, global_dim = 4, box_dim = 7, element_stride = 1 );
+.global .tma.b1024 db = ( box_dim = 7, element_stride = 1, elemtype = s64, rank = 0, global_dim = 4 );
+
+d0_b0_t0() {
+    assert.eq.b1024 da, db;
+}
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/barriers/tma_decl/tma_decl_order_independence.sptx --sptx
+// CHECK: [PASS]: All sanity checks succeeded.
+// CHECK: [PASS]: All user checks succeeded.

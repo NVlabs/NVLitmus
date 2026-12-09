@@ -1,0 +1,71 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Generated from templates/IRIW.template.sptx
+// The post-fence loads on each reader are hard-coded weak (they play no
+// role in any synchronises-with anchor), so the sweep only varies the
+// writer stores, the pre-fence reader loads, and the two reader fences.
+// The bad outcome is observable unless (1) both reader fences are
+// fence.sc AND (2) neither writer store nor either reader's first load
+// is weak.  SC-fence cumulativity needs both an sc fence on each reader
+// AND at least a relaxed/release/acquire anchor on every swept rf edge
+// (weak accesses offer nothing for the chain to hook onto, so a weak
+// rf pair breaks cumulativity even with fence.sc on both readers).
+// Independent Reads of Independent Writes (IRIW) Test
+// Operates on 2 shared variables of type u32, which are zero-initialised
+// The first thread
+// Does a relaxed write of 1 to x
+// On a different thread in the same CTA/block (d0_b0_t1)
+// Does a acquire read of x into register r0
+// Has a sc fence
+// Does a weak read of y into register r1
+// On a different thread in the same CTA/block (d0_b0_t2)
+// Does a release write of 1 to y
+// On a different thread in the same CTA/block (d0_b0_t3)
+// Does a weak read of y into register r2
+// Has a acq_rel fence
+// Does a weak read of x into register r3
+// The assertions check if r0 == 1 && r1 == 0 && r2 == 1 && r3 == 0
+
+
+.global .u32 x = y = 0;
+
+d0_b0_t0 {
+    st.relaxed.sys.u32 [x], 1;
+}
+
+d0_b0_t1 {
+    ld.acquire.sys.u32 r0, [x];
+    fence.sc.sys;
+    ld.weak.u32 r1, [y];
+}
+
+d0_b0_t2 {
+    st.release.sys.u32 [y], 1;
+}
+
+d0_b0_t3 {
+    ld.weak.u32 r2, [y];
+    fence.acq_rel.sys;
+    ld.weak.u32 r3, [x];
+}
+
+allow(r0 == 1 && r1 == 0 && r2 == 1 && r3 == 0)
+// RUN: nvlitmus --all --succinct ../src/tests/generated/simpleptx/IRIW/IRIW_strlx_T_ldacq_fsc_T_strel_T_ldweak_facqrel.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 16
+// CHECK: 1:  { line 52:r0 = 0, line 52:r1 = 0, line 52:r2 = 0, line 52:r3 = 0 }
+// CHECK: 2:  { line 52:r0 = 0, line 52:r1 = 0, line 52:r2 = 0, line 52:r3 = 1 }
+// CHECK: 3:  { line 52:r0 = 0, line 52:r1 = 0, line 52:r2 = 1, line 52:r3 = 0 }
+// CHECK: 4:  { line 52:r0 = 0, line 52:r1 = 0, line 52:r2 = 1, line 52:r3 = 1 }
+// CHECK: 5:  { line 52:r0 = 0, line 52:r1 = 1, line 52:r2 = 0, line 52:r3 = 0 }
+// CHECK: 6:  { line 52:r0 = 0, line 52:r1 = 1, line 52:r2 = 0, line 52:r3 = 1 }
+// CHECK: 7:  { line 52:r0 = 0, line 52:r1 = 1, line 52:r2 = 1, line 52:r3 = 0 }
+// CHECK: 8:  { line 52:r0 = 0, line 52:r1 = 1, line 52:r2 = 1, line 52:r3 = 1 }
+// CHECK: 9:  { line 52:r0 = 1, line 52:r1 = 0, line 52:r2 = 0, line 52:r3 = 0 }
+// CHECK: 10: { line 52:r0 = 1, line 52:r1 = 0, line 52:r2 = 0, line 52:r3 = 1 }
+// CHECK: 11: { line 52:r0 = 1, line 52:r1 = 0, line 52:r2 = 1, line 52:r3 = 0 }
+// CHECK: 12: { line 52:r0 = 1, line 52:r1 = 0, line 52:r2 = 1, line 52:r3 = 1 }
+// CHECK: 13: { line 52:r0 = 1, line 52:r1 = 1, line 52:r2 = 0, line 52:r3 = 0 }
+// CHECK: 14: { line 52:r0 = 1, line 52:r1 = 1, line 52:r2 = 0, line 52:r3 = 1 }
+// CHECK: 15: { line 52:r0 = 1, line 52:r1 = 1, line 52:r2 = 1, line 52:r3 = 0 }
+// CHECK: 16: { line 52:r0 = 1, line 52:r1 = 1, line 52:r2 = 1, line 52:r3 = 1 }

@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// ISA2 over two proxy-fence hops: proxyA->proxyB, then proxyB->proxyC.
+// RATIONALE: both hops pair as fence_same_proxy, and acq_rel_hop relays them.
+.global .u32 msg = flag1 = flag2 = 0;
+
+d0_b0_t0() {
+    st.weak.proxy::proxyA.u32 [msg], 42;
+    fence.proxy.proxyB::proxyA.release.cta;
+    st.relaxed.cta.u32 [flag1], 1;
+}
+
+d0_b0_t1() {
+    while(ld.relaxed.cta.u32 r1, [flag1]; == 0);
+    fence.proxy.proxyB::proxyA.acquire.cta;
+    fence.proxy.proxyC::proxyB.release.cta;
+    st.relaxed.cta.u32 [flag2], 1;
+}
+
+d0_b0_t2() {
+    while(ld.relaxed.cta.u32 r2, [flag2]; == 0);
+    fence.proxy.proxyC::proxyB.acquire.cta;
+    ld.weak.proxy::proxyC.u32 r0, [msg];
+}
+
+forbid(r0 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/proxies/ISA2_proxy_chain_proxyB.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 26:r0 = 42 } 

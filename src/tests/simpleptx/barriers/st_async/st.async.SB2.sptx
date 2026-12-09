@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// OUTCOME: The assert requires the async st to be visible to t1
+// RATIONALE: to show that fence.sc is required in both threads to constrain sb
+// variant where try_wait is in t0
+.shared::cta .u32 data = flag = 0;
+.shared .u64 bar = 0;
+
+d0_b0_t0 {
+    mbarrier.init.shared.b64 [bar], 1;
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 done, [bar], 4;
+    st.async.shared::cluster.mbarrier::complete_tx::bytes.u32  [data], 1, [bar];
+    loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], done;
+    @!p bra loop;
+    assume.eq.pred p, 1;
+    // still needs fence.sc here to enforce SB
+    fence.cta.sc;
+    assume(ld.relaxed.cta.shared.u32 r1, [flag]; == 0);
+}
+
+d0_b0_t1 {
+    // ld/st to data must be relaxed to avoid races
+    st.relaxed.cta.shared.u32 [flag], 1;
+    // still needs fence.sc here to enforce SB
+    fence.cta.sc;
+    assert(ld.shared.u32 r1, [data]; == 1);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/st_async/st.async.SB2.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 15:p = 1, line 18:r1 = 0, line 26:r1 = 1 }

@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Atomic Read-Modify-Write Add
+// Two threads atomically increment a counter. The final counter
+// value is always 2, and the return values (old values) must be
+// (r0=0,r1=1) or (r0=1,r1=0) depending on execution order.
+
+.global .u32 counter = 0;
+
+d0_b0_t0 {
+    atom.add.relaxed.u32 r0, [counter], 1;
+}
+
+d0_b0_t1 {
+    atom.add.relaxed.u32 r1, [counter], 1;
+}
+
+allow(counter == 2 && r0 == 0 && r1 == 1 || counter == 2 && r0 == 1 && r1 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_rmw_add.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK: 1: { counter = 2, line 18:r0 = 0, line 18:r1 = 1 }
+// CHECK: 2: { counter = 2, line 18:r0 = 1, line 18:r1 = 0 }

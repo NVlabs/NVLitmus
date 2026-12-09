@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Tests Write-to-Write Causality: chain of write->read->write->read->write->read across four threads
+.global .u32 x = 0;
+.global .u32 y = 0;
+
+d0_b0_t0() {
+    st.release.sys.u32 [x], 2;
+    ret;
+}
+
+d0_b0_t1() {
+    mov.u32 r0, 0;
+    ld.acquire.sys.u32 r0, [x];
+    st.release.sys.u32 [y], 1;
+    assume.eq.u32 r0, 2;
+    ret;
+}
+
+d0_b0_t2() {
+    mov.u32 r0, 0;
+    ld.acquire.sys.u32 r0, [y];
+    st.release.sys.u32 [x], 1;
+    assume.eq.u32 r0, 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/simple_shapes/WWC_sb.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 16:r0 = 2, line 24:r0 = 1 }

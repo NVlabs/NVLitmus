@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// checks parsing declaration error messages works as expected
+.global .u32 x[foo]  = [1,2,3];
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/bad_decl.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! non-integer value.
+// CHECK: Problem: Bad value string 'foo'.
+// CHECK: Line: 4.
+// CHECK: Expected:  integer or hex literal (FP literals need a float type).
+// CHECK: Actual: 'foo'
+// CHECK: .global .u32 x[foo]  = [1,2,3];
+// CHECK:                   ^
+// CHECK: on line 4, col 18

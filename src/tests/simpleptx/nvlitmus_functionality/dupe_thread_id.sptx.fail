@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// tests whether NVLitmus fails as expected when a program is given that has duplicate thread identifiers
+.global .u32 x;
+
+d0_b0_t0 () {
+    ld.relaxed.sys.u32 r1, [x];
+    permit.eq.u32 r1, 1;
+}
+
+d0_b0_t0 () {
+    st.relaxed.sys.u32 [x], 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/dupe_thread_id.sptx.fail --sptx
+// CHECK: [FAIL]: Two grids use the same name ('d0_b0_t0') on line 11
+// CHECK: d0_b0_t0 () {
+// CHECK:         ^

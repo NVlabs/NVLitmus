@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// `.reg .v4` aggregate-name vector load with field assertions on `quad.x/.y/.z/.w`.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .global .align 16 .b32 buf[4] = { 11, 22, 33, 44 };
+
+.visible .func _Z8d0_b0_t0v()
+{
+    .reg .v4 .b32 quad;
+    ld.global.v4.b32 quad, [buf];
+    assert.eq.b32 quad.x, 11;
+    assert.eq.b32 quad.y, 22;
+    assert.eq.b32 quad.z, 33;
+    assert.eq.b32 quad.w, 44;
+    ret;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/vector_reg_decl_v4_aggregate.ptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 14:quad.x = 11, line 15:quad.y = 22, line 16:quad.z = 33, line 17:quad.w = 44 }

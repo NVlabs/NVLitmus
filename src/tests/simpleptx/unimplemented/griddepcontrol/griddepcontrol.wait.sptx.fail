@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX ISA 9.4, griddepcontrol: griddepcontrol.wait (sm_90+). Not supported by rubigi.
+d0_b0_t0() {
+    griddepcontrol.wait;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/unimplemented/griddepcontrol/griddepcontrol.wait.sptx.fail --sptx
+// CHECK: Parser Error! Unknown or unsupported PTX instruction 'griddepcontrol.wait;' on line 5, col 5.
+// CHECK:     griddepcontrol.wait;
+// CHECK:     ^

@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Message passing: release store / acquire load (deterministic).
+.global .u32 data = flag = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [data], 1;
+    st.release.gpu.u32 [flag], 1;
+}
+
+d0_b0_t1 {
+    while(ld.acquire.gpu.u32 r0, [flag]; == 0);
+    ld.weak.u32 r1, [data];
+    assert.eq.u32 r1, 1;
+}
+
+// Checks the shape of the --json graph for a basic MP example: the top-level
+// skeleton (tool/result/events/relations/groupings) and that the core relations
+// carry the same colour/visibility the HTML graph draws (relations are emitted
+// in alphabetical order, so these ordered CHECKs are stable). The release/acquire
+// pair synchronises, so the derived "sync" relation is red, visible, and has at
+// least one edge (its "pairs" array opens with "[[").
+// RUN: sh -c 'd=$(mktemp -d); NVLITMUS_OUTPUT_PATH="$d" nvlitmus --all --experimental --json src/tests/command_line/with_json_graph_structure_sptx_flag.sptx --sptx >/dev/null 2>&1; cat "$d"/*.json; rm -rf "$d"'
+// CHECK: "tool": {"name": "nvlitmus"
+// CHECK: "result":
+// CHECK: "events": [
+// CHECK: "relations": [
+// CHECK: {{"name": "acquire_pattern".*"visible": true.*"color": "#000"}}
+// CHECK: {{"name": "constructed_sync".*"visible": true.*"color": "blue"}}
+// CHECK: {{"name": "rel_acq_pairs".*"visible": false}}
+// CHECK: {{"name": "release_pattern".*"visible": true.*"color": "#000"}}
+// CHECK: {{"name": "rmw".*"visible": true.*"color": "green"}}
+// CHECK: {{"name": "sync", "pairs": \[\[.*"visible": true.*"color": "red"}}
+// CHECK: "groupings": [

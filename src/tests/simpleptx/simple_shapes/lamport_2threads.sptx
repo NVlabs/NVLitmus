@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// lamport 2 thread
+.global .u64 data = 0;
+
+d0_b0_t0 {
+    st.relaxed.gpu.u64 [data], 1;
+    while(ld.relaxed.gpu.u64 r0, [data]; != 2);
+    st.relaxed.gpu.u64 [data], 3;
+}
+
+d0_b0_t2 {
+    while(ld.relaxed.gpu.u64 r0, [data]; != 1);
+    st.relaxed.gpu.u64 [data], 2;
+    assume(ld.relaxed.gpu.u64 r0, [data]; == 3);
+    assert(ld.relaxed.gpu.u64 r1, [data]; == 3);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/simple_shapes/lamport_2threads.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 15:r0 = 3, line 16:r1 = 3 }

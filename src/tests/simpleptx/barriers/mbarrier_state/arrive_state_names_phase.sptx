@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// The state an arrive returns names the phase the arrive took part in: a wait
+// on it succeeds once that phase completes, and not while it is still open.
+// The concrete value of the state is implementation-defined, so only waits
+// observe it.
+
+.shared::cta .b64 bar = 0;
+
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 2;
+
+    mbarrier.arrive.release.cta.shared.b64 state0, [bar];
+    mbarrier.arrive.release.cta.shared.b64 _, [bar];
+wait: mbarrier.try_wait.acquire.cta.shared.b64 phase0_complete, [bar], state0;
+    @!phase0_complete bra wait;
+    mbarrier.arrive.release.cta.shared.b64 state1, [bar];
+    mbarrier.try_wait.acquire.cta.shared.b64 phase1_complete, [bar], state1;
+    assert.eq.pred phase1_complete, 0;
+}
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/barriers/mbarrier_state/arrive_state_names_phase.sptx --sptx
+// CHECK: [PASS]: All sanity checks succeeded.
+// CHECK: 1: { line 19:phase1_complete = 0 }
+// CHECK: [PASS]: All user checks succeeded.

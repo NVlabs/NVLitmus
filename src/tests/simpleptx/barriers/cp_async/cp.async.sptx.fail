@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// mbarrier.init on `[bar]` is commented out, so `[bar]` is never a valid mbarrier and downstream try_wait sync is undefined.
+.shared::cta .s32 a = 0;
+.global .s32 g = 1;
+.shared::cta .b64 bar = 0;
+
+// OUTCOME: NVlitmus fails sanity checks: the program is illegal and has no consistent executions.
+
+// RATIONALE: Without mbarrier.init, [bar] is not a valid mbarrier object, so legality checks fail before execution.
+
+d0_b0_t0() {
+    mov.s32 %r1, 0;
+    mov.s32 %r2, 0;
+
+    //mbarrier.init.b64 [bar], 1;
+    cp.async.ca.shared::cta.global [a], [g], 4;
+
+    cp.async.mbarrier.arrive.shared.b64 [bar];
+    mbarrier.arrive.release.cta.b64 complete, [bar], 1;
+loop: mbarrier.try_wait.acquire.cta.b64 p, [bar], complete;
+    @!p bra loop;
+
+    ld.weak.shared.s32 %r1, [a];
+    assert.eq.s32 %r1, 1;
+}
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/barriers/cp_async/cp.async.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program is legal'
+// CHECK: [FAIL]: Sanity check 'Use without init: Mbarrier op on a barrier with no preceding mbarrier.init.'
+// CHECK: [FAIL]: Mbarrier op with no preceding mbarrier.init:
+// CHECK: thread d0_g0_c0_b0_t0:line 20 'mbarrier.arrive.release.cta.b64 complete, [bar], 1;'
+// CHECK: thread d0_g0_c0_b0_t0:line 19 'cp.async.mbarrier.arrive.shared.b64 [bar];'

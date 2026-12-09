@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Field-reference loads into `.v2` pair: `pair.x` and `pair.y`.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .global .align 16 .u64 buf[2] = { 42, 99 };
+
+.visible .func _Z8d0_b0_t0v()
+{
+    .reg .v2 .u64 pair;
+    ld.global.u64 pair.x, [buf];
+    ld.global.u64 pair.y, [buf+8];
+    assert.eq.u64 pair.x, 42;
+    assert.eq.u64 pair.y, 99;
+    ret;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/vector_reg_field_xy.ptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 15:pair.x = 42, line 16:pair.y = 99 }

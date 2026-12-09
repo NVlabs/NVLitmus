@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .s32 a = 2;
+
+d0_b0_t0() {
+    mov.s32 r1, 0;
+    red.sys.global.add.s32  [a], 1;
+    ld.weak.s32 r1, [a];
+    assert.eq.s32 r1, 3;
+}
+
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/atom_and_red/red.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 9:r1 = 3 }

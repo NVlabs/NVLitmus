@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// --duc is short for --disable-user-check: the assert below is false, but it
+// is not checked.
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    st.relaxed.gpu.u32 [x], 1;
+    ld.relaxed.gpu.u32 r0, [x];
+    assert.eq.u32 r0, 2;
+}
+
+// RUN: sh -c 'nvlitmus --duc -r src/tests/command_line/with_duc_short_sptx_flag.sptx --sptx; echo "rc=$?"'
+// CHECK: [PASS]: All sanity checks succeeded.
+// CHECK-NOT: User check on thread
+// CHECK: rc=0

@@ -1,0 +1,41 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Three threads in the same warp; only lanes 0 and 1 are in the mask
+// of bar.warp.sync (0x3). t2 (lane 2) is in the warp but not in the
+// mask, so it must not call bar.warp.sync itself; it stores 7 to [y].
+// w0_t1 also reads [y]. Because t2 is unmasked, there is no
+// happens-before edge between t2's store and t1's load — the read
+// may see either the initial 0 or t2's 7. The MP on [x] still holds
+// because t0 and t1 are both in the bar.warp.sync mask.
+.global .u32 x = 0;
+.global .u32 y = 0;
+
+d0_b0_t0() {
+    st.weak.u32 [x], 1;
+    bar.warp.sync 0x3;
+}
+
+d0_b0_t1() {
+    bar.warp.sync 0x3;
+    assert(ld.weak.u32 r1, [x]; == 1);
+    permit(ld.weak.u32 r2, [y]; == 0|7);
+}
+
+d0_b0_t2() {
+    // Lane 2 is in the warp but not in the mask. It must not call
+    // bar.warp.sync 0x3 itself, and its work is independent.
+    st.weak.u32 [y], 7;
+}
+
+// Forbids the racy initial-value outcome; this fails (= the test exits
+// non-zero even when --disable-race-check is passed by run_tests.py)
+// because the lack of synchronisation between t2 and t1 means r2 == 0 is
+// observable.
+forbid(r2 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/bar_warp_sync/MP_third_thread_unmasked.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: [FAIL]: assertion: line 34 'forbid(r2 == 0)'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 20:r1 = 1, line 21:r2 = 0, line 34:r2 = 0 }
+// CHECK: 2: { line 20:r1 = 1, line 21:r2 = 7, line 34:r2 = 7 }

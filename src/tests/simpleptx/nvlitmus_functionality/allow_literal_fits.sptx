@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// allow/forbid literals at the limits of the operand width are accepted, both
+// as unsigned and as two's-complement signed values.
+.global .u8 a = 255;
+.global .s8 b = -128;
+.global .u32 c = 0xFFFFFFFF;
+.global .s32 d = -1;
+
+d0_b0_t0() {
+    ld.weak.u8 r0, [a];
+    ld.weak.s8 r1, [b];
+    ld.weak.u32 r2, [c];
+    ld.weak.s32 r3, [d];
+}
+
+allow(r0 == 255)
+allow(r1 == -128)
+allow(r2 == 0xFFFFFFFF)
+allow(r2 == -1)
+allow(r3 == -1)
+allow(r3 == 0xFFFFFFFF)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_literal_fits.sptx --sptx
+// CHECK-NOT: [FAIL]
+// CHECK: Permitted: 1
+// CHECK: 1: { line 17:r0 = 255, line 18:r1 = 128, line 19:r2 = 4294967295, line 20:r2 = 4294967295, line 21:r3 = 4294967295, line 22:r3 = 4294967295 }

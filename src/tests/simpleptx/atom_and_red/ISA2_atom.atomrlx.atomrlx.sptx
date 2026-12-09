@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 x = f = 0;
+// Two back-to-back relaxed atoms on T1. The second atom's rmw_w is the
+// cross-thread signal; po_loc bridges T1 rmw1_w -> T1 rmw2_w (both same
+// address, po-ordered), letting obs extend even though there is no plain
+// trailing store.
+d0_b0_t0() {
+  st.shared.u32 [x], 1;
+  st.release.cta.shared.u32 [f], 1;
+}
+
+d0_b0_t1() {
+  atom.relaxed.cta.shared.add.u32 r0, [f], 1;
+  assume.eq.u32 r0, 1;
+  atom.relaxed.cta.shared.add.u32 r1, [f], 1;
+  assume.eq.u32 r1, 2;
+}
+
+d0_b0_t2() {
+  ld.acquire.cta.shared.u32 r2, [f];
+  assume.eq.u32 r2, 3;
+  assert(ld.shared.u32 r3, [x]; == 1);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/atom_and_red/ISA2_atom.atomrlx.atomrlx.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 15:r0 = 1, line 17:r1 = 2, line 22:r2 = 3, line 23:r3 = 1 }

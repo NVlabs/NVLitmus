@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Stores outside the descriptor's 128 B are not ordered by the address-restricted pair.
+.global       .b1024 descriptor = 0;
+.shared::cta  .b1024 src = 1;
+.global       .u32   other = flag = 0;
+
+d0_b0_t0 {
+    st.relaxed.cta.u32 [other], 1;
+    tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.cta.sync.aligned [descriptor], [src], 128;
+    st.relaxed.cta.u32 [flag], 1;
+}
+
+d0_b0_t1 {
+    while(ld.relaxed.cta.u32 r0, [flag]; == 0);
+    fence.proxy.tensormap::generic.acquire.cta [descriptor], 128;
+    ld.relaxed.proxy::tensormap.cta.b1024 r1, [descriptor];
+    ld.relaxed.cta.u32 r2, [other];
+}
+
+allow(r1 == 1 && r2 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/tensormap_cp_fenceproxy/tensormap.cp_fenceproxy.address_restricted.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK: 1: { line 21:r1 = 1, line 21:r2 = 0 }
+// CHECK: 2: { line 21:r1 = 1, line 21:r2 = 1 }

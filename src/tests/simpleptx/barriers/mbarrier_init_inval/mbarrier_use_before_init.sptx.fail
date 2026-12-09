@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Mbar op precedes mbarrier.init in program order — under "no preceding init"
+// semantics, this must be flagged.
+.shared::cta .b64 bar = 0;
+
+d0_b0_t0() {
+    mbarrier.arrive.release.cta.shared.b64 state, [bar], 1;
+    mbarrier.init.shared.b64 [bar], 1;
+}
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/barriers/mbarrier_init_inval/mbarrier_use_before_init.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Use without init: Mbarrier op on a barrier with no preceding mbarrier.init.'
+// CHECK: [FAIL]: Mbarrier op with no preceding mbarrier.init:
+// CHECK: thread d0_g0_c0_b0_t0:line 8 'mbarrier.arrive.release.cta.shared.b64 state, [bar], 1;'

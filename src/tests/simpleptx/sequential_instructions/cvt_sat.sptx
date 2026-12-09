@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// cvt.sat clamps to the destination range, or to [0.0, 1.0] for a float.
+d0_b0_t0 {
+    cvt.rni.ftz.sat.u8.u32 r1, 2;
+    mov.s32 r2, 300;
+    cvt.sat.u8.s32 r3, r2;
+    mov.s32 r4, -5;
+    cvt.sat.u8.s32 r5, r4;
+    mov.s32 r6, 200;
+    cvt.sat.s8.s32 r7, r6;
+    mov.f32 r8, 2.5;
+    cvt.sat.f32.f32 r9, r8;
+    mov.f32 r10, -0.5;
+    cvt.ftz.sat.f32.f32 r11, r10;
+}
+allow(r1 == 2 && r3 == 255 && r5 == 0 && r7 == 127 && r9 == 1.0 && r11 == 0.0)
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/sequential_instructions/cvt_sat.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 17:r1 = 2, line 17:r11 = 0, line 17:r3 = 255, line 17:r5 = 0, line 17:r7 = 127, line 17:r9 = 1065353216 }

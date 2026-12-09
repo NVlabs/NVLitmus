@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX ISA 9.4, vote.sync: vote.sync.{all,any,uni}.pred (sm_30+). Not supported by rubigi.
+d0_b0_t0() {
+    vote.sync.all.pred p, q, 0xffffffff;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/unimplemented/vote_sync/vote.sync.all.pred.sptx.fail --sptx
+// CHECK: Parser Error! Unknown or unsupported PTX instruction 'vote.sync.all.pred p, q, 0xffffffff;' on line 5, col 5.
+// CHECK:     vote.sync.all.pred p, q, 0xffffffff;
+// CHECK:     ^

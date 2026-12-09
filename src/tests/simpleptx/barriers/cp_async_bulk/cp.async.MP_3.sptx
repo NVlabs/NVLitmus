@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 data = flag = 0;
+.global .u32 g = 1;
+.shared .u64 bar = 0;
+// OUTCOME: The assert requires the async cp to be visible to t1
+// RATIONALE: shows cp.async.bulk is cumulative in this setup
+// variant where try_wait loop of MP is on t1
+d0_b0_t0 {
+    mbarrier.init.shared.b64 [bar], 1;
+    barrier.cta.sync 0;
+    st.shared.u32 [data], 1;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [flag], [g], 4, [bar];
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 _, [bar], 4;
+}
+
+d0_b0_t1 {
+    barrier.cta.sync 0;
+loop: mbarrier.try_wait.parity.acquire.cta.shared.b64 p, [bar], 0;
+    @!p bra loop;
+    assume.eq.pred p, 1;
+    // a weak load suffices: the try_wait.acquire above already makes
+    // the async copy to flag and t0's store to data visible to t1
+    while(ld.shared.u32 r1, [flag]; != 1);
+    assert.eq.u32 r1, 1;
+    assert(ld.shared.u32 r2, [data]; == 1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/cp_async_bulk/cp.async.MP_3.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 21:p = 1, line 25:r1 = 1, line 26:r2 = 1 }

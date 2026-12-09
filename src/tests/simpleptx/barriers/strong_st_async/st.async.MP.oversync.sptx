@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// MP — fence.release.cta on t0 forms a release pattern through the async write
+// to flag, so r2 = 0 is forbidden.
+.shared::cta .u32 data = flag = 0;
+.shared::cta .u64 bar = 0;
+d0_b0_t0 {
+    st.shared.u32 [data], 1;
+    fence.release.cta;
+    mbarrier.init.shared.b64 [bar], 1;
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 done, [bar], 4;
+    st.async.relaxed.cta.shared::cluster.mbarrier::complete_tx::bytes.u32  [flag], 1, [bar];
+    mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], done;
+    assume.eq.pred p, 1;
+}
+
+d0_b0_t1 {
+    while(ld.acquire.cta.shared.u32 r1, [flag]; != 1);
+    ld.shared.u32 r2, [data];
+}
+
+forbid(r2 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_st_async/st.async.MP.oversync.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 14:p = 1, line 22:r2 = 1 }

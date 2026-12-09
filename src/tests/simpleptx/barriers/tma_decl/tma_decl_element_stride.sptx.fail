@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// element_stride must be 1.
+
+.global .tma.b1024 desc = ( element_stride = 2 );
+
+d0_b0_t0 () {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/tma_decl/tma_decl_element_stride.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! tensormap element_stride must be 1.
+// CHECK: Problem: Only an element_stride of 1 is implemented.
+// CHECK: Line: 5.
+// CHECK: Expected: element_stride is 1.
+// CHECK: Actual: element_stride is 2.
+// CHECK: Fix: Use element_stride = 1.
+// CHECK: .global .tma.b1024 desc = ( element_stride = 2 );
+// CHECK:                                               ^

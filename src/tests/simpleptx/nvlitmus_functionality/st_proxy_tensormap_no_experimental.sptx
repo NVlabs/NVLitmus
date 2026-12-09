@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// st.relaxed.proxy::tensormap is rejected without --experimental: PTX st has no proxy qualifier.
+.global .u32 x = 0;
+d0_b0_t0() {
+    st.relaxed.proxy::tensormap.gpu.u32 [x], 1;
+}
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/st_proxy_tensormap_no_experimental.sptx --sptx
+// CHECK: [FAIL]: Instruction: 'st.relaxed.proxy::tensormap.gpu.u32 [x], 1;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 6.
+// CHECK: Problem: st.proxy::tensormap is experimental.
+// CHECK: Expected: when --experimental is not set, st without a proxy qualifier.
+// CHECK: Actual: flag is not set and the instruction has .proxy::tensormap.
+// CHECK: Fix: change your program, or re-run NVLitmus with --experimental.

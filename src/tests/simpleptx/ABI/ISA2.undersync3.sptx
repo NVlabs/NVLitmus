@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 x = f = 0;
+// this test is under synchronized since the ld
+// on t2 has relaxed so it doesn't form a sw edge
+// with t1
+d0_b0_t0 {
+  st.shared.u32 [x], 1;
+  st.release.cta.shared.u32 [f], 1;
+}
+
+d0_b0_t1 {
+  fence.sc.cta;
+  atom.acquire.cta.shared.add.u32 r0, [f], 1;
+  assume.eq.u32 r0, 1;
+  st.relaxed.cta.shared.u32 [f], 3;
+}
+
+d0_b0_t2 {
+  ld.relaxed.cta.shared.u32 r1, [f];
+  assume.eq.u32 r1, 3;
+  permit(ld.shared.u32 r2, [x]; == 0);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/ABI/ISA2.undersync3.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 15:r0 = 1, line 21:r1 = 3, line 22:r2 = 0 }
+// CHECK: 2: { line 15:r0 = 1, line 21:r1 = 3, line 22:r2 = 1 }

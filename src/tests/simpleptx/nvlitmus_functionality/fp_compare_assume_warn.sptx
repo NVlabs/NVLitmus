@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// assume.lt.f32 is accepted but warns: float ordering compares raw bits
+// (unsigned-integer order), not IEEE order.
+.global .b32 a = 0;
+.reg .b32 d0_b0_t0:r2 = 1;
+d0_b0_t0() {
+    ld.global.b32 r0, [a];
+    assume.lt.f32 r0, r2;
+}
+forbid(r0 != 0)
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/nvlitmus_functionality/fp_compare_assume_warn.sptx --sptx
+// CHECK: [PASS]: Expected outcome { r0 = 0, r2 = 1 } is observable.
+// CHECK: 1: { line 11:r0 = 0, line 9:r0 = 0, line 9:r2 = 1 }
+// CHECK: [WARNING]: Problem: assume.lt on floating-point type 'f32' is modeled on raw bits, not IEEE.
+// CHECK: Expected: an IEEE comparison (NaN- and +-0-aware, true ordering).
+// CHECK: Actual: a bit-vector compare (eq/ne bit-exact; ordering unsigned).
+// CHECK: Fix: treat the result as opaque; memory-ordering is unaffected.

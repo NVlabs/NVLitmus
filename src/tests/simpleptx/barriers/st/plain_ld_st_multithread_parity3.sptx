@@ -1,0 +1,35 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// mbarrier.arrive and mbarrier.try_wait
+// both use .cluster scope, and t0 spins until try_wait.parity reports phase 0 complete.
+// The release arrive then synchronises with the acquire try_wait, so t1's store to
+// data happens before t0's load, which must read 1.
+.global .u32 data = 0;
+.shared::cta .u64 mbar = 0;
+
+// device 0, block 1 thread 0
+d0_b1_t0 () {
+    mbarrier.init.shared.b64 [mbar], 1;
+
+    barrier.cluster.arrive;
+    barrier.cluster.wait;
+
+    loop: mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 p, [mbar], 0;
+    @!p bra loop;
+
+    assert(ld.weak.u32 r0, [data]; == 1); // PASS
+}
+
+// device 0, block 0 thread 1
+d0_b0_t1 () {
+    barrier.cluster.arrive;
+    barrier.cluster.wait;
+    mapa.shared::cluster.u32 mbar2, mbar, 1;
+
+    st.weak.u32 [data], 1;
+
+    mbarrier.arrive.release.cluster.shared::cluster.b64 _, [mbar2], 1;
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/st/plain_ld_st_multithread_parity3.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 20:r0 = 1 }

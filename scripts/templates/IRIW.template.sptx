@@ -1,0 +1,80 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// The post-fence loads on each reader are hard-coded weak (they play no
+// role in any synchronises-with anchor), so the sweep only varies the
+// writer stores, the pre-fence reader loads, and the two reader fences.
+// The bad outcome is observable unless (1) both reader fences are
+// fence.sc AND (2) neither writer store nor either reader's first load
+// is weak.  SC-fence cumulativity needs both an sc fence on each reader
+// AND at least a relaxed/release/acquire anchor on every swept rf edge
+// (weak accesses offer nothing for the chain to hook onto, so a weak
+// rf pair breaks cumulativity even with fence.sc on both readers).
+//% for (t0_store_mo, t1_load1_mo, t1_fence_mo,
+//%      t2_store_mo, t3_load1_mo, t3_fence_mo) in itertools.product(
+//%        xptx_store_mos, xptx_load_mos, xptx_fence_mos,
+//%        xptx_store_mos, xptx_load_mos, xptx_fence_mos):
+//%     # IRIW is symmetric under swapping (T0, T1) with (T2, T3):
+//%     # render only the canonical half of each mirror pair to avoid
+//%     # generating semantically-equivalent variants twice.
+//%     left = (xptx_store_mos.index(t0_store_mo),
+//%             xptx_load_mos.index(t1_load1_mo),
+//%             xptx_fence_mos.index(t1_fence_mo))
+//%     right = (xptx_store_mos.index(t2_store_mo),
+//%              xptx_load_mos.index(t3_load1_mo),
+//%              xptx_fence_mos.index(t3_fence_mo))
+//%     if left > right:
+//%         continue
+//%     both_fences_sc = t1_fence_mo == sc and t3_fence_mo == sc
+//%     no_weak_rf_edge = (t0_store_mo != weak and t1_load1_mo != weak
+//%                        and t2_store_mo != weak and t3_load1_mo != weak)
+//%     correctly_synchronized = both_fences_sc and no_weak_rf_edge
+//%     title = "Independent Reads of Independent Writes (IRIW)"
+//%     vs = ["x", "y"]
+//%     type = "u32"
+//%     ops = [
+//%         doc_write(t0_store_mo, "1", "x", ""),
+//%         doc_thread("d0_b0_t1"),
+//%         doc_read(t1_load1_mo, "x", "", "r0"),
+//%         doc_fence(t1_fence_mo),
+//%         doc_read(weak, "y", "", "r1"),
+//%         doc_thread("d0_b0_t2"),
+//%         doc_write(t2_store_mo, "1", "y", ""),
+//%         doc_thread("d0_b0_t3"),
+//%         doc_read(t3_load1_mo, "y", "", "r2"),
+//%         doc_fence(t3_fence_mo),
+//%         doc_read(weak, "x", "", "r3"),
+//%     ]
+//%     assertions = "r0 == 1 && r1 == 0 && r2 == 1 && r3 == 0"
+//%     doc = doc_test(title, type, vs, ops, assertions)
+//%     name = test_name(
+//%         [st_name(t0_store_mo)],
+//%         [ld_name(t1_load1_mo), fence_name(t1_fence_mo)],
+//%         [st_name(t2_store_mo)],
+//%         [ld_name(t3_load1_mo), fence_name(t3_fence_mo)],
+//%     )
+//%     yield (correctly_synchronized, name, template.render(locals()))
+{{ doc }}
+.global .u32 x = y = 0;
+
+d0_b0_t0 {
+    {{ xptx_st(t0_store_mo, "sys", "u32", "x", "1") }}
+}
+
+d0_b0_t1 {
+    {{ xptx_ld(t1_load1_mo, "sys", "u32", "r0", "x") }}
+    {{ xptx_fence(t1_fence_mo, "sys") }}
+    {{ xptx_ld("weak", "sys", "u32", "r1", "y") }}
+}
+
+d0_b0_t2 {
+    {{ xptx_st(t2_store_mo, "sys", "u32", "y", "1") }}
+}
+
+d0_b0_t3 {
+    {{ xptx_ld(t3_load1_mo, "sys", "u32", "r2", "y") }}
+    {{ xptx_fence(t3_fence_mo, "sys") }}
+    {{ xptx_ld("weak", "sys", "u32", "r3", "x") }}
+}
+
+{% if correctly_synchronized %}forbid({{ assertions }})
+{% else %}allow({{ assertions }}){% endif %}

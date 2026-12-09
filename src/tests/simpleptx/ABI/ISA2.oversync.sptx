@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = f =  0;
+// this test is over synchronised, as we don't need different
+// device or block to trigger this
+// likewise we do not need sys scope
+d0_b0_t0 {
+  st.weak.u32 [x], 1;
+  st.release.sys.u32 [f], 1;
+}
+
+d1_b1_t1 {
+  fence.sc.sys;
+  atom.acq_rel.sys.add.u32 r0, [f], 1;
+  assume.eq.u32 r0, 1;
+  st.relaxed.sys.u32 [f], 3;
+}
+
+d2_b2_t2 {
+  ld.acquire.sys.u32 r1, [f];
+  assume.eq.u32 r1, 3;
+  assert(ld.weak.u32 r2, [x]; == 1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/ABI/ISA2.oversync.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 15:r0 = 1, line 21:r1 = 3, line 22:r2 = 1 }

@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Accessing a .global address through .shared::cta is undefined behavior.
+.global .u32 addr = 0;
+
+d0_b0_t0() {
+    st.relaxed.cta.u32 [addr], 42;
+}
+
+d0_b0_t1() {
+    ld.relaxed.cta.shared::cta.u32 r0, [addr];
+}
+
+allow(r0 == 42)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/statespaces/bad_ss_global_obj_via_shared.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'ld.relaxed.cta.shared::cta.u32 r0, [addr];'.
+// CHECK: Line: thread d0_g0_c0_b0_t1:line 11.
+// CHECK: Problem: Accessing 'global' object 'addr' through 'shared::cta' state space is undefined behavior.
+// CHECK: Expected: instruction state space to be compatible with the object declaration.
+// CHECK: Actual: object 'addr' is declared 'global' but accessed via 'shared::cta'.
+// CHECK: Fix: Use the correct state space for the access, or use generic.

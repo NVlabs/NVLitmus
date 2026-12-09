@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// arriveCount > expectedCount is unreachable (pending never exceeds expected
+// in the NVLitmus model) -> parse error.
+
+.shared::cta .mbarrier.b64 bar = ( arriveCount = 5, expectedCount = 1 );
+
+d0_b0_t0 () {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_decl/init_decl_arv_gt_expected.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! mbarrier initial state is unreachable.
+// CHECK: Problem: arriveCount > expectedCount; in the NVLitmus model the pending arrival count never exceeds the expected arrival count.
+// CHECK: Line: 6.
+// CHECK: Expected: arriveCount <= expectedCount.
+// CHECK: Actual: arriveCount = 5, expectedCount = 1.
+// CHECK: Fix: Set arriveCount <= expectedCount, or omit arriveCount to default to expectedCount.
+// CHECK: .shared::cta .mbarrier.b64 bar = ( arriveCount = 5, expectedCount = 1 );
+// CHECK:                                                                        ^

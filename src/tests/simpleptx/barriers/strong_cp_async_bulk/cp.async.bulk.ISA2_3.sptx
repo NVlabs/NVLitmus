@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 data = flag1 = flag2 = 0;
+
+.global .u32 g = 1;
+.shared::cta .u64 bar = 0;
+// OUTCOME: The assert requires the async cp to be visible to t1
+// RATIONALE: shows the mbarrier rel-acq (arrive/try_wait) extends transitively to t2
+// variant where try_wait is on t1
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 1;
+    barrier.cta.sync 0;
+    st.shared.u32 [data], 1;
+    //fence.release.cta;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.relaxed.sys [flag1], [g], 4, [bar];
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 _, [bar], 4;
+}
+
+d0_b0_t1() {
+    barrier.cta.sync 0;
+loop: mbarrier.try_wait.parity.acquire.cta.shared.b64 p, [bar], 0;
+    @!p bra loop;
+    assert(ld.shared.u32 r1, [flag1]; == 1);
+    st.release.cta.shared.u32 [flag2], 1;
+}
+
+d0_b0_t2() {
+    while(ld.acquire.cta.shared.u32 r2, [flag2]; != 1);
+    assert(ld.shared.u32 r3, [data]; == 1);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_cp_async_bulk/cp.async.bulk.ISA2_3.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 23:r1 = 1, line 29:r3 = 1 }

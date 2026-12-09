@@ -1,0 +1,7 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// -h is short for --help: it prints the usage text and exits.
+// RUN: nvlitmus -h ../src/tests/command_line/with_h_short_flag.sptx
+// CHECK: Usage: nvlitmus [options] <input filename>
+// CHECK: -h, --help
+// CHECK-NOT: [PASS]

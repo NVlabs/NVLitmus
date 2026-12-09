@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Two threads join the warp barrier, a third doesn't, so its store is observed in any order.
+.global .u32 data = 0;
+.global .u32 other = 0;
+
+d0_b0_t0() {
+    st.weak.u32 [data], 1;
+    bar.warp.sync 0xffffffff;
+}
+
+d0_b0_t1() {
+    bar.warp.sync 0xffffffff;
+    ld.weak.u32 r0, [data];
+    assert.eq.u32 r0, 1;
+    permit(ld.relaxed.cta.u32 r1, [other]; == 0|1);
+}
+
+d0_b0_t2() {
+    st.relaxed.cta.u32 [other], 1;
+}
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/bar_warp_sync_mask.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK: 1: { line 15:r0 = 1, line 16:r1 = 0 } 
+// CHECK: 2: { line 15:r0 = 1, line 16:r1 = 1 } 

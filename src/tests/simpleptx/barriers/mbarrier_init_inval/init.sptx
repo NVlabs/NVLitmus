@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// correct way to init mbar
+.shared::cta .u64 bar;
+
+// OUTCOME: bar is initialised with with a weak write of 1 to the expected and pending arrival counts.
+// RATIONALE: This is the normal mode of use of the init instruction
+
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 1; // should pass
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_inval/init.sptx --sptx
+// CHECK: Permitted: 0

@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A 0f/0d raw-bit literal must have exactly 8 (0f) or 16 (0d) hex digits;
+// a wrong width (or invalid hex) is rejected.
+.global .f32 x = 0f3F80;
+d0_b0_t0() {
+    ld.global.b32 r0, [x];
+}
+allow(r0 == r0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/malformed_hex_fp_literal.sptx.fail --sptx
+// CHECK: [FAIL]: Problem: malformed raw FP-bit literal '0f3F80'.
+// CHECK: Expected: 0f + exactly 8 hex digits (f32) or 0d + exactly 16 (f64).
+// CHECK: Actual: '0f3F80'.
+// CHECK: Fix: use the right number of hex digits, all 0-9/a-f.

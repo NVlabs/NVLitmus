@@ -1,0 +1,9 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// The test runners skip a file by its extension, so a test whose name only
+// contains .sh, as in .shared, still runs.
+// RUN: sh -c 'd=$(mktemp -d); cp src/tests/simpleptx/fence/fence.sync_restrict.release.shared_cluster.sptx "$d"; python3 scripts/filecheck_runner.py "$d" -w 1 -t 60; python3 scripts/run_tests.py -t "$d"; rm -rf "$d"'
+// CHECK: Found 1 files to check...
+// CHECK: Failures: 0/1
+// CHECK: # Waiting for 1 results
+// CHECK: Tests Passed!

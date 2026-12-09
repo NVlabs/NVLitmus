@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 s = 0;
+.shared::cta .b64 bar = 0;
+// OUTCOME: The assert requires the st to be visible to t0
+// RATIONALE: shows st respects CoRR
+// OVERSYNCHRONISED because st has global ss
+d0_b0_t0 {
+    mbarrier.init.shared.b64 [bar], 1;
+    st.u32  [s], 1;
+    mbarrier.arrive.release.cta.shared.b64 complete, [bar], 1;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    @!p bra loop;
+    while(ld.u32 r1, [s]; == 0);
+    assume.eq.u32 r1, 1;
+    assert(ld.u32 r2, [s]; == 1);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/st/st.CoRR.oversync3.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 15:r1 = 1, line 16:r2 = 1 }

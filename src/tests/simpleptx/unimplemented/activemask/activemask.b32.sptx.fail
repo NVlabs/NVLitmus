@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX ISA 9.4, activemask: activemask.b32 d (sm_30+). Not supported by rubigi.
+d0_b0_t0() {
+    activemask.b32 r1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/unimplemented/activemask/activemask.b32.sptx.fail --sptx
+// CHECK: Parser Error! Unknown or unsupported PTX instruction 'activemask.b32 r1;' on line 5, col 5.
+// CHECK:     activemask.b32 r1;
+// CHECK:     ^

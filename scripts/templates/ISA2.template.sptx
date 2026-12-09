@@ -1,0 +1,71 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+//% for (producer_store_mo, producer_fence_mo, hop_load_mo, hop_fence_mo,
+//%         hop_store_mo, consumer_load_mo, consumer_fence_mo) in itertools.product(
+//%         xptx_store_mos, xptx_fence_mos, xptx_load_mos, xptx_fence_mos, xptx_store_mos,
+//%         xptx_load_mos, xptx_fence_mos):
+//%     producer_store_releasey = memory_order_ge(producer_store_mo, release)
+//%     producer_fence_releasey = (memory_order_ge(producer_fence_mo, release)
+//%             and memory_order_ge(producer_store_mo, relaxed))
+//%     producer_releasey = producer_store_releasey or producer_fence_releasey
+//%
+//%     hop_load_acquirey = memory_order_ge(hop_load_mo, acquire)
+//%     hop_fence_acquirey = (memory_order_ge(hop_fence_mo, acquire)
+//%             and memory_order_ge(hop_load_mo, relaxed))
+//%     hop_fence_releasey = (memory_order_ge(hop_fence_mo, release)
+//%             and memory_order_ge(hop_store_mo, relaxed))
+//%     hop_store_releasey = memory_order_ge(hop_store_mo, release)
+//%     hop_releasey = hop_store_releasey or hop_fence_releasey
+//%     hop_acquirey = hop_load_acquirey or hop_fence_acquirey
+//%
+//%     consumer_load_acquirey = memory_order_ge(consumer_load_mo, acquire)
+//%     consumer_fence_acquirey = (memory_order_ge(consumer_fence_mo, acquire)
+//%             and memory_order_ge(consumer_load_mo, relaxed))
+//%     consumer_acquirey = consumer_load_acquirey or consumer_fence_acquirey
+//%     correctly_synchronized = producer_releasey and consumer_acquirey and hop_releasey and hop_acquirey
+//%     title = "ISA2 (ISA2)"
+//%     vs = ["data", "flag1", "flag2"]
+//%     type = "u32"
+//%     ops = [
+//%         doc_write("weak", "42", "data", ""),
+//%         doc_fence(producer_fence_mo),
+//%         doc_write(producer_store_mo, "1", "flag1", ""),
+//%         doc_thread("d0_b0_t1"),
+//%         doc_read(hop_load_mo, "flag1", "", "r2"),
+//%         doc_fence(hop_fence_mo),
+//%         doc_write(hop_store_mo, "1", "flag2", ""),
+//%         doc_thread("d0_b0_t2"),
+//%         doc_read(consumer_load_mo, "flag2", "", "r0"),
+//%         doc_fence(consumer_fence_mo),
+//%         doc_read("weak", "data", "", "r1"),
+//%     ]
+//%     assertions = "r0 == 1 && r1 == 0"
+//%     doc = doc_test(title, type, vs, ops, assertions)
+//%     name = test_name(
+//%         [fence_name(producer_fence_mo), st_name(producer_store_mo)],
+//%         [ld_name(hop_load_mo), fence_name(hop_fence_mo), st_name(hop_store_mo)],
+//%         [ld_name(consumer_load_mo), fence_name(consumer_fence_mo)],
+//%     )
+//%     yield (correctly_synchronized, name, template.render(locals()))
+{{ doc }}
+.global .u32 data = flag1 = flag2 = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [data], 42;
+    {{ xptx_fence(producer_fence_mo, "sys") }}
+    {{ xptx_st(producer_store_mo, "sys", "u32", "flag1", "1") }}
+}
+
+d0_b0_t1 {
+    while({{ xptx_ld(hop_load_mo, "sys", "u32", "r2", "flag1") }} == 0);
+    {{ xptx_fence(hop_fence_mo, "sys") }}
+    {{ xptx_st(hop_store_mo, "sys", "u32", "flag2", "1") }}
+}
+
+d0_b0_t2 {
+    while({{ xptx_ld(consumer_load_mo, "sys", "u32", "r0", "flag2") }} == 0);
+    {{ xptx_fence(consumer_fence_mo, "sys") }}
+    ld.weak.u32 r1, [data];
+}
+
+{% if correctly_synchronized %}forbid({{ assertions }}){% else %}allow({{ assertions }}){% endif %}

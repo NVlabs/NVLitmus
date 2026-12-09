@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// checking that we can correctly parse hex strings
+.global .u32 x = 0x4;
+
+d0_b0_t0 {
+    mov.u32 r0, 0xf; // 15
+    mov.u32 r1, 0xA; // 10
+    add.u32 r2, r0, r1; // 25 = 0x19
+    add.u32 r2, r1, 0xff1; // 4081 + 10
+    assert.eq.u32 r2, 0xffb; // 4091
+    assert(ld.weak.u32 r3, [x]; == 4);
+    assert(ld.weak.u32 r3, [x]; == 0x4);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/hex.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 11:r2 = 4091, line 12:r3 = 4, line 13:r3 = 4 }

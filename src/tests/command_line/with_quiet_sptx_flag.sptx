@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// -q prints nothing and implies -r: the false assert below gives a non-zero
+// return code without any output.
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    st.relaxed.gpu.u32 [x], 1;
+    ld.relaxed.gpu.u32 r0, [x];
+    assert.eq.u32 r0, 2;
+}
+
+// RUN: sh -c 'echo "nvlitmus -q:"; nvlitmus -q src/tests/command_line/with_quiet_sptx_flag.sptx --sptx; echo "Return code: $?"'
+// CHECK: nvlitmus -q:
+// CHECK-NEXT: Return code: 4

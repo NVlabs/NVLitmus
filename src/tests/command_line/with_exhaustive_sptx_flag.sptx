@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// --exhaustive is the long synonym of --all: it lists every permitted value
+// of r0.
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    st.relaxed.gpu.u32 [x], 1;
+}
+
+d0_b0_t1 {
+    ld.relaxed.gpu.u32 r0, [x];
+    permit.eq.u32 r0, 1;
+}
+
+// RUN: nvlitmus --exhaustive ../src/tests/command_line/with_exhaustive_sptx_flag.sptx --sptx
+// CHECK: [PASS]: Expected outcome { r0 = 1 } is observable.
+// CHECK: User check on command line: print all outcomes.
+// CHECK: [PASS]: At least one outcome is observable.
+// CHECK-NEXT: 1: { line 13:r0 = 0 }
+// CHECK-NEXT: 2: { line 13:r0 = 1 }

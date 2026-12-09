@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A relaxed read of flag followed by cp.async.wait_all is not an acquire
+// pattern for flag.
+.global .u32 data = flag = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [data], 42;
+    st.release.cta.u32 [flag], 1;
+}
+
+d0_b0_t1 {
+    assume(ld.relaxed.cta.u32 r0, [flag]; == 1);
+    cp.async.wait_all;
+    permit(ld.weak.u32 r1, [data]; == 0|42);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/model_shape/wait_all_after_relaxed_read.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 13:r0 = 1, line 15:r1 = 0 }
+// CHECK: 2: { line 13:r0 = 1, line 15:r1 = 42 }

@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// atom.add on a float type is accepted but warns: FP arithmetic is not modeled
+// (the reduction is a bit-vector add).
+.global .b16 a = 0;
+.reg .b16 d0_b0_t0:r2 = 0;
+d0_b0_t0() {
+    atom.relaxed.gpu.global.add.noftz.f16 r1, [a], r2;
+}
+forbid(r1 != 0)
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/nvlitmus_functionality/atom_add_f16_warn.sptx --sptx
+// CHECK: 1: { line 10:r1 = 0 }
+// CHECK: [WARNING]: Problem: atom.add on floating-point type 'f16' is modeled on raw bits, not IEEE.
+// CHECK: Expected: an IEEE add (rounding and subnormals).
+// CHECK: Actual: a two's-complement bit-vector add.
+// CHECK: Fix: treat the result as opaque; memory-ordering is unaffected.

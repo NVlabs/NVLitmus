@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Two-thread sync via `[bar]` that was never `mbarrier.init`'d, so the load in t1 can miss t0's store.
+.shared::cta .b64 bar = 0;
+.shared::cta .u32 a = 0;
+
+d0_b0_t0() {
+    st.weak.shared.u32 [a], 42;
+    mbarrier.arrive.release.cta.shared.b64 state, [bar], 1;
+}
+
+d0_b0_t1() {
+    mbarrier.arrive.release.cta.shared.b64 state, [bar], 1;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], state;
+    @!p bra loop;
+    ld.weak.shared.u32 r, [a];
+    assert.eq.u32 r, 42;
+}
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/barriers/mbarrier_init_inval/mbarrier_use_without_init.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Use without init: Mbarrier op on a barrier with no preceding mbarrier.init.'
+// CHECK: [FAIL]: Mbarrier op with no preceding mbarrier.init:
+// CHECK: thread d0_g0_c0_b0_t0:line 9 'mbarrier.arrive.release.cta.shared.b64 state, [bar], 1;'

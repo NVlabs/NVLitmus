@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Generic and tensormap accesses reconverge at .sys, so these are morally
+// strong: no race, and CoRR's (1, 0) is forbidden.
+.global .u32 x = 0;
+
+d0_b0_t0() {
+    st.relaxed.sys.u32 [x], 1;
+}
+
+d0_b1_t0() {
+    ld.relaxed.proxy::tensormap.sys.u32 r0, [x];
+    ld.relaxed.proxy::tensormap.sys.u32 r1, [x];
+}
+
+forbid(r0 == 1 && r1 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/proxies/CoRR_proxy_tensormap_sys.sptx --sptx
+// CHECK-NOT: Sanity check 'Program has data races.'
+// CHECK: Permitted: 3
+// CHECK: 1: { line 16:r0 = 0, line 16:r1 = 0 }
+// CHECK: 2: { line 16:r0 = 0, line 16:r1 = 1 }
+// CHECK: 3: { line 16:r0 = 1, line 16:r1 = 1 }

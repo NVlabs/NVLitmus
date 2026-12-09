@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// test if we correctly parse the bad syntax dot in the st,
+// and return an appropriate error:
+
+d0_b0_t0 {
+    st.release.gpu.u32 [x]. 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/bad_syntax.sptx.fail --sptx
+// CHECK: [FAIL]: Empty modifier name after '.'
+// CHECK: st.release.gpu.u32 [x]. 1;
+// CHECK: ^

@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// .rn rounds to nearest even (PTX ISA 9.4, "Rounding Modifiers"): a value halfway
+// between two .f16 values converts to the one whose mantissa is even.
+
+d0_b0_t0 {
+    mov.b32 r1, 0x40001000;
+    mov.b32 r2, 0x40005000;
+    mov.u32 r3, 4098;
+    cvt.rn.f16.f32 rs1, r1;
+    cvt.rn.f16.f32 rs2, r2;
+    cvt.rn.f16.s32 rs3, r3;
+    // 2 + 2^-10 lies halfway between 2 and 2 + 2^-9
+    assert.eq.b16 rs1, 0x4000;
+    // 2 + 5 * 2^-10 lies halfway between 2 + 2^-8 and 2 + 3 * 2^-9
+    assert.eq.b16 rs2, 0x4002;
+    // 4098 lies halfway between 4096 and 4100
+    assert.eq.b16 rs3, 0x6c00;
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/sequential_instructions/cvt_rn_ties_even.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 14:rs1 = 16384, line 16:rs2 = 16386, line 18:rs3 = 27648 }

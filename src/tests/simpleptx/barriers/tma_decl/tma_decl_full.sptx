@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// All non-vaddr fields set; global_address covered in tma_decl_cp_async_bulk.sptx.
+// The declared descriptor equals one built at run time by tensormap.replace.
+
+.global .tma.b1024 desc = ( rank = 0, elemtype = s64, global_dim = 4, box_dim = 7, element_stride = 1 );
+.global .b1024 built = 0;
+
+d0_b0_t0() {
+    tensormap.replace.tile.rank.global.b1024.b32 [built], 0;
+    tensormap.replace.tile.elemtype.global.b1024.b32 [built], 5;
+    tensormap.replace.tile.global_dim.global.b1024.b32 [built], 0, 4;
+    tensormap.replace.tile.box_dim.global.b1024.b32 [built], 0, 7;
+    tensormap.replace.tile.element_stride.global.b1024.b32 [built], 0, 1;
+}
+
+forbid(desc != built)
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/barriers/tma_decl/tma_decl_full.sptx --sptx
+// CHECK: [PASS]: All sanity checks succeeded.
+// CHECK: [PASS]: Bad outcome is not observable.
+// CHECK: [PASS]: All user checks succeeded.

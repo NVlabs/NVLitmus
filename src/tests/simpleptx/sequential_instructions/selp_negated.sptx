@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// selp d, a, b, !p selects b when p holds.
+d0_b0_t0 {
+    .reg .pred p;
+    setp.eq.u32 p, 1, 1;
+    selp.b32 r0, 5, 7, !p;
+    selp.b32 r1, 5, 7, p;
+}
+allow(r0 == 7 && r1 == 5)
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/sequential_instructions/selp_negated.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 10:r0 = 7, line 10:r1 = 5 }

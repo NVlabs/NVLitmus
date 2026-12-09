@@ -1,0 +1,37 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Generated from scripts/templates/S.template.sptx
+// S Test
+// Operates on 2 shared variables of type u32, which are zero-initialised
+// The first thread
+// Does a weak write of 2 to data
+// Has a release fence
+// Does a weak write of 1 to flag
+// On a different thread in the same CTA/block (d0_b0_t1)
+// Does a relaxed read of flag into register r0
+// Has a acquire fence
+// Does a relaxed write of 1 to data
+// The assertions check if r0 == 1 && r1 == 2
+
+
+.global .u32 data = flag = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [data], 2;
+    fence.release.sys;
+    st.weak.u32 [flag], 1;
+}
+
+d0_b0_t1 {
+    while(ld.relaxed.sys.u32 r0, [flag]; == 0);
+    fence.acquire.sys;
+    st.relaxed.sys.u32 [data], 1;
+    ld.relaxed.sys.u32 r1, [data];
+}
+
+allow(r0 == 1 && r1 == 2)
+// RUN: nvlitmus --all --succinct ../src/tests/generated/simpleptx/S/S_frel_stweak_T_ldrlx_facq_strlx.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 32:r0 = 1, line 32:r1 = 1 }
+// CHECK: 2: { line 32:r0 = 1, line 32:r1 = 2 }

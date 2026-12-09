@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .s32 a = 0;
+.global .s32 g = 1;
+.shared::cta .b64 bar = 0;
+// OUTCOME: The program correctly fails as no scope is provided
+// RATIONALE: cp.async.bulk.{sem} ops also require a scope
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 1;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.relaxed [a], [g], 4, [bar];
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_cp_async_bulk/cp.async.bulk.no_scope.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.relaxed [a], [g], 4, [bar];'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 10.
+// CHECK: Problem: strong cp.async.bulk scope modifier not set.
+// CHECK: Expected: for strong async ops the scope modifier must be set.
+// CHECK: Actual: modifier is not set.
+// CHECK: Fix: Add scope modifier.

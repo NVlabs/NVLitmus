@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Declared mbarrier then mbarrier.inval clears the state, so a runtime mbarrier.init is valid.
+
+.shared::cta .u32 a = 0;
+.shared::cta .mbarrier.b64 bar = ( expectedCount = 1 );
+
+d0_b0_t0 () {
+    .reg .pred p;
+    .reg .b64 complete;
+
+    mbarrier.inval.shared.b64 [bar];
+    mbarrier.init.shared.b64 [bar], 1;
+    st.weak.shared.u32 [a], 1;
+    mbarrier.arrive.release.cta.shared.b64 complete, [bar], 1;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    @!p bra loop;
+
+    assert(ld.weak.shared.u32 r3, [a]; == 1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_decl/init_decl_inval_then_init.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 19:r3 = 1 }

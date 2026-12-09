@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// SB+2fsc with weak accesses: each thread's fence.sc orders its own W before its own R, so the SB bad outcome r1 == r2 == 0 is forbidden.
+.global .u32 x = y = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [x], 1;
+    fence.sc.cta;
+    ld.weak.u32 r1, [y];
+}
+
+d0_b0_t1 {
+    st.weak.u32 [y], 1;
+    fence.sc.cta;
+    ld.weak.u32 r2, [x];
+}
+
+forbid(r1 == 0 && r2 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/fence/SB_fencesc_weak.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 3
+// CHECK: 1: { line 18:r1 = 0, line 18:r2 = 1 }
+// CHECK: 2: { line 18:r1 = 1, line 18:r2 = 0 }
+// CHECK: 3: { line 18:r1 = 1, line 18:r2 = 1 }

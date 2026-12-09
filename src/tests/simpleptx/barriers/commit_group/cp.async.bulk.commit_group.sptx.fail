@@ -1,0 +1,36 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .s32 a = 1;
+.shared::cta .s32 b = 1;
+.global .s32 g = 0;
+.global .s32 h = 0;
+
+// OUTCOME: NVlitmus fails - all assertions fail because the commit group will wait until 1 or less commit groups are done, and so the commit may not finish to completion
+
+// RATIONALE: mismatching the number of commit groups you expect to complete and the actual amount can induce data races in the variables accessed by those commit groups.
+
+d0_b0_t0() {
+    mov.s32 %r1, 0;
+    mov.s32 %r2, 0;
+    .reg .pred p;
+
+    cp.async.bulk.global.shared::cta.bulk_group [g], [a], 4;
+    cp.async.bulk.global.shared::cta.bulk_group [h], [b], 4;
+    cp.async.bulk.commit_group;
+    cp.async.bulk.wait_group 1; // may not wait on above commit group
+
+    ld.weak.global.s32 %r1, [g];
+    ld.weak.global.s32 %r2, [h];
+    assert.eq.s32 %r1, 1; // MAY FAIL
+    assert.eq.s32 %r2, 1; // MAY FAIL
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/commit_group/cp.async.bulk.commit_group.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 24 'assert.eq.s32 %r1, 1;'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 25 'assert.eq.s32 %r2, 1;'
+// CHECK: Permitted: 4
+// CHECK: 1: { line 24:%r1 = 0, line 25:%r2 = 0 }
+// CHECK: 2: { line 24:%r1 = 0, line 25:%r2 = 1 }
+// CHECK: 3: { line 24:%r1 = 1, line 25:%r2 = 0 }
+// CHECK: 4: { line 24:%r1 = 1, line 25:%r2 = 1 }

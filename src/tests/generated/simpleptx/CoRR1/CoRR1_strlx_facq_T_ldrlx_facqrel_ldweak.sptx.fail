@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Generated from scripts/templates/CoRR1.template.sptx
+// Coherent Read Read (CoRR0) Test
+// Operates on 1 shared variable of type u32, which are zero-initialised
+// The first thread
+// Does a relaxed write of 2 to data
+// Has a acquire fence
+// On a different thread in the same CTA/block (d0_b0_t1)
+// Does a relaxed read of data into register r0
+// Has a acq_rel fence
+// Does a weak read of data into register r1
+// The assertions check if r0 == 2 && r1 == 1
+
+
+.global .u32 data = 1;
+
+d0_b0_t0 {
+    st.relaxed.sys.u32 [data], 2;
+    fence.acquire.sys;
+}
+
+d0_b0_t1 {
+    while(ld.relaxed.sys.u32 r0, [data]; != 2);
+    fence.acq_rel.sys;
+    ld.weak.u32 r1, [data];
+}
+
+allow(r0 == 2 && r1 == 1)
+// RUN: nvlitmus --all --succinct ../src/tests/generated/simpleptx/CoRR1/CoRR1_strlx_facq_T_ldrlx_facqrel_ldweak.sptx.fail --sptx
+// CHECK: [FAIL]: assertion: line 29 'allow(r0 == 2 && r1 == 1)'
+// CHECK: Permitted: 1
+// CHECK: 1: { line 29:r0 = 2, line 29:r1 = 2 }

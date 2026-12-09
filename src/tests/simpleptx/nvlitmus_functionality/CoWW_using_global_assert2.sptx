@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// CoWW
+.shared::cta .u32 x = 0;
+
+d0_b0_t0 {
+    st.weak.shared.u32 [x], 1;
+    st.weak.shared.u32 [x], 2;
+    assert.ne.u32 x, 1;
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/CoWW_using_global_assert2.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { x = 2 }

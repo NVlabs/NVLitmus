@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 data = flag = 0;
+.global .u32 g = 1;
+.shared::cta .u64 bar = 0;
+// OUTCOME: t1 read of data races with t0's store -- racy
+// RATIONALE: fence.release.cta on t0 is redundant -- t1 uses ld.relaxed, no acquire to pair with
+// OVERSYNCHRONISED as we use a release fence on t0, despite there not being a write on that thread to form a release pattern
+// The program races and r2 may be 0.
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 1;
+    st.shared.u32 [data], 1;
+    fence.release.cta; // redundant: t1 reads flag relaxed, so there is
+    // no acquire on t1 for this fence to pair with
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.relaxed.sys [flag], [g], 4, [bar];
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 4;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    @!p bra loop;
+    // no sw edge to t1, so can race
+}
+
+d0_b0_t1() {
+    // relaxed read of flag (written by the async copy): t1 does not sync
+    // with t0, so the program races and r2 may be 0
+    while(ld.relaxed.cta.shared.u32 r1, [flag]; != 1);
+    ld.shared.u32 r2, [data];
+}
+
+allow(r2 == 0)
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_cp_async_bulk/cp.async.bulk.MP.oversync.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 29:r2 = 0 }
+// CHECK: 2: { line 29:r2 = 1 }

@@ -1,0 +1,44 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Test SB_cta_a_a_T_g_a_u32
+
+// Store Buffering (SB) Test
+// Operates on 2 shared variables of type u32, which are zero-initialised
+// The first thread
+// Writes the value flag to 42 via proxy generic
+// Emits a fence via the proxyA proxy
+// Reads data via proxy proxyA into register r0
+// On a different thread in the same CTA/block (d0_b0_t1)
+// Writes the value data to 42 via proxy proxyA
+// Reads flag via proxy generic into register r1
+// Emits a fence via the generic proxy
+// The assertions check if r0 == 0 && r1 == 0
+
+#include <cuda/atomic>
+__device__ uint32_t data;
+__device__ cuda::atomic<uint32_t> flag;
+
+__device__ void d0_b0_t0() {
+    {
+    uint32_t val = 42;
+    asm("st.release.cta.u32 [%0], %1;" ::"l"(&flag), "r"(val) : "memory");
+    }
+    asm("fence.proxy.proxyA;" ::: "memory");
+    uint32_t r0;
+    asm("ld.weak.proxy::proxyA.u32 %0, [%1];" : "=r"(r0) : "l"(&data) : "memory");
+    assume(r0 == 0); // cta_p
+}
+__device__ void d0_b0_t1() {
+    {
+    uint32_t val = 42;
+    asm("st.weak.proxy::proxyA.u32 [%0], %1;" ::"l"(&data), "r"(val) : "memory");
+    }
+    uint32_t r1;
+    asm("ld.acquire.cta.u32 %0, [%1];" : "=r"(r1) : "l"(&flag) : "memory");
+    permit(r1 == 0);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/generated/cuda/SB/cta_a_a_T_g_a_u32.cu
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 29:data = 0, line 38:flag = 0 }
+// CHECK: 2: { line 29:data = 0, line 38:flag = 42 }

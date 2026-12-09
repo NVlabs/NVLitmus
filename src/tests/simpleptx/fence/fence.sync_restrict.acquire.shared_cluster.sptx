@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// fence.acquire.sync_restrict::shared::cluster.cluster with shared::cluster ops
+// Data and flag are declared in .shared::cta and accessed via .shared::cluster.
+// The sync_restrict acquire fence orders shared::cluster operations.
+.shared::cta     .u32 data = 0;
+.shared::cta     .u32 flag = 0;
+
+d0_b0_t0() {
+    st.relaxed.cluster.shared::cluster.u32 [data], 42;
+    fence.release.cluster;
+    st.relaxed.cluster.shared::cluster.u32 [flag], 1;
+}
+
+d0_b0_t1() {
+    ld.relaxed.cluster.shared::cluster.u32 r0, [flag];
+    fence.acquire.sync_restrict::shared::cluster.cluster;
+    ld.relaxed.cluster.shared::cluster.u32 r1, [data];
+}
+
+forbid(r0 == 1 && r1 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/fence/fence.sync_restrict.acquire.shared_cluster.sptx --sptx
+// CHECK: Permitted: 3
+// CHECK: 1: { line 21:r0 = 0, line 21:r1 = 0 }
+// CHECK: 2: { line 21:r0 = 0, line 21:r1 = 42 }
+// CHECK: 3: { line 21:r0 = 1, line 21:r1 = 42 }

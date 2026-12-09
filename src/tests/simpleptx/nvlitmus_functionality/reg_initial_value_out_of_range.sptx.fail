@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.reg .u32 d0_b0_t0:r0 = 99999999999999999999;
+
+d0_b0_t0() {
+    assert.eq.u32 r0, 0;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/reg_initial_value_out_of_range.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Integer out of range.
+// CHECK: Declaration: .reg .u32 d0_b0_t0:r0 = 99999999999999999999;
+// CHECK: Problem: Value exceeds 64-bit range.
+// CHECK: Line: 3.
+// CHECK: Expected:  integer or hex literal in 64-bit range.
+// CHECK: Actual:  integer '99999999999999999999' is outside the range.
+// CHECK: .reg .u32 d0_b0_t0:r0 = 99999999999999999999;
+// CHECK:                                             ^
+// CHECK: on line 3, col 44

@@ -1,0 +1,60 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// This is the cleaned up ptx output
+// for the raw PTX output and more examples of accepted full PTX see src/tests/ptx/MP.ptx
+
+// This is a classic message passing litmus test. device 0 block 0 thread 0 (d0_b0_t0) is the producer which writes to data, and then sets flag
+
+// device 0, block 1, thread 0 is the consume, then reads the flag and then reads data.
+
+// The below test shows that, assuming the read of flag on b1_t0 is 1, then the subsequent read of data will always be 42.
+
+// Of course, in practice this always isn't true, since the read of flag may be 0, since there is no loop on the ld.acquire until the read into r1 is 1.
+
+// a data race can arise in this incorrect code. See below:
+
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .global .align 4 .u32 data;
+.visible .global .align 4 .b8 flag[4];
+
+.visible .func _Z8d0_b0_t0v()
+{
+    st.global.u32 [data], 42;
+    st.release.gpu.u32 [flag], 1;
+    ret;
+}
+
+.visible .func _Z8d0_b1_t0v()
+{
+    ld.acquire.gpu.u32 r1, [flag];
+    assume.eq.u32 r1, 1;
+    ld.global.u32 r2, [data];
+    assert.eq.u32 r2, 42;
+    ret;
+
+    // assume, assert, and permit are special
+    // instructions we use to test the final output
+    // against the PTX model.
+    // assuming we are focusing only on the execution where
+    // r1 == 1, to ensure correctness we must loop here until r1 == 1.
+    // see correct looping code in src/tests/ptx/MP.ptx
+    // comment out the assume and watch it fail
+
+    // the '--all' flag is also a helpful way to see the possible outcomes
+
+    // running with the assume instruction there is only one possible outcome.
+
+    // commenting out the assume shows there are two outcomes.
+
+    // In summary:
+    // 1) Put assert/assume/permit in your test
+    // 2) run with nvlitmus to see PASS/FAIL
+    // 3) optionally debug with `--all` and other cmds.
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/MP_simplified.ptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 33:r1 = 1, line 35:r2 = 42 }

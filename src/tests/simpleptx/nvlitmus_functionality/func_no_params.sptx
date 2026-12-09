@@ -1,0 +1,10 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// tests that parsing simpleptx funcs do not fail if no args given.
+
+d0_b0_t0 {
+
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/func_no_params.sptx --sptx
+// CHECK: Permitted: 0

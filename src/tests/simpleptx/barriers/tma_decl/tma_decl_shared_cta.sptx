@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// .shared::cta state space.
+// The declared descriptor equals one built at run time by tensormap.replace.
+
+.shared::cta .tma.b1024 desc = ( elemtype = s64 );
+.shared::cta .b1024 built = 0;
+
+d0_b0_t0() {
+    tensormap.replace.tile.elemtype.shared::cta.b1024.b32 [built], 5;
+}
+
+forbid(desc != built)
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/barriers/tma_decl/tma_decl_shared_cta.sptx --sptx
+// CHECK: [PASS]: All sanity checks succeeded.
+// CHECK: [PASS]: Bad outcome is not observable.
+// CHECK: [PASS]: All user checks succeeded.

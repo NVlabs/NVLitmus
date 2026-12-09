@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Named-field initialiser used with non-mbarrier type -> parse error.
+
+.shared::cta .b64 bar = ( phase = 0 );
+
+d0_b0_t0 () {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_decl/init_decl_wrong_type.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Named-field initialiser used with unsupported type.
+// CHECK: Problem: Named-field '( ... )' initialiser is only supported for .mbarrier.b64 and .tma.b1024 declarations.
+// CHECK: Line: 5.
+// CHECK: Expected: Type .mbarrier.b64 or .tma.b1024.
+// CHECK: Actual: Type .b64.
+// CHECK: Fix: Use a supported type tag, or initialise with a scalar/array literal.
+// CHECK: .shared::cta .b64 bar = ( phase = 0 );
+// CHECK:                          ^

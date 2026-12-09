@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// a and g are undeclared 4-byte objects, so a 16-byte copy runs past their ends.
+d0_b0_t0 {
+    cp.async.ca.shared::cta.global [a], [g], 16;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/cp_async/cp.async.unimplemented_sz.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'cp.async.ca.shared::cta.global [a], [g], 16;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 5.
+// CHECK: Problem: copy runs past the end of 'a'.
+// CHECK: Expected: 16 bytes from offset 0 fit in 'a'.
+// CHECK: Actual: 'a' is 4 bytes.
+// CHECK: Fix: Copy fewer bytes, or declare 'a' to be larger.

@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// R — st.async.relaxed not cumulative.
+.shared::cta .u32 data = flag = 0;
+.shared .u64 bar = 0;
+d0_b0_t0 {
+    st.shared.u32 [data], 1;
+    mbarrier.init.shared.b64 [bar], 1;
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 done, [bar], 4;
+    st.async.relaxed.cta.shared::cluster.mbarrier::complete_tx::bytes.u32  [flag], 1, [bar];
+    mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], done;
+    assume.eq.pred p, 1;
+}
+
+d0_b0_t1 {
+    st.relaxed.cta.shared.u32 [flag], 2;
+    assume.eq.u32 flag, 2;
+    ld.shared.u32 r1, [data];
+}
+
+allow(r1 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_st_async/st.async.R.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { flag = 2, line 12:p = 1, line 21:r1 = 0 }
+// CHECK: 2: { flag = 2, line 12:p = 1, line 21:r1 = 1 }

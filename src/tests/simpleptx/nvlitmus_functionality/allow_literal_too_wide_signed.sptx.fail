@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// allow/forbid: a literal that does not fit in the width of the operand is
+// rejected.
+.global .s8 a = 0;
+
+d0_b0_t0() {
+    ld.weak.s8 r0, [a];
+}
+
+allow(r0 == -129)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_literal_too_wide_signed.sptx.fail --sptx
+// CHECK: [FAIL]: Line: line 11.
+// CHECK-NEXT: Problem: Literal '-129' does not fit in the 8-bit operand.
+// CHECK-NEXT: Expected: a literal that fits in the operand's width.
+// CHECK-NEXT: Actual: '-129'.
+// CHECK-NEXT: Fix: use a smaller literal.

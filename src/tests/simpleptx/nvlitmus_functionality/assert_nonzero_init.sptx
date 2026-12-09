@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Assert on a location with non-zero initial value and no writes.
+// The final value should equal the initial value.
+.global .u32 x = 42;
+
+d0_b0_t0 {
+    assert.eq.u32 x, 42;
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/assert_nonzero_init.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { x = 42 }

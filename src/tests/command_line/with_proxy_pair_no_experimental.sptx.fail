@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+d0_b0_t0 {
+    fence.proxy.generic::tensormap.release.gpu;
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/command_line/with_proxy_pair_no_experimental.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'fence.proxy.generic::tensormap.release.gpu;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 4.
+// CHECK: Problem: fence.proxy.generic::tensormap is experimental.
+// CHECK: Expected: when --experimental is not set, fence.proxy.tensormap::generic.
+// CHECK: Actual: flag is not set and the proxy pair is generic::tensormap.
+// CHECK: Fix: change your program, or re-run NVLitmus with --experimental.

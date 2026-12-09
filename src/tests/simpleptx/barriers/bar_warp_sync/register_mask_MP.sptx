@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Expected: PASS.
+// Verifies that bar.warp.sync r establishes release/acquire
+// between the two threads when both call with the same mask in a
+// register; t1's load of x must observe t0's store of 1.
+.global .u32 x = 0;
+
+d0_b0_t0() {
+    st.weak.u32 [x], 1;
+    mov.u32 m, 0x3;
+    bar.warp.sync m;
+}
+
+d0_b0_t1() {
+    mov.u32 m, 0x3;
+    bar.warp.sync m;
+    assert(ld.weak.u32 r1, [x]; == 1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/bar_warp_sync/register_mask_MP.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 18:r1 = 1 }

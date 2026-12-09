@@ -1,0 +1,42 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Initially, element-wise cp async bulk in all threads, cumulativity break
+.global .u32 x = y = 0;
+.shared::cta .u32 in0 = 1;
+.shared::cta .u32 r0 = out2 = 0;
+.shared::cta .u64 b0 = b1 = 0;
+
+// Device 0, block 0, thread 0
+d0_b0_t0() {
+    cp.async.bulk.global.shared::cta.bulk_group.relaxed.sys.u32	[x], [in0], 4;
+}
+
+// Device 0, block 1, thread 1
+d1_b1_t1() {
+    mbarrier.init.shared.b64 [b0], 1;
+
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 done, [b0], 4;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.relaxed.sys.b32 [r0], [x], 4, [b0];
+	loop1: mbarrier.try_wait.acquire.cta.shared.b64 p0, [b0], done;
+    @!p0 bra loop1;
+    st.release.sys.u32 [y], 1;
+}
+
+// Device 0, block 2, thread 2
+d0_b2_t2() {
+    while(ld.acquire.sys.u32 r1, [y]; != 1);
+    mbarrier.init.shared.b64 [b1], 1;
+
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 done, [b1], 4;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.relaxed.sys.b32 [out2], [x], 4, [b1];
+	loop2: mbarrier.try_wait.acquire.cta.shared.b64 p1, [b1], done;
+    @!p1 bra loop2;
+    assert(ld.weak.shared.u32 r2, [out2]; == 1);
+}
+
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_cp_async_bulk/cp.async.bulk2.WRC.sptx.fail --sptx
+// CHECK: [FAIL]: thread d0_g0_c0_b2_t2:line 34 'assert.eq.u32 r2, 1;'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 34:r2 = 0 }
+// CHECK: 2: { line 34:r2 = 1 }

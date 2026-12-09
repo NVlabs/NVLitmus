@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// checks parsing bad type in decl has a good error message
+
+.global foo x = 4;
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/bad_decl3.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Unknown type 'foo'.
+// CHECK: Did you mean '.foo'?.
+// CHECK: .global foo x = 4;
+// CHECK:            ^
+// CHECK: on line 5, col 12

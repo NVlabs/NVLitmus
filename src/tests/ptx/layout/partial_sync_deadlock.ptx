@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Partial bar.sync: only tid < 2 arrive at the CTA barrier of 4, so it never completes.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .entry _Z2psv()
+{
+    mov.u32 r0, %tid.x;
+    setp.lt.u32 %p1, r0, 2;
+    @!%p1 bra SKIP;
+    bar.sync 0;
+SKIP:
+    ret;
+}
+
+// RUN: nvlitmus --all --ptx --succinct --layout 1blocks_4threads ../src/tests/ptx/layout/partial_sync_deadlock.ptx
+// CHECK: Permitted: 0

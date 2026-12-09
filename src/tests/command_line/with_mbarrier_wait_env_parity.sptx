@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// NVLITMUS_MBARRIER_WAIT makes try_wait.parity succeed although the phase is incomplete.
+.shared::cta .b64 bar = 0;
+
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 2;
+    mbarrier.arrive.release.cta.shared.b64 st0, [bar], 1;
+    mbarrier.try_wait.parity.acquire.cta.shared.b64 p, [bar], 0;
+    selp.u32 r0, 1, 0, p;
+}
+
+allow(r0 == 1)
+
+// RUN: sh -c 'NVLITMUS_MBARRIER_WAIT= nvlitmus --all --succinct --experimental src/tests/command_line/with_mbarrier_wait_env_parity.sptx --sptx 2>&1'
+// CHECK: Permitted: 1
+// CHECK-NEXT: 1: { line 13:r0 = 1 }

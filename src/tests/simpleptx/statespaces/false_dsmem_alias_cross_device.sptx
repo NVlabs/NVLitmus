@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Cross-device .shared access: shared memory is per-CTA, so threads on
+// different devices cannot see each other's shared writes (the same address
+// is a different location there).  Same-block reads can still observe the write.
+.global .u32 data = 0;
+.shared .u32 sdata = 0;
+
+d0_b0_t0 {
+    st.relaxed.sys.u32 [data], 42;
+}
+
+d1_b0_t0 {
+    st.relaxed.sys.shared.u32 [sdata], 42;
+}
+
+d1_b0_t1 {
+    permit(ld.relaxed.sys.shared.u32 r1, [sdata]; == 42);
+}
+
+d2_b0_t0 {
+    assert(ld.relaxed.sys.shared.u32 r2, [sdata]; == 0);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/statespaces/false_dsmem_alias_cross_device.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK: 1: { line 18:r1 = 0, line 22:r2 = 0 }
+// CHECK: 2: { line 18:r1 = 42, line 22:r2 = 0 }

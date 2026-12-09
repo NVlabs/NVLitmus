@@ -1,0 +1,7 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// check that top-level .reg without thread:register syntax fails
+.reg .s32 r1;
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/reg_directive.sptx.fail --sptx
+// CHECK: Parser Error! Expected 'thread:register' syntax, got 'r1'.

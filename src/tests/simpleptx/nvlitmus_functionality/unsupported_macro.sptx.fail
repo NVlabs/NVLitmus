@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// An arbitrary macro is not supported, so it fails to parse.
+d0_b0_t0 {
+    foo(ld.u32 r0, [x]; == 1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/unsupported_macro.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Unknown or unsupported PTX instruction 'foo(ld.u32 r0, [x]; == 1);' on line 5, col 5.
+// CHECK:     foo(ld.u32 r0, [x]; == 1);
+// CHECK:     ^

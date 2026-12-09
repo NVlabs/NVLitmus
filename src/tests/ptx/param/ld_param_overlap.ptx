@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Reads of different widths at the same offset cover some of the same bytes of
+// a parameter, and agree on those bytes.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .entry foo (.param .align 8 .b8 foo_param_0[16])
+{
+    .reg .u64 %wide;
+    .reg .u32 %narrow, %low, %same;
+    .reg .pred %pr;
+
+    ld.param.u64 %wide, [foo_param_0];
+    ld.param.u32 %narrow, [foo_param_0];
+    cvt.u32.u64 %low, %wide;
+    setp.eq.u32 %pr, %low, %narrow;
+    selp.u32 %same, 1, 0, %pr;
+    assert.eq.u32 %same, 1;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/param/ld_param_overlap.ptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 20:%same = 1 }

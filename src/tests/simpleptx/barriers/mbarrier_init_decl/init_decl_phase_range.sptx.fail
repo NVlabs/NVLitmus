@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// phase = 2 is outside the phase parity range [0, 1] (PTX ISA 9.4,
+// mbarrier.test_wait / mbarrier.try_wait) -> parse error.
+
+.shared::cta .mbarrier.b64 bar = ( phase = 2 );
+
+d0_b0_t0 () {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_decl/init_decl_phase_range.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Field out of range.
+// CHECK: Problem: Field 'phase' must be in [0, 1].
+// CHECK: Line: 6.
+// CHECK: Expected: Value in [0, 1].
+// CHECK: Actual: 2.
+// CHECK: Fix: Use a value in [0, 1].
+// CHECK: .shared::cta .mbarrier.b64 bar = ( phase = 2 );
+// CHECK:                                             ^

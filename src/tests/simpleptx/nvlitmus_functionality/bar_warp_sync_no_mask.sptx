@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// bar.warp.sync without the ISA-required membermask is rejected without --experimental.
+.global .u32 x = 0;
+d0_b0_t0() {
+    bar.warp.sync;
+}
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/bar_warp_sync_no_mask.sptx --sptx
+// CHECK: [FAIL]: Instruction: 'bar.warp.sync;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 6.
+// CHECK: Problem: bar.warp.sync without a membermask operand is non-ISA.
+// CHECK: Expected: an explicit membermask, e.g. 'bar.warp.sync 0xffffffff;', or --experimental.
+// CHECK: Actual: no membermask operand was supplied.
+// CHECK: Fix: add a membermask operand, or re-run NVLitmus with --experimental.

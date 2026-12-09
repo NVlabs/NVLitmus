@@ -1,0 +1,38 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Expected: PASS.
+//
+// Three threads in a warp, each pair (t0,t1), (t0,t2), (t1,t2) syncs
+// on its own bar.warp.sync mask. t0 and t2 each call two .syncs;
+// t1 calls two .syncs. The order chosen here lets each pair-barrier
+// fill up correctly:
+//
+//   A = mask 0x3 = (t0, t1)
+//   B = mask 0x5 = (t0, t2)
+//   C = mask 0x6 = (t1, t2)
+//
+//   t0:  bar.warp.sync 0x3 (A)   bar.warp.sync 0x5 (B)
+//   t1:  bar.warp.sync 0x6 (C)   bar.warp.sync 0x3 (A)
+//   t2:  bar.warp.sync 0x6 (C)   bar.warp.sync 0x5 (B)
+//
+// The participation query passes: each (warp,mask) bucket has exactly
+// popcount(mask)=2 ops at step 0.
+.global .u32 x = 0;
+
+d0_b0_t0() {
+    bar.warp.sync 0x3;
+    bar.warp.sync 0x5;
+}
+
+d0_b0_t1() {
+    bar.warp.sync 0x6;
+    bar.warp.sync 0x3;
+}
+
+d0_b0_t2() {
+    bar.warp.sync 0x6;
+    bar.warp.sync 0x5;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/bar_warp_sync/three_pairs.sptx --sptx
+// CHECK: Permitted: 0

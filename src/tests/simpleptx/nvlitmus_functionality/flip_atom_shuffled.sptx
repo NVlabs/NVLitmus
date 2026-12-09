@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Modifiers may be written in any order.
+
+.global .u32 counter = 0;
+
+d0_b0_t0 {
+    atom.gpu.add.relaxed.global.u32 r0, [counter], 1;
+}
+
+d0_b0_t1 {
+    atom.global.relaxed.gpu.add.u32 r1, [counter], 1;
+}
+
+allow(counter == 2 && r0 == 0 && r1 == 1 || counter == 2 && r0 == 1 && r1 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/flip_atom_shuffled.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK: 1: { counter = 2, line 15:r0 = 0, line 15:r1 = 1 }
+// CHECK: 2: { counter = 2, line 15:r0 = 1, line 15:r1 = 0 }

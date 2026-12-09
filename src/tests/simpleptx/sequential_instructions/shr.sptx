@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// shr fills with the sign bit for .s types, and with zeros for .u and .b types.
+d0_b0_t0 {
+    mov.u32 r1, 0xfffffff8;
+    shr.s32 r2, r1, 1;
+    assert.eq.u32 r2, 0xfffffffc;
+    shr.u32 r3, r1, 1;
+    assert.eq.u32 r3, 0x7ffffffc;
+    shr.b32 r4, r1, 1;
+    assert.eq.u32 r4, 0x7ffffffc;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/shr.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 11:r4 = 2147483644, line 7:r2 = 4294967292, line 9:r3 = 2147483644 }

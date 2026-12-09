@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// This test checks if we can permit directly from globals.
+// ie do permit.eq.u32 a, 1; accessing a directly
+
+.global .u32 a = 0;
+.global .u32 b = 0;
+
+d0_b0_t0 () {
+    mov.u32 r0, 0;
+    // assuming a is generic
+    permit.eq.u32 a, 0;
+    permit.eq.u32 0, a;
+    permit.eq.u32 a, a;
+    permit.eq.u32 r0, a;
+    permit.eq.u32 a, r0;
+    permit.eq.u32 a, b;
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/permit.locs.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { a = 0, b = 0, line 15:r0 = 0, line 16:r0 = 0 }

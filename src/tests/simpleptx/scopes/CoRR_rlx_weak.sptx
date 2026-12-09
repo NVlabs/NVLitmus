@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = 0;
+
+d0_b0_t0() {
+    st.relaxed.gpu.u32 [x], 42;
+}
+
+d0_b1_t1() {
+    while(ld.relaxed.gpu.u32 r0, [x]; != 42) {}
+    assert(ld.weak.u32 r1, [x]; == 42);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/scopes/CoRR_rlx_weak.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 11:r1 = 42 }

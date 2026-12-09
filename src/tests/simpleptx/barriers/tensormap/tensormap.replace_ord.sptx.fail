@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// ord selects the dimension of a per-dimension field. Only 1-D tensors are
+// implemented, so an ord other than 0 is rejected rather than silently
+// applied to dimension 0.
+.global .b1024 descriptor = 0;
+
+d0_b0_t0() {
+    tensormap.replace.tile.box_dim.global.b1024.b32 [descriptor], 1, 7;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/tensormap/tensormap.replace_ord.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'tensormap.replace.tile.box_dim.global.b1024.b32 [descriptor], 1, 7;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 9.
+// CHECK: Problem: tensormap.replace ord > 0 is unimplemented.
+// CHECK: Expected: ord is 0.
+// CHECK: Actual: ord is 1.
+// CHECK: Fix: Use ord 0 (only 1-D tensors are implemented).

@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Test non-succinct output when an allow statement fails
+// (the expected outcome is unreachable).
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [x], 1;
+}
+
+d0_b0_t1 {
+    ld.weak.u32 r0, [x];
+}
+
+allow(r0 == 2)
+
+// RUN: nvlitmus --drc --experimental ../src/tests/command_line/with_allow_fail.sptx.fail --sptx
+// CHECK: [PASS]: All sanity checks succeeded.
+// CHECK: User check on assertion: line 15 'allow(r0 == 2)'
+// CHECK: [FAIL]: Expected outcome is not observed.
+// CHECK: [FAIL]: At least one user check failed.

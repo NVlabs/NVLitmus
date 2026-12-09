@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 data = data2 = 0;
+.shared .u32 flag = 0;
+.shared .u64 bar = 0;
+
+// OUTCOME: The assert requires the st to be visible to t1
+// RATIONALE: shows forms a release sequence in this setup
+// variant where there are two stores on t0
+// and try_wait is on t1
+
+d0_b0_t0 {
+    mbarrier.init.shared.b64 [bar], 1;
+    barrier.cta.sync 0;
+    st.weak.u32 [data], 1;
+    st.weak.u32 [data2], 1;
+    st.relaxed.cta.shared.u32 [flag], 1;
+    mbarrier.arrive.release.cta.shared.b64 _, [bar], 1;
+}
+
+d0_b0_t1 {
+    barrier.cta.sync 0;
+    mbarrier.try_wait.parity.acquire.cta.shared.b64 p, [bar], 0;
+    assume.eq.pred p, 1;
+    assert(ld.acquire.cta.shared::cta.u32 r1, [flag]; == 1);
+    assert(ld.weak.u32 r2, [data]; == 1);
+    assert(ld.weak.u32 r3, [data2]; == 1);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_st/st.MP_4.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 24:p = 1, line 25:r1 = 1, line 26:r2 = 1, line 27:r3 = 1 }

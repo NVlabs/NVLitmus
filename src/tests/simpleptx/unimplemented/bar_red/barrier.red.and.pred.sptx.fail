@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX ISA 9.4, bar, barrier: barrier{.cta}.red.{and,or}{.aligned}.pred p, a{, b}, {!}c (sm_30+). Not supported by rubigi.
+d0_b0_t0() {
+    barrier.cta.red.and.aligned.pred p, 0, 32, q;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/unimplemented/bar_red/barrier.red.and.pred.sptx.fail --sptx
+// CHECK: Parser Error! Unknown or unsupported PTX instruction 'barrier.cta.red.and.aligned.pred p, 0, 32, q;' on line 5, col 5.
+// CHECK:     barrier.cta.red.and.aligned.pred p, 0, 32, q;
+// CHECK:     ^

@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// elemtype given as a name that is not a tensormap element type.
+
+.global .tma.b1024 desc = ( elemtype = f128 );
+
+d0_b0_t0 () {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/tma_decl/tma_decl_elemtype_unknown.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Unknown tensormap elemtype.
+// CHECK: Problem: 'f128' is not a tensormap element type.
+// CHECK: Line: 5.
+// CHECK: Expected: A PTX tensormap element type (u8, u16, u32, s32, u64, s64, f16, f32, f32.ftz, f64, bf16, tf32, tf32.ftz, b4x16, b4x16_p64, b6x16_p32) or a code in [0, 15].
+// CHECK: Actual: 'f128'.
+// CHECK: Fix: Use a listed type name or its code.
+// CHECK: .global .tma.b1024 desc = ( elemtype = f128 );
+// CHECK:                                            ^

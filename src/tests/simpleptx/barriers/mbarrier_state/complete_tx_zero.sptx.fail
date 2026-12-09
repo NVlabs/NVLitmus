@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A complete-tx with a completeCount of 0 is undefined: PTX does not support
+// idempotent mbarrier updates. A bulk copy of 0 bytes performs such a
+// complete-tx, so the program is illegal.
+
+.shared::cta .u32 a = 0;
+.global .u32 g = 1;
+.shared::cta .b64 bar = 0;
+
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 1;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [a], [g], 0, [bar];
+}
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/barriers/mbarrier_state/complete_tx_zero.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program is legal'
+// CHECK: [FAIL]: Sanity check 'Program is legal->Correct mbarrier use'
+// CHECK: [FAIL]: mbarrier update with undefined behaviour:
+// CHECK: i1_mb_w: thread d0_g0_c0_b0_t0:line 13 'cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [a], [g], 0, [bar];'

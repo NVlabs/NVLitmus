@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = 0;
+
+d0_b0_t0() {
+    mov.u32 r1, 0;
+    st.u32 [x], 42;
+    ld.u32 r1, [x];
+    assert.eq.u32 r1, 42;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/memory_model_examples/weak_accesses/CoWR.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 9:r1 = 42 }

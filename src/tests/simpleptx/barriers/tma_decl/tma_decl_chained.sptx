@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Chained declaration: a = b = ( ... ).
+
+.global .u8 tensor[2] = {1, 2};
+.global .tma.b1024 da = db = ( global_address = tensor, elemtype = s64 );
+
+d0_b0_t0() {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/tma_decl/tma_decl_chained.sptx --sptx
+// CHECK: Permitted: 0

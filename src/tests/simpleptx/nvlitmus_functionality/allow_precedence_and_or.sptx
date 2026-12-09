@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Test && has higher precedence than ||
+// allow(a && b || c && d) is parsed as (a && b) || (c && d)
+// Both clauses are independently satisfiable, so the allow passes.
+
+.global .u32 x = 0;
+.global .u32 y = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [x], 1;
+    st.weak.u32 [y], 1;
+}
+
+d0_b0_t1 {
+    ld.weak.u32 r0, [x];
+    ld.weak.u32 r1, [y];
+}
+
+allow(r0 == 0 && r1 == 1 || r0 == 1 && r1 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_precedence_and_or.sptx --sptx
+// CHECK: Permitted: 4
+// CHECK: 1: { line 20:r0 = 0, line 20:r1 = 0 }
+// CHECK: 2: { line 20:r0 = 0, line 20:r1 = 1 }
+// CHECK: 3: { line 20:r0 = 1, line 20:r1 = 0 }
+// CHECK: 4: { line 20:r0 = 1, line 20:r1 = 1 }

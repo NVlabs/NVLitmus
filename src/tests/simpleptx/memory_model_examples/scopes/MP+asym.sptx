@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Initially:
+.global .u32 message = 0;
+.global .u32 flag = 0;
+
+d0_b0_t0() {
+    st.weak.u32 [message], 42;
+    st.release.cta.u32 [flag], 1;
+}
+
+d0_b0_t1() {
+    mov.u32 r0, 0;
+    mov.u32 r1, 0;
+    while(ld.acquire.sys.u32 r1, [flag]; == 0);
+    ld.weak.u32 r0, [message];
+    assert.eq.u32 r0, 42;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/memory_model_examples/scopes/MP+asym.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 17:r0 = 42 }

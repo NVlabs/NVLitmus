@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .s32 a = 1;
+.global .s32 g = 0;
+.shared::cta .u64 bar;
+// OUTCOME: NVLitmus fails before it can analyse the PTX.
+// The combination of dst and src spaces in the cp_async_bulk op is not one of the allowed variants of cp.async.bulk.
+// RATIONALE: Setting the wrong state space in async ops may mean data is copied to the wrong location.
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [mbar], 1;
+    cp.async.bulk.shared::cta.shared::cta.mbarrier::complete_tx::bytes [g], [a], 4, [mbar];
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/cp_async_bulk/cp.async.bulk.bad_ss.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'cp.async.bulk.shared::cta.shared::cta.mbarrier::complete_tx::bytes [g], [a], 4, [mbar];'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 11.
+// CHECK: Problem: Incorrect dst/src state space modifiers.
+// CHECK: Expected: dst=shared::cta,src=global or dst=shared::cluster,src=global or dst=shared::cluster,shared::cta.
+// CHECK: Actual: dst=shared::cta,src=shared::cta.
+// CHECK: Fix: Use one of the allowed dst/src combinations.

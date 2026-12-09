@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 data = flag = 0;
+.shared::cta .u64 bar = 0;
+
+// RATIONALE: shows st.async is still not cumulative
+// variant where try_wait loop of MP is on t1
+// UNDERSYNCHRONISED as the trywait has relaxed semantics
+d0_b0_t0 {
+    mbarrier.init.shared.b64 [bar], 1;
+    barrier.cta.sync 0;
+    st.shared.u32 [data], 1;
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 _, [bar], 4;
+    st.async.shared::cluster.mbarrier::complete_tx::bytes.u32  [flag], 1, [bar];
+}
+
+d0_b0_t1 {
+    barrier.cta.sync 0;
+    loop: mbarrier.try_wait.parity.relaxed.cta.shared.b64 p, [bar], 0;
+    @!p bra loop;
+    assume.eq.pred p, 1;
+    permit(ld.shared.u32 r1, [flag]; == 0|1);
+    // the 0 outcome can occur when the loop doesn't terminate
+    // but we force break from it in NVLitmus
+    permit(ld.shared.u32 r2, [data]; == 0|1);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/st_async/st.async.MP_2.undersync2.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 4
+// CHECK: 1: { line 21:p = 1, line 22:r1 = 0, line 25:r2 = 0 }
+// CHECK: 2: { line 21:p = 1, line 22:r1 = 0, line 25:r2 = 1 }
+// CHECK: 3: { line 21:p = 1, line 22:r1 = 1, line 25:r2 = 0 }
+// CHECK: 4: { line 21:p = 1, line 22:r1 = 1, line 25:r2 = 1 }

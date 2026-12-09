@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+d0_b0_t0() {
+    // positive overflow saturates to INT_MAX
+    mov.s32 r0, 2147483647;
+    mov.s32 r1, 1;
+    add.sat.s32 r2, r0, r1;
+    assert.eq.s32 r2, 2147483647;
+
+    // negative overflow saturates to INT_MIN
+    mov.s32 r3, -2147483648;
+    mov.s32 r4, -1;
+    add.sat.s32 r5, r3, r4;
+    assert.eq.s32 r5, -2147483648;
+
+    // no overflow
+    mov.s32 r6, 100;
+    mov.s32 r7, 23;
+    add.sat.s32 r8, r6, r7;
+    assert.eq.s32 r8, 123;
+
+    ret;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/add_sat.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 14:r5 = 2147483648, line 20:r8 = 123, line 8:r2 = 2147483647 }

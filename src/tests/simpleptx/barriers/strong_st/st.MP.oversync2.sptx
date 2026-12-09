@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 data = flag = 0;
+.shared::cta .u64 bar = 0;
+// OUTCOME: The assert requires the st to be visible to t1
+// RATIONALE: shows st has no rel sequence in this setup
+// variant where try_wait is on t0
+// OVERSYNCHRONISED as t1's ld of flag is .acquire, despite there not being a release pattern on t0
+// t1's ld.acquire of flag therefore does not sync with t0, and r2 may be 0.
+d0_b0_t0 {
+    st.shared.u32 [data], 1;
+    mbarrier.init.shared.b64 [bar], 1;
+    mbarrier.arrive.relaxed.cta.shared::cluster.b64 _, [bar], 1;
+    st.relaxed.cta.shared.u32 [flag], 1;
+    loop: mbarrier.try_wait.parity.acquire.cta.shared.b64 p, [bar], 0;
+    @!p bra loop;
+    assume.eq.pred p, 1;
+}
+
+d0_b0_t1 {
+    while(ld.acquire.cta.shared.u32 r1, [flag]; != 1);
+    assert.eq.u32 r1, 1;
+    permit(ld.shared.u32 r2, [data]; == 0|1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_st/st.MP.oversync2.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 17:p = 1, line 22:r1 = 1, line 23:r2 = 0 }
+// CHECK: 2: { line 17:p = 1, line 22:r1 = 1, line 23:r2 = 1 }

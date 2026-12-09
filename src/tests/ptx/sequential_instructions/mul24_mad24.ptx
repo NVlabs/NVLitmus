@@ -1,0 +1,44 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// mul24 and mad24 multiply the low 24 bits of a and b; .lo and .hi keep
+// the low or high part of the product, and mad24 adds c (PTX ISA 9.4,
+// mul24 and mad24).
+
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .func _Z8d0_b0_t0v()
+{
+    mov.u32 r0, 0x01000003;
+    mov.u32 r1, 5;
+    mul24.lo.u32 r2, r0, r1;
+    assert.eq.u32 r2, 15;
+
+    mov.u32 r3, 7;
+    mad24.lo.u32 r4, r0, r1, r3;
+    assert.eq.u32 r4, 22;
+
+    mov.s32 r5, 0x00FFFFFF;
+    mov.s32 r6, 2;
+    mul24.lo.s32 r7, r5, r6;
+    assert.eq.s32 r7, 0xFFFFFFFE;
+
+    mul24.hi.s32 r8, r5, r5;
+    assert.eq.s32 r8, 0;
+
+    mov.u32 r9, 1;
+    mad24.hi.u32 r10, r5, r5, r9;
+    assert.eq.u32 r10, 0xFFFFFE01;
+
+    mov.s32 r11, 2;
+    mov.s32 r12, 1;
+    mov.s32 r13, 3;
+    mad24.lo.s32 r14, r11, r12, r13;
+    assert.eq.s32 r14, 5;
+    ret;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/sequential_instructions/mul24_mad24.ptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 16:r2 = 15, line 20:r4 = 22, line 25:r7 = 4294967294, line 28:r8 = 0, line 32:r10 = 4294966785, line 38:r14 = 5 }

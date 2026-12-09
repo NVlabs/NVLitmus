@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = 0;
+.global .u32 flag = 0;
+
+d0_b0_t0() {
+    st.u32 [x], 42;
+    st.release.gpu.u32 [flag], 1;
+}
+
+d0_b1_t0() {
+    mov.u32 r0, 0;
+    mov.u32 r1, 0;
+    red.sys.global.add.u32 [flag], 1;
+    fence.acquire.gpu;
+    ld.weak.u32 r2, [x];
+    ld.relaxed.gpu.u32 r1, [flag];
+    assume.eq.u32 r2, 0;
+    permit.eq.u32 r1, 2;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/atom_and_red/MP_red.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 18:r2 = 0, line 19:r1 = 1 }
+// CHECK: 2: { line 18:r2 = 0, line 19:r1 = 2 }

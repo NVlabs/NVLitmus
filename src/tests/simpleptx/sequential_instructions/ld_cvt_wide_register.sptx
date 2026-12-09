@@ -1,0 +1,39 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// An ld or cvt result is sign-extended to a destination register wider than
+// the instruction type when the type is a signed integer, and zero-extended
+// otherwise (PTX ISA 9.4, "Operand Size Exceeding Instruction-Type Size").
+.global .b8 B[2] = { 0x80, 0xfe };
+.global .b16 H = 0xfe80;
+
+d0_b0_t0 {
+    .reg .b32 r1;
+    .reg .b32 r2;
+    .reg .b32 r3;
+    .reg .b32 r4;
+    .reg .b64 rd1;
+    .reg .b64 rd2;
+    .reg .b32 r5;
+    .reg .b32 r6;
+    .reg .b32 r7;
+    ld.weak.global.s8 r1, [B];
+    ld.weak.global.u8 r2, [B];
+    ld.weak.global.v2.s8 {r3, r4}, [B];
+    ld.weak.global.s16 rd1, [H];
+    ld.weak.global.b16 rd2, [H];
+    mov.u32 r5, 0x1fe;
+    cvt.s8.s32 r6, r5;
+    cvt.u8.u32 r7, r5;
+    assert.eq.u32 r1, 0xffffff80;
+    assert.eq.u32 r2, 0x80;
+    assert.eq.u32 r3, 0xffffff80;
+    assert.eq.u32 r4, 0xfffffffe;
+    assert.eq.u64 rd1, 0xfffffffffffffe80;
+    assert.eq.u64 rd2, 0xfe80;
+    assert.eq.u32 r6, 0xfffffffe;
+    assert.eq.u32 r7, 0xfe;
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/sequential_instructions/ld_cvt_wide_register.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 27:r1 = 4294967168, line 28:r2 = 128, line 29:r3 = 4294967168, line 30:r4 = 4294967294, line 31:rd1 = 18446744073709551232, line 32:rd2 = 65152, line 33:r6 = 4294967294, line 34:r7 = 254 }

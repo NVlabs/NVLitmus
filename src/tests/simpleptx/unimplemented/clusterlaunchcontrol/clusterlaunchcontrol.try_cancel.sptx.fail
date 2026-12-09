@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX ISA 9.4, clusterlaunchcontrol.try_cancel: clusterlaunchcontrol.try_cancel.async (sm_100+). Not supported by rubigi.
+d0_b0_t0() {
+    clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.b128 [addr], [bar];
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/unimplemented/clusterlaunchcontrol/clusterlaunchcontrol.try_cancel.sptx.fail --sptx
+// CHECK: Parser Error! Unknown or unsupported PTX instruction 'clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.b128 [addr], [bar];' on line 5, col 5.
+// CHECK:     clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.b128 [addr], [bar];
+// CHECK:     ^

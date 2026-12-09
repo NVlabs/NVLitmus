@@ -1,0 +1,39 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// ISA2
+.global .u32 x = flag0 = flag1 = 0;
+.shared::cta .u32 in = 1;
+.shared::cta .b32 b0 = out = 0;
+
+// Thread 0
+d0_b0_t0() {
+    cp.async.bulk.global.shared::cta.bulk_group.relaxed.sys.u32 [x], [in], 4;
+    st.release.sys.u32 [flag0], 1;
+}
+
+// Thread 1
+d1_b0_t0() {
+    assume(ld.acquire.sys.u32 r0, [flag0]; == 1);
+    st.release.sys.u32 [flag1], 1;
+}
+
+// Thread 2
+d2_b0_t0() {
+    mbarrier.init.shared.b64 [b0], 1;
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 complete, [b0], 4;
+    fence.proxy.async.shared::cta;
+
+    assume(ld.acquire.sys.u32 r0, [flag1]; == 1);
+
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.relaxed.sys.b32 [out], [x], 4, [b0];
+    mbarrier.try_wait.acquire.cta.shared.b64 p, [b0], complete;
+    assume.eq.pred p, 1;
+
+    assert(ld.weak.shared.u32 r1, [out]; == 1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_cp_async_bulk/cp.async.bulk.ISA2.sys.sptx.fail --sptx
+// CHECK: [FAIL]: thread d2_g2_c0_b0_t0:line 32 'assert.eq.u32 r1, 1;'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 16:r0 = 1, line 26:r0 = 1, line 30:p = 1, line 32:r1 = 0 }
+// CHECK: 2: { line 16:r0 = 1, line 26:r0 = 1, line 30:p = 1, line 32:r1 = 1 }

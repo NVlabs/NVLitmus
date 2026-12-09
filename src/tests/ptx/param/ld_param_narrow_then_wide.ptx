@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A narrow read leaves the bytes outside it unknown, so a wider read at the
+// same offset can still exceed what the narrow read could hold.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .entry foo (.param .align 8 .b8 foo_param_0[16])
+{
+    .reg .u64 %wide;
+    .reg .u32 %low, %big;
+    .reg .pred %pr;
+
+    ld.param.u32 %low, [foo_param_0];
+    ld.param.u64 %wide, [foo_param_0];
+    setp.gt.u64 %pr, %wide, 4294967295;
+    selp.u32 %big, 1, 0, %pr;
+    permit.eq.u32 %big, 0|1;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/param/ld_param_narrow_then_wide.ptx
+// CHECK: Permitted: 2
+// CHECK: 1: { line 19:%big = 0 }
+// CHECK: 2: { line 19:%big = 1 }

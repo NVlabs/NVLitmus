@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// An arrive's `state` and a `phaseParity` operand naming the same phase give
+// the same wait result.
+
+.shared::cta .b64 bar = 0;
+
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 2;
+
+    mbarrier.arrive.release.cta.shared.b64 state0, [bar];
+    mbarrier.try_wait.acquire.cta.shared.b64 by_state, [bar], state0;
+    mbarrier.try_wait.parity.acquire.cta.shared.b64 by_parity, [bar], 0;
+    assert.eq.pred by_state, by_parity;
+}
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/barriers/mbarrier_state/state_and_parity_agree.sptx --sptx
+// CHECK: [PASS]: All sanity checks succeeded.
+// CHECK: 1: { line 14:by_parity = 0, line 14:by_state = 0 }
+// CHECK: [PASS]: All user checks succeeded.

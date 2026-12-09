@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A decimal FP literal is accepted as an immediate operand.
+d0_b0_t0 {
+    mov.f32 r0, 2.0;
+    mul.f32 r1, r0, 15.99;
+}
+forbid(r1 != 31.98)
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/fp_mul_immediate.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 8:r1 = 1107285770 }

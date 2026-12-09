@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 a = 0;
+.global .u32 g = 1;
+.shared::cta .s32 bar = 0;
+// cp.async.bulk with a register addressing mode
+// in the size modifier position.
+d0_b0_t0() {
+    mov.s32 %r3, 4;
+
+    mbarrier.init.shared.b64 [bar], 1;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [a], [g], %r3, [bar];
+
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 4;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    selp.s32 %r2, 1, 0, p; // with the next two lines, same as @!p bra loop
+    setp.eq.s32 p2, %r2, 0;
+    @p2 bra loop;
+
+    ld.weak.shared.s32 %r1, [a];
+    assert.eq.s32 %r1, 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/cp_async_bulk/cp.async.bulk.register_size.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 21:%r1 = 1 }

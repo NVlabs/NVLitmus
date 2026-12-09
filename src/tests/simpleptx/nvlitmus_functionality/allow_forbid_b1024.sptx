@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Verifies allow/forbid expressions accept b1024 (and other non-u<n>) registers.
+.global .b1024 x = 1;
+
+d0_b0_t0 {
+    ld.weak.b1024 r0, [x];
+}
+
+allow(r0 == 1)
+forbid(r0 != 1)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_forbid_b1024.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 10:r0 = 1, line 11:r0 = 1 }

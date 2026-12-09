@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// cp.async and cp.async.bulk warn when a size is only known at run time.
+.shared::cta .u32 a[4];
+.shared::cta .u32 b[4];
+.global .u32 g[4];
+.global .u32 h[4];
+.global .u32 n = 16;
+
+d0_b0_t0() {
+    ld.global.u32 %r0, [n];
+    cp.async.ca.shared::cta.global [a], [g], 16, %r0;
+    cp.async.wait_all;
+    cp.async.bulk.global.shared::cta.bulk_group [h], [b], %r0;
+    cp.async.bulk.commit_group;
+    cp.async.bulk.wait_group 0;
+}
+
+// RUN: nvlitmus --all ../src/tests/simpleptx/barriers/cp_async/cp.async.runtime_size_warning.sptx --sptx
+// CHECK: [PASS]: All sanity checks succeeded.
+// CHECK: [WARNING]: thread d0_g0_c0_b0_t0:line 12: cp.async is modelled as 4-byte reads and writes, an NVLitmus implementation convenience that is not part of the PTX ISA
+// CHECK: [WARNING]: thread d0_g0_c0_b0_t0:line 12: cp.async src-size is not a constant, so it is not statically checked against the size rules; at most 16 bytes are copied
+// CHECK: [WARNING]: thread d0_g0_c0_b0_t0:line 14: cp.async.bulk is modelled as 4-byte reads and writes, an NVLitmus implementation convenience that is not part of the PTX ISA
+// CHECK: [WARNING]: thread d0_g0_c0_b0_t0:line 14: cp.async.bulk size is not a constant, so it is not statically checked against the size rules; at most 16 bytes are copied

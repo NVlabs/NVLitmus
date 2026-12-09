@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 d = f0 = f1 = 0;
+
+d0_s0_b0_t0() { // device0, sync-domain0, block0, thread0
+  st.weak.u32 [d], 42;
+  st.release.sys.u32 [f0], 1;
+}
+
+d0_s1_b1_t1() { // device0, sync-domain1, block1, thread1
+  while (ld.acquire.sys.u32 r0, [f0]; == 0);
+  st.release.sys.u32 [f1], 1;
+}
+
+d2_b2_t2() {  // device2, block2, thread2
+  while (ld.acquire.sys.u32 r0, [f1]; == 0);
+  ld.weak.u32 r0, [d];
+  assert.eq.u32 r0, 42;
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/memory_model_examples/scopes/ISA2+syncdomains.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 18:r0 = 42 }

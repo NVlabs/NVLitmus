@@ -1,0 +1,65 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Four threads in one warp split into two independent half-warps via
+// a tid-based branch. Lanes 0,1 (tid < 2) sync on mask 0x3 and do MP
+// through [x]; lanes 2,3 (tid >= 2) sync on mask 0xc and do MP through
+// [y]. Demonstrates that two non-overlapping subsets of the same warp
+// can synchronise independently with their own bar.warp.sync masks.
+.global .u32 x = 0;
+.global .u32 y = 0;
+
+d0_b0_t0() {
+    mov.u32 r0, %tid.x;
+    setp.lt.u32 %p, r0, 2;
+    @!%p bra HI;
+    st.weak.u32 [x], 1;
+    bar.warp.sync 0x3;
+    bra END;
+HI:
+    bar.warp.sync 0xc;
+END:
+    ret;
+}
+
+d0_b0_t1() {
+    mov.u32 r0, %tid.x;
+    setp.lt.u32 %p, r0, 2;
+    @!%p bra HI;
+    bar.warp.sync 0x3;
+    assert(ld.weak.u32 r1, [x]; == 1);
+    bra END;
+HI:
+    bar.warp.sync 0xc;
+END:
+    ret;
+}
+
+d0_b0_t2() {
+    mov.u32 r0, %tid.x;
+    setp.lt.u32 %p, r0, 2;
+    @!%p bra HI;
+    bar.warp.sync 0x3;
+    bra END;
+HI:
+    st.weak.u32 [y], 2;
+    bar.warp.sync 0xc;
+END:
+    ret;
+}
+
+d0_b0_t3() {
+    mov.u32 r0, %tid.x;
+    setp.lt.u32 %p, r0, 2;
+    @!%p bra HI;
+    bar.warp.sync 0x3;
+    bra END;
+HI:
+    bar.warp.sync 0xc;
+    assert(ld.weak.u32 r2, [y]; == 2);
+END:
+    ret;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/bar_warp_sync/MP_divergent_halves.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 29:r1 = 1, line 58:r2 = 2 }

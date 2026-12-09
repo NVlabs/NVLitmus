@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 a = 0;
+.global .u32 g = 1;
+.shared::cta .b64 bar = 0;
+
+// Barrier not initialised — all sanity checks should fail.
+
+d0_b0_t0() {
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [a], [g], 4, [bar];
+
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 4;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    @!p bra loop;
+
+    ld.weak.shared.s32 %r1, [a];
+    assert.eq.s32 %r1, 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/command_line/with_cp_async_bulk_fail.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has at least one well-formed execution.'
+// CHECK: [FAIL]: Sanity check 'Program is legal'
+// CHECK: [FAIL]: Sanity check 'Program has any consistent executions.'
+// CHECK: [FAIL]: command line: print all outcomes.

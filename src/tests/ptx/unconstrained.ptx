@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// program that should not loop
+.version 8.7
+.target sm_90
+.address_size 64
+
+.global .align 4 .b8 message[4];
+.global .align 4 .u32 r0;
+
+.func _Z8d0_b0_t1v()
+{
+	ld.relaxed.sys.b32 %r2,[message];
+	st.volatile.global.u32 	[r0], %r2;
+	ld.volatile.global.u32 	%r3, [r0];
+	setp.eq.s32 	%p2, %r3, 0;
+	@%p2 ret;
+	ld.volatile.global.u32 	%r4, [r0];
+	setp.eq.s32 	%p3, %r4, 42;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/unconstrained.ptx
+// CHECK: Permitted: 0

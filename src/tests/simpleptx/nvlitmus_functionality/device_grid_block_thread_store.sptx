@@ -1,0 +1,9 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
+d0_g0_b0_t0() {
+  st.global.u32 [x], 42;
+}
+
+// RUN: nvlitmus --experimental ../src/tests/simpleptx/nvlitmus_functionality/device_grid_block_thread_store.sptx --sptx
+// CHECK: [PASS]: All sanity checks succeeded.

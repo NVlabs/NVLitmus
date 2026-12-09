@@ -1,0 +1,8 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Triggers an assertion when options are present but no input path remains.
+//
+// RUN: nvlitmus --sptx
+// CHECK: No filename given, expected options and a filename:
+// CHECK: Usage: nvlitmus [options] <input filename>
+// CHECK: Type nvlitmus -h for help.

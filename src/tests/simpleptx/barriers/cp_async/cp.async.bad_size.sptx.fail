@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// cp-size can only be 4, 8 or 16.
+.shared::cta .u32 a[4];
+.global .u32 g[4];
+
+d0_b0_t0() {
+    cp.async.ca.shared::cta.global [a], [g], 12;
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/barriers/cp_async/cp.async.bad_size.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'cp.async.ca.shared::cta.global [a], [g], 12;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 8.
+// CHECK: Problem: cp-size must be 4, 8 or 16.
+// CHECK: Expected: cp-size is 4, 8 or 16.
+// CHECK: Actual: cp-size is '12'.
+// CHECK: Fix: Use 4, 8 or 16.

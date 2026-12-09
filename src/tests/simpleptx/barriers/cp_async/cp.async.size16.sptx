@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A 16-byte cp.async copies all four words.
+.shared::cta .u32 a[4];
+.global .u32 g[4] = {1, 2, 3, 4};
+.shared::cta .b64 bar = 0;
+
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 1;
+    cp.async.ca.shared::cta.global [a], [g], 16;
+
+    cp.async.mbarrier.arrive.shared.b64 [bar];
+    mbarrier.arrive.release.cta.shared.b64 complete, [bar], 1;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    @!p bra loop;
+
+    assert(ld.weak.shared.u32 %r1, [a]; == 1);
+    assert(ld.weak.shared.u32 %r2, [a+4]; == 2);
+    assert(ld.weak.shared.u32 %r3, [a+8]; == 3);
+    assert(ld.weak.shared.u32 %r4, [a+12]; == 4);
+}
+
+// RUN: nvlitmus --all ../src/tests/simpleptx/barriers/cp_async/cp.async.size16.sptx --sptx
+// CHECK: [PASS]: At least one outcome is observable.
+// CHECK: 1: { line 17:%r1 = 1, line 18:%r2 = 2, line 19:%r3 = 3, line 20:%r4 = 4 }
+// CHECK-NOT: 2: {
+// CHECK: [WARNING]: thread d0_g0_c0_b0_t0:line 10: cp.async is modelled as 4-byte reads and writes, an NVLitmus implementation convenience that is not part of the PTX ISA
+// CHECK: [WARNING]: thread d0_g0_c0_b0_t0:line 15: Assuming backward branches are not taken

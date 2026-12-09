@@ -1,0 +1,36 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .s32 s = a = 0;
+.global .s32 g = 1;
+.shared::cta .b64 bar = 0;
+// OUTCOME: The permit allows both the well-sync'd (2) outcome and the noncumulative (1) case
+// RATIONALE: shows cp.async is not cumulative, when used as the st in t1
+// variant where try_wait loop is on t1
+d0_b0_t0() {
+    st.release.cta.shared.s32 [s], 1;
+}
+
+d0_b0_t1 {
+    assume(ld.acquire.cta.shared.u32 r1, [s]; == 1);
+    mbarrier.init.shared.b64 [bar], 1;
+    // fence.release.cta;
+    cp.async.ca.shared::cta.global [a], [g], 4;
+    cp.async.mbarrier.arrive.shared.b64 [bar];
+    mbarrier.arrive.release.cta.shared.b64 complete, [bar], 1;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    @!p bra loop;
+    assume.eq.pred p, 1;
+    // there is no sw edge from t0 to t1, can race
+}
+
+d0_b0_t2() {
+    while(ld.relaxed.cta.shared.s32 r1, [a]; != 1);
+    assert.eq.s32 r1, 1;
+    permit(ld.shared.s32 r2, [s]; == 0|1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/cp_async/cp.async.WRC.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 14:r1 = 1, line 22:p = 1, line 28:r1 = 1, line 29:r2 = 0 }
+// CHECK: 2: { line 14:r1 = 1, line 22:p = 1, line 28:r1 = 1, line 29:r2 = 1 }

@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// mul.f32 is an IEEE multiply, folded when both operands are constant.
+d0_b0_t0 {
+    mov.f32 r0, 1.5;
+    mov.f32 r1, 2.5;
+    mul.f32 r2, r0, r1;
+}
+forbid(r2 != 3.75)
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/fp_mul.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 9:r2 = 1081081856 }

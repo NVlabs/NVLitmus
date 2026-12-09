@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A .param variable written with st.param reads back through ld.param at the
+// same offset.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .func _Z8d0_b0_t0v()
+{
+    .reg .u64 %rd1, %rd2;
+    .param .b64 param0;
+
+    mov.u64 %rd1, 7;
+    st.param.b64 [param0+0], %rd1;
+    ld.param.b64 %rd2, [param0+0];
+    assert.eq.u64 %rd2, 7;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/param/st_ld_param_roundtrip.ptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 17:%rd2 = 7 }

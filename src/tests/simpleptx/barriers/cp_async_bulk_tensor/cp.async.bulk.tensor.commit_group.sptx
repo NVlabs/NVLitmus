@@ -1,0 +1,42 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u8 tensordata_shared[2] = {1, 2};
+.global .u8 tensordata_global[2] = {0, 0};
+.global .b1024 descriptor = 0;
+.global .u32 flag = 0;
+
+// A cp.async.bulk.tensor store completed with commit_group + wait_group 0;
+// afterwards both the shared source and global destination hold the data.
+
+d0_b0_t0 () {
+    // setup descriptor
+    tensormap.replace.tile.global_address.global.b1024.b64 [descriptor], tensordata_global;
+    tensormap.replace.tile.rank.global.b1024.b32 [descriptor], 0; // == rank 1 tensor (1D)
+    tensormap.replace.tile.elemtype.global.b1024.b32 [descriptor], 0; // == u8 type
+    tensormap.replace.tile.global_dim.global.b1024.b32 [descriptor], 0, 2; // elements
+    tensormap.replace.tile.element_stride.global.b1024.b32 [descriptor], 0, 1;
+    tensormap.replace.tile.box_dim.global.b1024.b32 [descriptor], 0, 2;
+    // already in global
+
+    fence.proxy.tensormap::generic.release.cta;
+    st.relaxed.cta.u32 [flag], 1;
+}
+
+d0_b0_t1() {
+    while(ld.relaxed.cta.u32 r0, [flag]; == 0);
+    fence.proxy.tensormap::generic.acquire.cta;
+
+    cp.async.bulk.tensor.1d.global.shared::cta.bulk_group [descriptor, {0}], [tensordata_shared];
+    cp.async.bulk.commit_group;
+    cp.async.bulk.wait_group 0;
+
+    ld.relaxed.cta.shared.u8 r1, [tensordata_shared];
+    ld.relaxed.cta.shared.u8 r2, [tensordata_shared+1];
+    ld.relaxed.cta.global.u8 r3, [tensordata_global];
+    ld.relaxed.cta.global.u8 r4, [tensordata_global+1];
+}
+
+allow(r1 == 1 && r2 == 2 && r3 == 1 && r4 == 2)
+// RUN: nvlitmus --experimental --all --succinct ../src/tests/simpleptx/barriers/cp_async_bulk_tensor/cp.async.bulk.tensor.commit_group.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 39:r1 = 1, line 39:r2 = 2, line 39:r3 = 1, line 39:r4 = 2 }

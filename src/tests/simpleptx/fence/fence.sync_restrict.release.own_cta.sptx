@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// fence.release.sync_restrict::shared::cta orders a store to the executing CTA's own shared memory through a mapa address.
+.shared::cta .u32 data = 0;
+.global .u32 flag = 0;
+
+d0_b1_t1() {
+    mapa.shared::cluster.u32 m, data, 1;
+    st.relaxed.cluster.shared::cluster.u32 [m], 42;
+    fence.release.sync_restrict::shared::cta.cluster;
+    st.relaxed.cluster.u32 [flag], 1;
+}
+
+d0_b1_t0() {
+    ld.relaxed.cluster.u32 r0, [flag];
+    fence.acquire.cluster;
+    ld.relaxed.cluster.shared::cta.u32 r1, [data];
+}
+
+forbid(r0 == 1 && r1 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/fence/fence.sync_restrict.release.own_cta.sptx --sptx
+// CHECK: Permitted: 3
+// CHECK: 1: { line 20:r0 = 0, line 20:r1 = 0 }
+// CHECK: 2: { line 20:r0 = 0, line 20:r1 = 42 }
+// CHECK: 3: { line 20:r0 = 1, line 20:r1 = 42 }

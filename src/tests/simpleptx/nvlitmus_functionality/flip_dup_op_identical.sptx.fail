@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Repeating an atom op (two .add) is a duplicate.
+.global .u32 x = 0;
+d0_b0_t0() {
+    atom.add.add.u32 r0, [x], 1;
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/flip_dup_op_identical.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error!
+// CHECK: Instruction: 'atom.add.add.u32 r0, [x], 1;'
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 6.
+// CHECK: Form: 'atom{.sem}{.scope}{.space}.op{.noftz}{.level::cache_hint}.type d, [a], b{, cache-policy}'
+// CHECK: Problem: Duplicate '.op' modifier.
+// CHECK: Expected: at most one '.op' value.
+// CHECK: Actual: both 'add' and 'add'.
+// CHECK: Fix: Remove one of the conflicting modifiers.

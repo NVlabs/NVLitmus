@@ -1,0 +1,40 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX accepts ld/st memory-ordering modifiers in any order; these use the
+// state-space-first ordering (e.g. ld.global.relaxed.cta).
+
+.global .u32 g = 0;
+
+d0_b0_t0() {
+    mov.u32 r0, 7;
+
+    // st.global.relaxed.<scope>
+    st.global.relaxed.cta.u32 [g], r0;
+    st.global.relaxed.cluster.u32 [g], r0;
+    st.global.relaxed.gpu.u32 [g], r0;
+    st.global.relaxed.sys.u32 [g], r0;
+
+    // st.global.release.sys
+    st.global.release.sys.u32 [g], r0;
+
+    // ld.global.relaxed.<scope>
+    ld.global.relaxed.cta.u32 r1, [g];
+    ld.global.relaxed.cluster.u32 r2, [g];
+    ld.global.relaxed.gpu.u32 r3, [g];
+    ld.global.relaxed.sys.u32 r4, [g];
+
+    // ld.global.acquire.<scope>
+    ld.global.acquire.cta.u32 r5, [g];
+    ld.global.acquire.cluster.u32 r6, [g];
+    ld.global.acquire.gpu.u32 r7, [g];
+    ld.global.acquire.sys.u32 r8, [g];
+
+    assert.eq.u32 r1, 7;
+    assert.eq.u32 r4, 7;
+    assert.eq.u32 r5, 7;
+    assert.eq.u32 r8, 7;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/ld_st_modifier_order.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 32:r1 = 7, line 33:r4 = 7, line 34:r5 = 7, line 35:r8 = 7 }

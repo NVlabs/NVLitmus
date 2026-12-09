@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Racy 2+2W; this run uses --drc (see baseline for racy sanity failure).
+.global .u32 x = 0;
+.global .u32 y = 0;
+
+d0_b0_t0() {
+    st.release.sys.u32 [x], 1;
+    st.release.sys.u32 [y], 2;
+    ret;
+}
+
+d0_b1_t1() {
+    st.release.sys.u32 [y], 1;
+    st.release.sys.u32 [x], 2;
+    ld.weak.u32 r0, [y];
+    ld.weak.u32 r1, [x];
+    assume.eq.u32 r0, 1;
+    permit.eq.u32 r1, 1;
+    ret;
+}
+
+// RUN: nvlitmus --drc ../src/tests/command_line/with_disable_race_check_drc_short_flag.sptx --sptx
+// CHECK-NOT: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: [PASS]: All sanity checks succeeded.
+// CHECK: User check on thread d0_g0_c0_b1_t1:line 18 'assume.eq.u32 r0, 1;'
+// CHECK: [PASS]: Expected outcome { r0 = 1 } is observable.
+// CHECK: User check on thread d0_g0_c0_b1_t1:line 19 'permit.eq.u32 r1, 1;'
+// CHECK: [PASS]: Expected outcome { r1 = 1 } is observable.
+// CHECK: [PASS]: All user checks succeeded.

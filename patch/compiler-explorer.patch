@@ -1,0 +1,539 @@
+# SPDX-FileCopyrightText: Copyright (c) 2023-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# This patch modifies Compiler Explorer at commit 4ca94205, which is
+# Copyright (c) 2012-2022, Compiler Explorer Authors and licensed under BSD-2-Clause.
+diff --git a/etc/config/nvlitmus.defaults.properties b/etc/config/nvlitmus.defaults.properties
+new file mode 100644
+index 000000000..5ebba3804
+--- /dev/null
++++ b/etc/config/nvlitmus.defaults.properties
+@@ -0,0 +1,12 @@
++compilers=nvlitmus
++supportsBinary=false
++compileTimeoutMs=60000
++binaryTimeoutMs=60000
++
++compiler.nvlitmus.name=NVLitmus
++compiler.nvlitmus.exe=nvlitmus
++compiler.nvlitmus.compilerType=nvlitmus
++compiler.nvlitmus.versionFlag=-h
++compiler.nvlitmus.versionRe=.*
++compiler.nvlitmus.ignoreExitCode=true
++
+diff --git a/examples/nvlitmus/default.cu b/examples/nvlitmus/default.cu
+new file mode 100644
+index 000000000..37009952c
+--- /dev/null
++++ b/examples/nvlitmus/default.cu
+@@ -0,0 +1,19 @@
++#include <cuda/atomic>
++
++__device__ int data;
++__device__ cuda::atomic<int, cuda::thread_scope_device> flag;
++
++__global__ void d0_b0_t0() {
++    data = 42;
++    flag.store(1, cuda::memory_order_release);
++}
++
++__global__ void d0_b1_t0() {
++    while (flag.load(cuda::memory_order_relaxed) == 0)
++        ;
++
++    // Uncomment the line below to fix the data race!
++    // cuda::atomic_thread_fence(cuda::memory_order_acquire);
++
++    assert(data == 42);
++}
+diff --git a/lib/compilers/_all.js b/lib/compilers/_all.js
+index 1f7d7012d..5d3b63772 100644
+--- a/lib/compilers/_all.js
++++ b/lib/compilers/_all.js
+@@ -75,6 +75,7 @@ export {MrustcCompiler} from './mrustc';
+ export {NasmCompiler} from './nasm';
+ export {NimCompiler} from './nim';
+ export {NvccCompiler} from './nvcc';
++export {NVLitmusTool} from './nvlitmus';
+ export {OCamlCompiler} from './ocaml';
+ export {OptCompiler} from './opt';
+ export {OSACATool} from './osaca';
+diff --git a/lib/compilers/nvlitmus.js b/lib/compilers/nvlitmus.js
+new file mode 100644
+index 000000000..546b69c9a
+--- /dev/null
++++ b/lib/compilers/nvlitmus.js
+@@ -0,0 +1,73 @@
++import {AnalysisTool} from './analysis-tool';
++import {BaseParser} from './argument-parsers';
++
++const ANSI_RE = /\x1b\[[0-9;]*m/g;
++const LINE_REF_RE = /:[ ]?line\s+(\d+)/;
++
++export class NVLitmusTool extends AnalysisTool {
++    static get key() {
++        return 'nvlitmus';
++    }
++
++    supportsObjdump() {
++        return false;
++    }
++
++    optionsForFilter(filters, outputFilename, userOptions) {
++        return ['-o', this.filename(outputFilename), '--json'];
++    }
++
++    getArgumentParser() {
++        return BaseParser;
++    }
++
++    // Merge asm + stderr into a structured array for the Monaco output pane,
++    // stripping ANSI codes and extracting ':line N' references for source linking.
++    enrichAsm(result) {
++        const parts = [];
++        if (typeof result.asm === 'string' && result.asm) {
++            parts.push(result.asm);
++        }
++        if (result.stderr && result.stderr.length > 0) {
++            parts.push(result.stderr.map(s => s.text.replace(ANSI_RE, '')).join('\n'));
++        }
++        if (result.code !== undefined) {
++            parts.push('Compiler returned: ' + result.code);
++        }
++        result.asm = parts.join('\n').split('\n').map(text => {
++            const m = text.match(LINE_REF_RE);
++            return {text, source: m ? {file: null, line: parseInt(m[1], 10)} : null};
++        });
++        result.externalParserUsed = true;
++    }
++
++    // On failure, base-compiler sets asm='<Compilation failed>' and skips postProcess;
++    // we intercept here to surface stdout/stderr in the main pane instead.
++    async afterCompilation(result, doExecute, key, executeParameters, tools, backendOptions, filters, options, optOutput, customBuildPath) {
++        if (result.code !== 0) {
++            let lines = [];
++            if (result.stdout && result.stdout.length > 0) {
++                lines = lines.concat(result.stdout.map(s => s.text.replace(ANSI_RE, '')));
++            }
++            if (result.stderr && result.stderr.length > 0) {
++                lines = lines.concat(result.stderr.map(s => s.text.replace(ANSI_RE, '')));
++            }
++            lines.push('Compiler returned: ' + result.code);
++            result.asm = lines.map(text => {
++                const m = text.match(LINE_REF_RE);
++                return {text, source: m ? {file: null, line: parseInt(m[1], 10)} : null};
++            });
++            result.externalParserUsed = true;
++        }
++        return super.afterCompilation(result, doExecute, key, executeParameters, tools, backendOptions, filters, options, optOutput, customBuildPath);
++    }
++
++    // Success path: result.asm is the tool's stdout as a string; enrich it.
++    async postProcess(result, outputFilename, filters) {
++        const rv = await super.postProcess(result, outputFilename, filters);
++        if (typeof result.asm === 'string') {
++            this.enrichAsm(result);
++        }
++        return rv;
++    }
++}
+diff --git a/lib/languages.ts b/lib/languages.ts
+index bcde44a24..f6f5aba6b 100644
+--- a/lib/languages.ts
++++ b/lib/languages.ts
+@@ -264,6 +264,17 @@ const definitions: Record<LanguageKey, LanguageDefinition> = {
+         previewFilter: null,
+         monacoDisassembly: 'ptx',
+     },
++    nvlitmus: {
++        name: 'NVLitmus CUDA C++',
++        monaco: 'cuda',
++        extensions: ['.cu'],
++        alias: [],
++        logoUrl: 'cuda.svg',
++        logoUrlDark: 'cuda-dark.svg',
++        formatter: null,
++        previewFilter: null,
++        monacoDisassembly: 'nvlitmus-output',
++    },
+     d: {
+         name: 'D',
+         monaco: 'd',
+diff --git a/static/modes/_all.ts b/static/modes/_all.ts
+index 0ea95ef3b..6f0b6e3e4 100644
+--- a/static/modes/_all.ts
++++ b/static/modes/_all.ts
+@@ -50,6 +50,8 @@ import './llvm-ir-mode';
+ import './mlir-mode';
+ import './nc-mode';
+ import './nim-mode';
++import './nvlitmus-output-mode';
++import './sptx-mode';
+ import './ocaml-mode';
+ import './openclc-mode';
+ import './ptx-mode';
+diff --git a/static/modes/nvlitmus-output-mode.ts b/static/modes/nvlitmus-output-mode.ts
+new file mode 100644
+index 000000000..c13063f93
+--- /dev/null
++++ b/static/modes/nvlitmus-output-mode.ts
+@@ -0,0 +1,57 @@
++import * as monaco from 'monaco-editor';
++
++function definition(): monaco.languages.IMonarchLanguage {
++    return {
++        defaultToken: '',
++        tokenizer: {
++            root: [
++                [/\[FAIL\]:/, 'fail'],
++                [/\[PASS\]:/, 'pass'],
++                [/\[WARNING\]:/, 'warning'],
++                [/:[ ]?line\s+\d+/, 'lineref'],
++                [/\bd\d+_(?:g\d+_)?(?:c\d+_)?b\d+_t\d+\b/, 'threadid'],
++                [/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/, 'link'],
++                [/https?:\/\/[^\s)\]}>,]+/, 'link'],
++                [/\{[^}]*\}/, 'comment'],
++                [/'[^']*'/, 'keyword'],
++            ],
++        },
++    };
++}
++
++const def = definition();
++monaco.languages.register({id: 'nvlitmus-output'});
++monaco.languages.setMonarchTokensProvider('nvlitmus-output', def);
++
++// Make URLs and email addresses Ctrl+clickable in the output pane.
++monaco.languages.registerLinkProvider('nvlitmus-output', {
++    provideLinks: function (model) {
++        const links: monaco.languages.ILink[] = [];
++        const patterns: {re: RegExp; prefix: string}[] = [
++            // Full http(s) URL, including any ?query string.
++            {re: /https?:\/\/[^\s)\]}>,]+/g, prefix: ''},
++            {re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, prefix: 'mailto:'},
++        ];
++        for (let i = 1; i <= model.getLineCount(); i++) {
++            const line = model.getLineContent(i);
++            for (const {re, prefix} of patterns) {
++                re.lastIndex = 0; // reset stateful global regex between lines
++                let m;
++                while ((m = re.exec(line)) !== null) {
++                    links.push({
++                        range: {
++                            startLineNumber: i,
++                            startColumn: m.index + 1,
++                            endLineNumber: i,
++                            endColumn: m.index + 1 + m[0].length,
++                        },
++                        url: prefix + m[0],
++                    });
++                }
++            }
++        }
++        return {links};
++    },
++});
++
++export = def;
+diff --git a/static/modes/sptx-mode.ts b/static/modes/sptx-mode.ts
+new file mode 100644
+index 000000000..28b3a24d4
+--- /dev/null
++++ b/static/modes/sptx-mode.ts
+@@ -0,0 +1,71 @@
++import * as monaco from 'monaco-editor';
++
++function definition(): monaco.languages.IMonarchLanguage {
++    return {
++        defaultToken: '',
++        tokenPostfix: '.sptx',
++
++        directives: [
++            '.global', '.shared', '.const', '.local', '.reg', '.pred',
++        ],
++
++        types: [
++            '.u8', '.u16', '.u32', '.u64',
++            '.s8', '.s16', '.s32', '.s64',
++            '.b8', '.b16', '.b32', '.b64',
++            '.f16', '.f32', '.f64',
++        ],
++
++        orderings: [
++            '.weak', '.relaxed', '.acquire', '.release', '.volatile', '.mmio',
++        ],
++
++        scopes: [
++            '.sys', '.gpu', '.cta', '.cluster',
++        ],
++
++        comparisons: [
++            '.eq', '.ne', '.lt', '.le', '.gt', '.ge',
++            '.lo', '.ls', '.hi', '.hs',
++            '.equ', '.neu', '.ltu', '.leu', '.gtu', '.geu',
++            '.num', '.nan',
++        ],
++
++        modifiers: [
++            '.async', '.proxy', '.uni',
++        ],
++
++        tokenizer: {
++            root: [
++                [/\/\/.*$/, 'comment'],
++                [/\b(while|assert)\b/, 'keyword'],
++                [/\b(d\d+_(?:g\d+_)?(?:c\d+_)?b\d+_t\d+)\b/, 'type.identifier'],
++                [/@!?%?[pP]\d*/, 'operator'],
++                [/\[([^\]]+)\]/, 'variable'],
++                [/\b(ld|st|mov|add|sub|mul|div|rem|and|or|xor|not|shl|shr|setp|selp|set|cvt|cvta|neg|abs|min|max|mad|mad24|mul24|sad|bar|fence|atom|red|cp)\b/, 'keyword.instruction'],
++                [/\.\w+\b/, {
++                    cases: {
++                        '@comparisons': 'keyword.cmp',
++                        '@orderings': 'keyword.ordering',
++                        '@scopes': 'keyword.scope',
++                        '@directives': 'keyword.directive',
++                        '@types': 'type',
++                        '@modifiers': 'keyword.modifier',
++                    },
++                }],
++                [/\br\d+\b/, 'variable.register'],
++                [/\b0[xX][0-9a-fA-F]+\b/, 'number.hex'],
++                [/\b\d+\b/, 'number'],
++                [/[{}()]/, 'delimiter.bracket'],
++                [/[;,]/, 'delimiter'],
++                [/[=!<>]=?/, 'operator'],
++            ],
++        },
++    };
++}
++
++const def = definition();
++monaco.languages.register({id: 'sptx'});
++monaco.languages.setMonarchTokensProvider('sptx', def);
++
++export {};
+diff --git a/static/panes/compiler.ts b/static/panes/compiler.ts
+index ca406179d..95a81512b 100644
+--- a/static/panes/compiler.ts
++++ b/static/panes/compiler.ts
+@@ -417,6 +417,7 @@ export class Compiler extends MonacoPane<monaco.editor.IStandaloneCodeEditor, Co
+                     glyphMargin: !options.embedded,
+                     // guides: false,
+                     vimInUse: false,
++                    wordWrap: 'on',
+                 },
+                 this.settings
+             )
+@@ -1203,6 +1204,7 @@ export class Compiler extends MonacoPane<monaco.editor.IStandaloneCodeEditor, Co
+         }
+ 
+         this.needsCompile = false;
++        this.updateSourceLanguageMode(this.options);
+         this.compileInfoLabel.text(' - Compiling...');
+         const options: CompileRequestOptions = {
+             userArguments: this.options,
+@@ -2863,7 +2865,26 @@ export class Compiler extends MonacoPane<monaco.editor.IStandaloneCodeEditor, Co
+             this.compile();
+             this.updateButtons();
+             this.sendCompiler();
+-        }
++            this.updateSourceLanguageMode(options);
++        }
++    }
++
++    // Switch the source editor between CUDA and SPTX highlighting based on CLI flags.
++    private updateSourceLanguageMode(options: string): void {
++        if (this.currentLangId !== 'nvlitmus' || !this.sourceEditorId) return;
++        const srcEditor = this.hub.getEditorById(this.sourceEditorId);
++        if (!srcEditor) return;
++        const model = srcEditor.editor.getModel();
++        if (!model) return;
++        const lang = model.getLanguageId();
++        if (lang !== 'cuda' && lang !== 'sptx') return;
++        const wantSptx = /--(?:sptx|simpleptx|ptx)\b/.test(options);
++        const targetLang = wantSptx ? 'sptx' : 'cuda';
++        if (lang !== targetLang) {
++            monaco.editor.setModelLanguage(model, targetLang);
++        }
++        // Re-trigger settings so word wrap policy updates for the new language.
++        srcEditor.onSettingsChange(srcEditor.settings);
+     }
+ 
+     private htmlEncode(rawStr: string): string {
+diff --git a/static/panes/editor.ts b/static/panes/editor.ts
+index 066610b1f..92ed5d461 100644
+--- a/static/panes/editor.ts
++++ b/static/panes/editor.ts
+@@ -1219,7 +1219,9 @@ export class Editor extends MonacoPane<monaco.editor.IStandaloneCodeEditor, Edit
+             },
+             fontFamily: this.settings.editorsFFont,
+             fontLigatures: this.settings.editorsFLigatures,
+-            wordWrap: this.settings.wordWrap ? 'bounded' : 'off',
++            wordWrap: this.editor.getModel()?.getLanguageId() === 'sptx'
++                ? 'on' // SPTX lines are long; always wrap
++                : this.settings.wordWrap ? 'bounded' : 'off',
+             wordWrapColumn: this.editor.getLayoutInfo().viewportColumn, // Ensure the column count is up to date
+         });
+ 
+diff --git a/static/panes/output.ts b/static/panes/output.ts
+index 43454c7f7..58955cf0b 100644
+--- a/static/panes/output.ts
++++ b/static/panes/output.ts
+@@ -36,6 +36,36 @@ import {OutputState} from './output.interfaces';
+ import {FontScale} from '../widgets/fontscale';
+ import {CompilationResult} from '../../types/compilation/compilation.interfaces';
+ import {CompilerInfo} from '../../types/compiler.interfaces';
++import {nvlitmusMarkerColors, themes} from '../themes';
++
++let activeMarkerTheme = '';
++
++function applyMarkerTheme(theme: string): void {
++    if (theme === activeMarkerTheme) return;
++    activeMarkerTheme = theme;
++    const colors = nvlitmusMarkerColors[theme] ?? nvlitmusMarkerColors['ce'];
++    const root = document.documentElement;
++    root.style.setProperty('--nvlitmus-fail', colors.fail);
++    root.style.setProperty('--nvlitmus-pass', colors.pass);
++    root.style.setProperty('--nvlitmus-warning', colors.warning);
++}
++
++{
++    const style = document.createElement('style');
++    style.textContent =
++        '.marker-fail { color: var(--nvlitmus-fail); font-weight: bold; } ' +
++        '.marker-pass { color: var(--nvlitmus-pass); font-weight: bold; } ' +
++        '.marker-warning { color: var(--nvlitmus-warning); font-weight: bold; }';
++    document.head.appendChild(style);
++    applyMarkerTheme('ce');
++}
++
++function colorizeMarkers(html: string, theme?: string): string {
++    if (theme) applyMarkerTheme(theme);
++    return html.replace(/\[(FAIL|PASS|WARNING)\]:/g, (match, tag) =>
++        `<span class="marker-${tag.toLowerCase()}">${match}</span>`
++    );
++}
+ 
+ function makeAnsiToHtml(color?) {
+     return new AnsiToHtml.Filter({
+@@ -178,7 +208,8 @@ export class Output extends Pane<OutputState> {
+             if (obj.text === '') {
+                 this.add('<br/>');
+             } else {
+-                this.add(this.normalAnsiToHtml.toHtml(obj.text), lineNumber, columnNumber, obj.tag?.file);
++                const monacoTheme = (themes[this.settings.theme as string] ?? themes.default).monaco;
++                this.add(colorizeMarkers(this.normalAnsiToHtml.toHtml(obj.text), monacoTheme), lineNumber, columnNumber, obj.tag?.file);
+             }
+         }
+     }
+diff --git a/static/themes.ts b/static/themes.ts
+index 7ba0c8e59..540a10186 100644
+--- a/static/themes.ts
++++ b/static/themes.ts
+@@ -77,6 +77,35 @@ editor.defineTheme('ce', {
+             foreground: '008a00',
+             fontStyle: 'bold',
+         },
++        {
++            token: 'fail.nvlitmus-output',
++            foreground: 'a31515',
++            fontStyle: 'bold',
++        },
++        {
++            token: 'warning.nvlitmus-output',
++            foreground: 'bf8803',
++            fontStyle: 'bold',
++        },
++        {
++            token: 'pass.nvlitmus-output',
++            foreground: '006400',
++            fontStyle: 'bold',
++        },
++        {
++            token: 'link.nvlitmus-output',
++            foreground: '4078c0',
++            fontStyle: 'underline',
++        },
++        {
++            token: 'lineref.nvlitmus-output',
++            foreground: '0451a5',
++            fontStyle: 'bold',
++        },
++        {
++            token: 'threadid.nvlitmus-output',
++            foreground: '795e26',
++        },
+     ],
+     colors: {},
+ });
+@@ -90,6 +119,35 @@ editor.defineTheme('ce-dark', {
+             foreground: '7c9c7c',
+             fontStyle: 'bold',
+         },
++        {
++            token: 'fail.nvlitmus-output',
++            foreground: 'f48771',
++            fontStyle: 'bold',
++        },
++        {
++            token: 'warning.nvlitmus-output',
++            foreground: 'e2c08d',
++            fontStyle: 'bold',
++        },
++        {
++            token: 'pass.nvlitmus-output',
++            foreground: '4ec94e',
++            fontStyle: 'bold',
++        },
++        {
++            token: 'link.nvlitmus-output',
++            foreground: '6cb6ff',
++            fontStyle: 'underline',
++        },
++        {
++            token: 'lineref.nvlitmus-output',
++            foreground: '79c0ff',
++            fontStyle: 'bold',
++        },
++        {
++            token: 'threadid.nvlitmus-output',
++            foreground: 'd2a8ff',
++        },
+     ],
+     colors: {},
+ });
+@@ -118,10 +176,22 @@ editor.defineTheme('ce-dark-plus', {
+         {token: 'keyword.new.cpp', foreground: 'c586c0'},
+         {token: 'keyword.using.cpp', foreground: 'c586c0'},
+         {token: 'string.escape.cpp', foreground: 'd7ba7d'},
++        {token: 'fail.nvlitmus-output', foreground: 'f48771', fontStyle: 'bold'},
++        {token: 'warning.nvlitmus-output', foreground: 'e2c08d', fontStyle: 'bold'},
++        {token: 'pass.nvlitmus-output', foreground: '4ec94e', fontStyle: 'bold'},
++        {token: 'link.nvlitmus-output', foreground: '6cb6ff', fontStyle: 'underline'},
++        {token: 'lineref.nvlitmus-output', foreground: '79c0ff', fontStyle: 'bold'},
++        {token: 'threadid.nvlitmus-output', foreground: 'd2a8ff'},
+     ],
+     colors: {},
+ });
+ 
++export const nvlitmusMarkerColors: Record<string, {fail: string; pass: string; warning: string}> = {
++    ce: {fail: '#a31515', pass: '#006400', warning: '#bf8803'},
++    'ce-dark': {fail: '#f48771', pass: '#4ec94e', warning: '#e2c08d'},
++    'ce-dark-plus': {fail: '#f48771', pass: '#4ec94e', warning: '#e2c08d'},
++};
++
+ export class Themer {
+     private currentTheme: Theme | null = null;
+ 
+diff --git a/types/languages.interfaces.ts b/types/languages.interfaces.ts
+index 807836c7b..bee3a0cd1 100644
+--- a/types/languages.interfaces.ts
++++ b/types/languages.interfaces.ts
+@@ -58,6 +58,7 @@ export type LanguageKey =
+     | 'llvm'
+     | 'mlir'
+     | 'nim'
++    | 'nvlitmus'
+     | 'ocaml'
+     | 'objc'
+     | 'objc++'

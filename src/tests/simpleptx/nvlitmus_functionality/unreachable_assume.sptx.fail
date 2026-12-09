@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// tests that we have a meaningful error message when
+// doing an assume on state that is not possible
+
+d0_b0_t0 {
+    mov.u32 r0, 0;
+    assume.eq.u32 r0, 1;
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/unreachable_assume.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program has at least one well-formed execution.'
+// CHECK: [FAIL]: Sanity check 'Program is legal'
+// CHECK: [FAIL]: Sanity check 'Program has any consistent executions.'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 8 'assume.eq.u32 r0, 1;'
+// CHECK: [FAIL]: command line: print all outcomes.

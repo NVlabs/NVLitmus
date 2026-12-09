@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// cvt.sat with a 64-bit destination.
+d0_b0_t0 {
+    mov.s32 r0, 5;
+    cvt.sat.u64.s32 r1, r0;
+    mov.s32 r2, -7;
+    cvt.sat.u64.s32 r3, r2;
+    mov.s64 r4, -7;
+    cvt.sat.s64.s64 r5, r4;
+    mov.s32 r6, 300;
+    cvt.sat.s64.s32 r7, r6;
+}
+allow(r1 == 5 && r3 == 0 && r5 == -7 && r7 == 300)
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/sequential_instructions/cvt_sat_64bit.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 14:r1 = 5, line 14:r3 = 0, line 14:r5 = 18446744073709551609, line 14:r7 = 300 }

@@ -1,0 +1,47 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Stress test: IRIW pattern with forbid.
+// 4 threads: 2 writers, 2 readers. Each reader loads both vars.
+// With release/acquire, we forbid the incoherent outcome.
+
+.global .u32 x = y = 0;
+
+d0_b0_t0 {
+    st.release.gpu.u32 [x], 1;
+}
+
+d0_b0_t1 {
+    st.release.gpu.u32 [y], 1;
+}
+
+d0_b0_t2 {
+    ld.acquire.gpu.u32 r0, [x];
+    ld.acquire.gpu.u32 r1, [y];
+}
+
+d0_b0_t3 {
+    ld.acquire.gpu.u32 r2, [y];
+    ld.acquire.gpu.u32 r3, [x];
+}
+
+forbid(r0 == 1 && r1 == 0 && r2 == 1 && r3 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/forbid_many_threads.sptx.fail --sptx
+// CHECK: [FAIL]: assertion: line 27 'forbid(r0 == 1 && r1 == 0 && r2 == 1 && r3 == 0)'
+// CHECK: Permitted: 16
+// CHECK: 1:  { line 27:r0 = 0, line 27:r1 = 0, line 27:r2 = 0, line 27:r3 = 0 }
+// CHECK: 2:  { line 27:r0 = 0, line 27:r1 = 0, line 27:r2 = 0, line 27:r3 = 1 }
+// CHECK: 3:  { line 27:r0 = 0, line 27:r1 = 0, line 27:r2 = 1, line 27:r3 = 0 }
+// CHECK: 4:  { line 27:r0 = 0, line 27:r1 = 0, line 27:r2 = 1, line 27:r3 = 1 }
+// CHECK: 5:  { line 27:r0 = 0, line 27:r1 = 1, line 27:r2 = 0, line 27:r3 = 0 }
+// CHECK: 6:  { line 27:r0 = 0, line 27:r1 = 1, line 27:r2 = 0, line 27:r3 = 1 }
+// CHECK: 7:  { line 27:r0 = 0, line 27:r1 = 1, line 27:r2 = 1, line 27:r3 = 0 }
+// CHECK: 8:  { line 27:r0 = 0, line 27:r1 = 1, line 27:r2 = 1, line 27:r3 = 1 }
+// CHECK: 9:  { line 27:r0 = 1, line 27:r1 = 0, line 27:r2 = 0, line 27:r3 = 0 }
+// CHECK: 10: { line 27:r0 = 1, line 27:r1 = 0, line 27:r2 = 0, line 27:r3 = 1 }
+// CHECK: 11: { line 27:r0 = 1, line 27:r1 = 0, line 27:r2 = 1, line 27:r3 = 0 }
+// CHECK: 12: { line 27:r0 = 1, line 27:r1 = 0, line 27:r2 = 1, line 27:r3 = 1 }
+// CHECK: 13: { line 27:r0 = 1, line 27:r1 = 1, line 27:r2 = 0, line 27:r3 = 0 }
+// CHECK: 14: { line 27:r0 = 1, line 27:r1 = 1, line 27:r2 = 0, line 27:r3 = 1 }
+// CHECK: 15: { line 27:r0 = 1, line 27:r1 = 1, line 27:r2 = 1, line 27:r3 = 0 }
+// CHECK: 16: { line 27:r0 = 1, line 27:r1 = 1, line 27:r2 = 1, line 27:r3 = 1 }

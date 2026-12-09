@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 s = 0;
+.global .u32 g = 1;
+.shared::cta .b64 bar = 0;
+// RATIONALE: shows cp.async.bulk respects CoRR when used as the st in the async thread
+// UNDERSYNCHRONISED as the cp has no try_wait
+d0_b0_t0 {
+    mbarrier.init.shared.b64 [bar], 1;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [s], [g], 4, [bar];
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 complete, [bar], 4;
+    while(ld.shared.u32 r1, [s]; == 0);
+    assume.eq.u32 r1, 1;
+    permit(ld.shared.u32 r2, [s]; == 0|1);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/cp_async_bulk/cp.async.CoRR.undersync.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 13:r1 = 1, line 14:r2 = 0 }
+// CHECK: 2: { line 13:r1 = 1, line 14:r2 = 1 }

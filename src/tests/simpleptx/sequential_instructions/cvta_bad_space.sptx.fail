@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// checks that error messages are useful
+
+.shared::cta .u32 x = 0;
+
+d0_b0_t0(){
+    mov.u32 r0, x;
+    cvta.global.u64 p, x;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/cvta_bad_space.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'cvta.global.u64 p, x;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 9.
+// CHECK: Problem: Unexpected widening of address operand 'x'.
+// CHECK: Expected: Instruction type size is 64.
+// CHECK: Actual: address size is 32.
+// CHECK: Fix: The instruction state space does not match the state space of the address.

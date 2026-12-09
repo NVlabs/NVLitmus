@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// 128-bit constants are not parsed.
+.global .b128 x = 11111;
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/parsing_128b_constants.sptx.fail --sptx
+// CHECK: [FAIL]: Code path not implemented!
+// CHECK: Declaration: '.global .b128 x = '11111' (alignment = 16, length = 1)'.
+// CHECK: Line: line 4.
+// CHECK: Problem: 128b constant parsing not implemented.
+// CHECK: Expected: scalar literal in a 64-bit-or-narrower type (or .tma.b1024 named-field).
+// CHECK: Actual: 128-bit literal for type .b128.
+// CHECK: Fix: Use a vector.

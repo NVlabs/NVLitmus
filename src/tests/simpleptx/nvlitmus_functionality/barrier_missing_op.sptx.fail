@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// bare `barrier;` lacks a required operation modifier (.sync/.arrive) and is rejected.
+d0_b0_t0() {
+    barrier;
+}
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/barrier_missing_op.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error!
+// CHECK: Instruction: 'barrier;'
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 5.
+// CHECK: Form: 'barrier{.cta}.arrive{.aligned}    a, b'
+// CHECK: Problem: Missing required modifier '.arrive'.
+// CHECK: Expected: '.arrive' required.
+// CHECK: Actual: Modifier not supplied.
+// CHECK: Fix: Supply the missing '.arrive' modifier.
+// CHECK:     barrier;
+// CHECK:     ^

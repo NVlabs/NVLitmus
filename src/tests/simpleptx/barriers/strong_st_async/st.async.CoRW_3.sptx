@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// CoRW with .relaxed on the local ld/st — CoRW holds.
+.shared::cta .u32 s = 0;
+.shared::cta .u64 bar = 0;
+d0_b0_t0 {
+    mbarrier.init.shared.b64 [bar], 1;
+    st.async.relaxed.cta.shared::cluster.mbarrier::complete_tx::bytes.u32  [s], 2, [bar];
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 4;
+    ld.relaxed.cta.shared.u32 r1, [s];
+    st.relaxed.cta.shared.u32 [s], 1;
+}
+
+forbid(r1 == 2 && s == 2)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_st_async/st.async.CoRW_3.sptx --sptx
+// CHECK: Permitted: 3
+// CHECK: 1: { line 14:r1 = 0, s = 1 }
+// CHECK: 2: { line 14:r1 = 0, s = 2 }
+// CHECK: 3: { line 14:r1 = 2, s = 1 }

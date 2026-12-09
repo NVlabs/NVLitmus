@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// assume macro with spaces before '('
+.global .u32 s1 = 42;
+
+d0_b0_t0() {
+    assume  (ld.weak.u32 r1, [s1]; == 42);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/macro_assume_spaces.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 7:r1 = 42 }

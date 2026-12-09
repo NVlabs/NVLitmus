@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Unknown field name -> parse error.
+
+.shared::cta .mbarrier.b64 bar = ( badField = 1 );
+
+d0_b0_t0 () {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_decl/init_decl_bad_field.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Unknown mbarrier field.
+// CHECK: Problem: 'badField' is not a recognised mbarrier field.
+// CHECK: Line: 5.
+// CHECK: Expected: One of: phase, arriveCount, txCount, expectedCount.
+// CHECK: Actual: 'badField'.
+// CHECK: Fix: Use a recognised field name.
+// CHECK: .shared::cta .mbarrier.b64 bar = ( badField = 1 );
+// CHECK:                                                ^
+// CHECK: on line 5, col 48

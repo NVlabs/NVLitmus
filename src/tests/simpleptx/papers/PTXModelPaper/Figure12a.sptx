@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 x = y = 0;
+
+d0_b0_t0 {
+    st.weak.shared.u32 [x], 42;
+    st.release.cta.shared.u32 [y], 1;
+}
+
+d0_b0_t1 {
+    atom.add.shared.acq_rel.cta.u32 r1, [y], 1;
+    assume.eq.u32 r1, 1;
+    st.relaxed.cta.shared.u32 [y], 2;
+}
+
+d0_b0_t2 {
+    while(ld.acquire.cta.shared.u32 r2, [y]; != 2);
+    assume.eq.u32 r2, 2;
+    assert(ld.weak.shared.u32 r3, [x]; == 42);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/papers/PTXModelPaper/Figure12a.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 12:r1 = 1, line 18:r2 = 2, line 19:r3 = 42 }

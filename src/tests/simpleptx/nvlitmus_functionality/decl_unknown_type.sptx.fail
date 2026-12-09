@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// An unsupported type on a declaration is rejected
+// (e4m3x2 is a packed instruction-only type, not a SimplePTX scalar decl type).
+.global .e4m3x2 x = 0;
+
+d0_b0_t0() {
+    ld.global.b16 r0, [x];
+}
+forbid(r0 != 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/decl_unknown_type.sptx.fail --sptx
+// CHECK: [FAIL]: Problem: Unknown or unsupported type 'e4m3x2'.
+// CHECK: Expected: a type registered in type_size_bits_.
+// CHECK: Actual: 'e4m3x2' is not registered.
+// CHECK: Fix: use a supported type, or add it to type_size_bits_ in src/ptx/ptx.cpp.

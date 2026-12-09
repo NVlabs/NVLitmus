@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// mul honours .rnd.  The f32 product lands below the nearest and the f64 one
+// above, so opposite modes step.
+d0_b0_t0 {
+    mov.f32 r0, 0.1;
+    mov.f32 r1, 0.7;
+    mul.rn.f32 r2, r0, r1;
+    mul.rz.f32 r3, r0, r1;
+    mul.rm.f32 r4, r0, r1;
+    mul.rp.f32 r5, r0, r1;
+    mov.f64 r6, 0.1;
+    mov.f64 r7, 0.7;
+    mul.rn.f64 r8, r6, r7;
+    mul.rz.f64 r9, r6, r7;
+    mul.rp.f64 r10, r6, r7;
+}
+allow(r2 == 1032805417 && r3 == 1032805416 && r4 == 1032805416 && r5 == 1032805417 && r8 == 4589708452245819883 && r9 == 4589708452245819883 && r10 == 4589708452245819884)
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/fp_mul_frnd.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 18:r10 = 4589708452245819884, line 18:r2 = 1032805417, line 18:r3 = 1032805416, line 18:r4 = 1032805416, line 18:r5 = 1032805417, line 18:r8 = 4589708452245819883, line 18:r9 = 4589708452245819883 }

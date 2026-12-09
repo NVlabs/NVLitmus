@@ -1,0 +1,37 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// MP, well-sync'd: producer writes [data], publishes descriptor, signals
+// completion via cp.async.bulk.tensor's mbarrier + release on [flag];
+// consumer's acquire on [flag] establishes happens-before to [data].
+.shared::cta .u32   data = 0;
+.shared::cta .u32   tensordata_shared = 0;
+.global      .u32   tensordata_global = 1;
+.global      .b1024 descriptor = 0;
+.shared::cta .b64   bar = 0;
+.shared::cta .u32   flag = 0;
+
+d0_b0_t0 {
+    tensormap.replace.tile.global_address.global.b1024.b64 [descriptor], tensordata_global;
+    fence.proxy.tensormap::generic.release.cta;
+    fence.proxy.tensormap::generic.acquire.cta;
+
+    st.shared.u32 [data], 1;
+    mbarrier.init.shared.b64 [bar], 1;
+    cp.async.bulk.tensor.1d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tensordata_shared], [descriptor, {0}], [bar];
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 4;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    @!p bra loop;
+    assume.eq.pred p, 1;
+
+    st.release.cta.shared.u32 [flag], 1;
+}
+
+d0_b0_t1 {
+    while(ld.acquire.cta.shared.u32 r0, [flag]; != 1);
+    ld.shared.u32 r1, [data];
+    assert.eq.u32 r1, 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/cp_async_bulk_tensor/cp.async.bulk.tensor.mbarrier.MP.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 24:p = 1, line 32:r1 = 1 }

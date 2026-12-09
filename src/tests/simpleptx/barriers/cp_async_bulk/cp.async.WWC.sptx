@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 s = 0;
+.global .u32 g1 = 2;
+.global .u32 g2 = 0;
+.shared::cta .b64 bar = 0;
+// OUTCOME: The assert requires the async cp to be visible to t2
+d0_b0_t0 {
+    mbarrier.init.shared.b64 [bar], 1;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [s], [g1], 4, [bar];
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 4;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    @!p bra loop;
+    while(ld.shared.u32 r1, [s]; == 0);
+    assume.eq.u32 r1, 2;
+    st.u32 [g2], 1;
+}
+
+d0_b0_t1 {
+    while(ld.u32 r2, [g2]; != 1);
+    assert.eq.u32 r2, 1;
+    st.shared.u32 [s], 1;
+    ld.shared.u32 r3, [s];
+    permit.ne.u32 r3, 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/cp_async_bulk/cp.async.WWC.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 15:r1 = 2, line 21:r2 = 1, line 24:r3 = 1 }
+// CHECK: 2: { line 15:r1 = 2, line 21:r2 = 1, line 24:r3 = 2 }

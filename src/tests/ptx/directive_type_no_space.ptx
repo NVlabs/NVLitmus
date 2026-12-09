@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Each directive and type keyword begins with a dot (PTX ISA 9.4, "Directive
+// Statements" and "Fundamental Types"), so `.reg.u32` declares as `.reg .u32` does.
+
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .global.u32 g;
+
+.visible .func _Z8d0_b0_t0v()
+{
+    .reg.u32 r<3>;
+    .reg.pred p;
+    .shared.b32 s[2];
+    mov.u32 r0, 3;
+    st.shared.u32 [s+4], r0;
+    ld.shared.u32 r1, [s+4];
+    st.global.u32 [g], r1;
+    ld.global.u32 r1, [g];
+    setp.eq.u32 p, r1, 3;
+    selp.u32 r2, 7, 0, p;
+    assert.eq.u32 r2, 7;
+    ret;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/directive_type_no_space.ptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 24:r2 = 7 }

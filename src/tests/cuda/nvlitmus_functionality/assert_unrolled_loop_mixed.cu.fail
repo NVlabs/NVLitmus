@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Copies of one assertion in an unrolled loop share a name, so they are
+// checked as one group. The group must fail when only one copy is violated.
+#include <cuda/atomic>
+
+__device__ int x;
+
+__device__ void d0_t0() {
+#pragma unroll
+    for (int it = 0; it < 2; ++it) {
+        cuda::atomic_ref<int> a(x);
+        a.store(it + 1, cuda::memory_order_relaxed);
+        assert(a.load(cuda::memory_order_relaxed) == (it == 0 ? 1 : 100));
+    }
+}
+
+// RUN: nvlitmus --all --experimental ../src/tests/cuda/nvlitmus_functionality/assert_unrolled_loop_mixed.cu.fail
+// CHECK: [FAIL]: Counterexample { x = 1, x = 2 } is observed.
+// CHECK: [PASS]: At least one outcome is observable.
+// CHECK: 1: { line 14:x = 1, line 14:x = 2 }
+// CHECK: [FAIL]: At least one user check failed.

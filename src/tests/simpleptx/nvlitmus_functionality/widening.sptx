@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// tests that widening ops is allowed
+
+.global .u32 x;
+.global .u8 y;
+
+d0_b0_t0 {
+    ld.global.s8 %r1, [y];
+    add.s32 %r2, %r1, 1;
+    st.global.b32 [x], %r2;
+    ret;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/widening.sptx --sptx
+// CHECK: Permitted: 0

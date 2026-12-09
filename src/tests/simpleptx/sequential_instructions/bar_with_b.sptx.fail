@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// we don't support bar instructions with a b operand.
+// This test is here to record this.
+d0_b0_t0 {
+    bar.cta.sync 1, 2;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/bar_with_b.sptx.fail --sptx
+// CHECK: [FAIL]: Code path not implemented!
+// CHECK: Instruction: 'bar.cta.sync 1, 2;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 6.
+// CHECK: Problem: Bar with b operand is not supported.
+// CHECK: Expected: bar{.cta}.sync a (bar.arrive and the b operand are not supported).
+// CHECK: Actual: bar{.cta}.sync      {a}{, b}.
+// CHECK: Fix: Remove the b operand.

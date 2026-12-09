@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u64 bar;
+
+// OUTCOME: bar is not initialised with with a weak write of 0 - this is forbidden and nvlitmus will fail
+// RATIONALE: 0 is not in the allowable range of counters for the count operand of the init instruction, we must check this edge case
+
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 0;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_inval/init.sptx.zero.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program has at least one well-formed execution.'
+// CHECK: [FAIL]: Sanity check 'Program is legal'
+// CHECK: [FAIL]: Sanity check 'Program has any consistent executions.'
+// CHECK: [FAIL]: command line: print all outcomes.

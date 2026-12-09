@@ -1,0 +1,44 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Test MP_sys_g_ag_T_g_g_s32
+
+// Message Passing (MP) Test
+// Operates on 2 shared variables of type s32, which are zero-initialised
+// The first thread
+// Writes the value data to 42 via proxy generic
+// Emits a fence via the proxyA::generic proxy
+// Writes the value flag to 1 via proxy generic
+// On a different thread in a different CTA/block and different device (d1_b0_t0)
+// Reads flag via proxy generic into register r0
+// Emits a fence via the generic proxy
+// Reads data via proxy generic into register r1
+// The assertions check if r0 == 42 && r1 == 0
+
+#include <cuda/atomic>
+__device__ int data;
+__device__ cuda::atomic<int> flag;
+
+__device__ void d0_b0_t0() {
+    {
+    int val = 42;
+    asm("st.weak.s32 [%0], %1;" ::"l"(&data), "r"(val) : "memory");
+    }
+    asm("fence.proxy.proxyA::generic.release.sys;" ::: "memory");
+    {
+    int val = 1;
+    asm("st.relaxed.sys.s32 [%0], %1;" ::"l"(&flag), "r"(val) : "memory");
+    }
+}
+__global__ void d1_b0_t0() {
+    int r0;
+    asm("ld.acquire.sys.s32 %0, [%1];" : "=r"(r0) : "l"(&flag) : "memory");
+    assume(r0 == 1);
+    int r1;
+    asm("ld.weak.s32 %0, [%1];" : "=r"(r1) : "l"(&data) : "memory");
+    permit(r1 != 42);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/generated/cuda/MP/sys_g_ag_T_g_g_s32.cu
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 35:flag = 1, line 38:data = 0 }
+// CHECK: 2: { line 35:flag = 1, line 38:data = 42 }

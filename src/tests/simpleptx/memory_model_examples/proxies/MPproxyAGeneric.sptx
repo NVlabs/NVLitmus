@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 msg = 0;
+.global .u32 flag = 0;
+
+d0_b0_t0() {
+    st.weak.proxy::proxyA.u32 [msg], 42;
+    fence.proxy.generic::proxyA.release.gpu;
+    st.relaxed.proxy::proxyC.gpu.u32 [flag], 1;
+}
+
+d0_b1_t1() {
+    mov.u32 r0, 0;
+    mov.u32 r1, 0;
+    while(ld.relaxed.proxy::proxyC.gpu.u32 r1, [flag]; == 0) {}
+    assume.eq.u32 r1, 1;
+    fence.proxy.generic::proxyA.acquire.gpu;
+    ld.weak.proxy::generic.u32 r0, [msg];
+    assert.eq.u32 r0, 42;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/memory_model_examples/proxies/MPproxyAGeneric.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 16:r1 = 1, line 19:r0 = 42 }

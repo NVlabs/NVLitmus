@@ -1,0 +1,38 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = 0;
+.global .u32 y = 0;
+.global .u32 z = 0;
+
+// (r0 == 1 && r1 == 0) || (r0 == 0 && r1 == 1) || (r0 == 1 && r1 == 1)
+// the cases are split over two tests:
+// here we assume r1 == 1 and permit r0 == 0|1; see atom_add2.sptx for the other case.
+
+d0_b0_t0() {
+    mov.u32 r0, 0;
+    mov.u32 r2, 0;
+    st.weak.u32 [y], 1;
+    fence.release.gpu;
+    atom.add.relaxed.u32 r2, [x], 0;
+    fence.acquire.gpu;
+    ld.weak.u32 r0, [z];
+    permit.eq.u32 r0, 0;
+    permit.eq.u32 r0, 1;
+}
+
+d0_b1_t0() {
+    mov.u32 r1, 0;
+    mov.u32 r2, 0;
+    st.weak.u32 [z], 1;
+    fence.release.gpu;
+    atom.add.relaxed.u32 r2, [x], 0;
+    fence.acquire.gpu;
+    ld.weak.u32 r1, [y];
+    assume.eq.u32 r1, 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/memory_model_examples/release_acquire/atom_add.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 19:r0 = 0, line 20:r0 = 0, line 31:r1 = 1 }
+// CHECK: 2: { line 19:r0 = 1, line 20:r0 = 1, line 31:r1 = 1 }

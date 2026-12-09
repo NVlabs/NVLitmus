@@ -1,0 +1,119 @@
+#!/usr/bin/env sh
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+set -ex
+PORT=10240
+IMG=rubigi:latest
+OUT_DIR=target
+BUILD_DIR=${OUT_DIR}/build
+CE_DIR=${OUT_DIR}/ce
+TMP_DIR=${OUT_DIR}/tmp
+GRAPHS_DIR=${OUT_DIR}/graphs
+NVLITMUS_SERVER=${NVLITMUS_SERVER:-http://localhost:8765}
+
+if ! command -v hpccm ; then
+    echo "Requires hpccm"
+    echo "pip install hpccm"
+    exit 1
+fi
+
+if ! command -v ruff ; then
+    echo "Requires ruff"
+    echo "pip install ruff"
+    exit 1
+fi
+
+
+mkdir -p $OUT_DIR
+mkdir -p $TMP_DIR
+mkdir -p $TMP_DIR/rubigi
+mkdir -p $GRAPHS_DIR
+
+CMDS="\
+  -u $(id -u):$(id -g) \
+  -v $(pwd):/rubigi \
+  -w /rubigi \
+  -e CE_TMP_DIR=/rubigi/${CE_DIR}/tmp \
+  -e TMPDIR=/rubigi/${TMP_DIR} \
+  -e CYPRESS_CACHE_FOLDER=/rubigi/${CE_DIR}/tmp \
+  -e npm_config_cache=/rubigi/${CE_DIR}/tmp/.npm \
+  -e NVLITMUS_PREFIX=/rubigi/${BUILD_DIR} \
+  -e CUDA_PREFIX=/usr/local/cuda \
+  $IMG
+"
+
+case $1 in
+    config)
+    hpccm --recipe=scripts/recipe.py | docker build -t $IMG -
+	rm -rf ${BUILD_DIR} || true
+	mkdir -p ${BUILD_DIR}
+	docker run $CMDS bash -c "set -ex && cd /rubigi/${BUILD_DIR} && CC=clang CXX=clang++ cmake /rubigi -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=/rubigi/${BUILD_DIR}"
+	;;
+    config-gcc)
+    hpccm --recipe=scripts/recipe.py | docker build -t $IMG -
+	rm -rf ${BUILD_DIR} || true
+	mkdir -p ${BUILD_DIR}
+	docker run $CMDS bash -c "set -ex && cd /rubigi/${BUILD_DIR} && CC=gcc CXX=g++ cmake /rubigi -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=/rubigi/${BUILD_DIR}"
+	;;
+    build)
+    hpccm --recipe=scripts/recipe.py | docker build -t $IMG -
+	docker run $CMDS bash -c "set -ex && cd /rubigi/${BUILD_DIR} && make VERBOSE=1 -j\$(nproc) && make install"
+	cp ${BUILD_DIR}/bin/* ${BUILD_DIR}
+	;;
+    check-format)
+    hpccm --recipe=scripts/recipe.py | docker build -t $IMG -
+	docker run $CMDS bash -c "set -ex && cd /rubigi/${BUILD_DIR} && make check-format"
+	;;
+    format)
+    hpccm --recipe=scripts/recipe.py | docker build -t $IMG -
+	docker run $CMDS bash -c "set -ex && cd /rubigi/${BUILD_DIR} && make format"
+	;;
+    tests)
+    hpccm --recipe=scripts/recipe.py | docker build -t $IMG -
+	docker run $CMDS bash -c "set -ex && cd /rubigi/${BUILD_DIR} && make test || { echo 'make test failed. Displaying log file:'; cat Testing/Temporary/LastTest.log; exit 1; }"
+	;;
+    nvlitmus)
+    hpccm --recipe=scripts/recipe.py | docker build -t $IMG -
+	docker run -it $CMDS bash -c "set -ex && /rubigi/${BUILD_DIR}/nvlitmus $2 $3 $4 $5"
+	;;
+    ce-setup)
+    hpccm --recipe=scripts/recipe.py | docker build -t $IMG -
+	rm -rf ${CE_DIR} || true
+	mkdir -p ${CE_DIR}/tmp ${CE_DIR}/.npm ${CE_DIR}/tmp/rubigi ${CE_DIR}/permalink-data
+	git clone https://github.com/compiler-explorer/compiler-explorer.git ${CE_DIR}/compiler-explorer || true
+	LDIR=$(pwd)
+	(
+	    cd ${CE_DIR}/compiler-explorer
+	    git checkout 4ca94205
+	    git apply ${LDIR}/patch/compiler-explorer.patch
+	)
+	;;
+    ce-serve)
+    hpccm --recipe=scripts/recipe.py | docker build -t $IMG -
+	docker run -p $PORT:10240 \
+	    -v $(pwd)/${CE_DIR}/permalink-data:/permalink-data \
+	    -v $(pwd)/${GRAPHS_DIR}:/graphs \
+	    -e NVLITMUS_OUTPUT_PATH=/graphs \
+	    -e NVLITMUS_SERVER="${NVLITMUS_SERVER}" \
+	    $CMDS bash -c 'set -ex && \
+	    (cd /rubigi/target/ce/compiler-explorer && EXTRA_ARGS="--language nvlitmus" PATH=$NVLITMUS_PREFIX:$PATH make dev)'
+	 ;;
+    *)
+	# Build & test gcc
+    hpccm --recipe=scripts/recipe.py | docker build -t $IMG -
+	./scripts/docker config-gcc
+	./scripts/docker build
+	./scripts/docker tests
+
+	# Build & test clang
+	./scripts/docker config
+	./scripts/docker build
+	./scripts/docker tests
+
+	# Build compiler-explorer & serve it (clang-version)
+	./scripts/docker config
+	./scripts/docker build
+	./scripts/docker ce-setup
+	./scripts/docker ce-serve
+    ;;
+esac

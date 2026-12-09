@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Missing comma.
+
+.global .tma.b1024 desc = ( elemtype = u16 box_dim = 2 );
+
+d0_b0_t0 () {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/tma_decl/tma_decl_missing_comma.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Expected ',', but received 'box_dim'
+// CHECK: .global .tma.b1024 desc = ( elemtype = u16 box_dim = 2 );
+// CHECK:                                                   ^
+// CHECK: on line 5, col 43

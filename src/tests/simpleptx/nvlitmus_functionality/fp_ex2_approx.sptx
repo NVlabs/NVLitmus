@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// ex2.approx.f32 computes 2^x; .approx is bounded-error.
+d0_b0_t0 {
+    mov.f32 r0, 3.0;
+    ex2.approx.f32 r1, r0;
+}
+forbid(r1 != 8.0)
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/fp_ex2_approx.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 8:r1 = 1090519040 }

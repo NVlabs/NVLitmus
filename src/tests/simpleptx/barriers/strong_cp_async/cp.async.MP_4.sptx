@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 data = flag = 0;
+
+.global .u32 g = 1;
+.shared::cta .u64 bar = 0;
+// fence.release.cta + release arrive publish [data] (delivered)
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 1;
+    barrier.cta.sync 0;
+    st.shared.u32 [data], 1;
+    fence.release.cta;
+    cp.async.ca.shared::cta.global.relaxed.cta [flag], [g], 4;
+    cp.async.mbarrier.arrive.shared.b64 [bar];
+    mbarrier.arrive.release.cta.shared.b64 _, [bar], 1;
+}
+
+d0_b0_t1() {
+    barrier.cta.sync 0;
+    mbarrier.try_wait.parity.acquire.cta.shared.b64 p, [bar], 0;
+    assume.eq.pred p, 1;
+    assert(ld.relaxed.cta.shared.u32 r1, [flag]; == 1);
+    assert(ld.shared.u32 r2, [data]; == 1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_cp_async/cp.async.MP_4.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 21:p = 1, line 22:r1 = 1, line 23:r2 = 1 }

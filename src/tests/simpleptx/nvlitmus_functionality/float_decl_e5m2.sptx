@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// .e5m2 (FP8, IEEE-style) decl: init-state global + in-function .reg, bits via b8.
+.global .e5m2 x = 1.0;
+d0_b0_t0() {
+    .reg .e5m2 f;
+    ld.global.b8 r0, [x];
+}
+forbid(r0 != 60)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/float_decl_e5m2.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 9:r0 = 60 }

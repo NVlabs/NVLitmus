@@ -1,0 +1,43 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+#include <cuda/barrier>
+#include <cuda/atomic>
+#include <cooperative_groups.h>
+
+#pragma nv_diag_suppress static_var_with_dynamic_init
+
+// OUTCOME: The assertion below fails because there is no loop to retry the try_wait on the success of p. It is possible to observe r1 == 0, which reads a=0 from the initial state.
+
+// RATIONALE: without a loop on the try_wait it is possible the program will fail on iteration 0 and so the write of the async op is not made visible to the original thread, meaning we may observe a == 0. Alternatively, the async store may succeed, in which case we can also observe a ==1. so the Assertion fails because a==1 is not the only outcome
+
+__device__ void d0_b0_t0() {
+    namespace cg = cooperative_groups;
+    cg::cluster_group cluster = cg::this_cluster();
+    __shared__ cuda::barrier<cuda::thread_scope_block> bar;
+    uint64_t *bar_ptr = cuda::device::barrier_native_handle(bar);
+    __shared__ int a;
+    init(&bar, 1);
+
+    cuda::ptx::st_async(&a, 1, bar_ptr);
+
+    uint64_t complete = cuda::ptx::mbarrier_arrive_expect_tx(
+        cuda::ptx::sem_release,
+        cuda::ptx::scope_cluster,
+        cuda::ptx::space_shared,
+        bar_ptr,
+        sizeof(int));
+
+    cuda::ptx::mbarrier_try_wait(
+        cuda::ptx::sem_acquire,
+        cuda::ptx::scope_cluster,
+        bar_ptr,
+        complete);
+
+    assert(a == 1); // fails - we may also observe a racy read of a == 0 or a == 1
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/cuda/barriers/mbarrier_async/st.async4.cu.fail
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 36 'assert(a == 1); // fails - we may also observe a racy read of a == 0 or a == 1'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 36:a = 0 }
+// CHECK: 2: { line 36:a = 1 }

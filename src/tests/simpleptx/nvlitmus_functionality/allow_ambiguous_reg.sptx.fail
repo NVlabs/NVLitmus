@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Test that allow fails when a register name appears in multiple threads.
+
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    ld.weak.u32 r0, [x];
+}
+
+d0_b0_t1 {
+    ld.weak.u32 r0, [x];
+}
+
+allow(r0 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_ambiguous_reg.sptx.fail --sptx
+// CHECK: [FAIL]: Assertion: 'allow(r0 == 0)'.
+// CHECK: Line: line 15.
+// CHECK: Problem: Register 'r0' in allow/forbid statement is ambiguous.
+// CHECK: Expected: Register used in exactly one thread.
+// CHECK: Actual: Found in both 'd0_b0_t0' and 'd0_b0_t1'.
+// CHECK: Fix: Use unique register names across threads referenced by allow/forbid.

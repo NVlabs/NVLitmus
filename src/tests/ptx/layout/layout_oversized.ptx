@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Oversized --layout is rejected.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .global .align 4 .u32 data;
+
+.visible .entry _Z2mpv()
+{
+    st.global.u32 [data], 1;
+    ret;
+}
+
+// RUN: nvlitmus --all --ptx --succinct --layout 3000000000threads ../src/tests/ptx/layout/layout_oversized.ptx
+// CHECK: [FAIL]: Problem: the --layout threads-per-block count is not a usable size.
+// CHECK: Expected: an integer in 1..2147483647.
+// CHECK: Actual: 3000000000.
+// CHECK: Fix: give e.g. --layout 2blocks_2threads.

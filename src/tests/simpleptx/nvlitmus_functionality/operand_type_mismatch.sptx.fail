@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// `ld.u32 r0, r1;` gives a register where an address [a] is required -> generic error.
+.global .u32 x = 0;
+d0_b0_t0() {
+    ld.u32 r0, r1;
+}
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/operand_type_mismatch.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Unknown or unsupported PTX instruction 'ld.u32 r0, r1;' on line 6, col 5.
+// CHECK:     ld.u32 r0, r1;
+// CHECK:     ^

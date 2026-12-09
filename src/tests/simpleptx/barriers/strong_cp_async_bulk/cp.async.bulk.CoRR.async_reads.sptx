@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// CoRR pattern
+.shared::cta .u32 in = 1;
+.shared::cta .u32 out0 = out1 = 0;
+.global .u32 x = 0;
+.shared::cta .u64 b0 = 0;
+
+// Thread 0 GPU 0: writer
+d0_b0_t0() {
+    cp.async.bulk.global.shared::cta.bulk_group.relaxed.sys.u32 [x], [in], 4;
+}
+
+// Thread 1 GPU 1: reader
+d1_b0_t0() {
+    mbarrier.init.shared.b64 [b0], 1;
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 complete, [b0], 4;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.relaxed.sys.b32 [out0], [x], 4, [b0];
+    // Wait on the barrier (acquire required to order Rx of prior op before Rx of next async op)
+    mbarrier.try_wait.acquire.cta.shared.b64 p0, [b0], complete;
+    assume.eq.pred p0, 1;
+
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 complete, [b0], 4;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.relaxed.sys.b32 [out1], [x], 4, [b0];
+    mbarrier.try_wait.acquire.cta.shared.b64 p1, [b0], complete;
+    assume.eq.pred p1, 1;
+
+    assume(ld.weak.shared.u32 r0, [out0]; == 1);
+    assert(ld.weak.shared.u32 r1, [out1]; == 1); // if this does not read 1, then we dont have coRR
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_cp_async_bulk/cp.async.bulk.CoRR.async_reads.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 21:p0 = 1, line 26:p1 = 1, line 28:r0 = 1, line 29:r1 = 1 }

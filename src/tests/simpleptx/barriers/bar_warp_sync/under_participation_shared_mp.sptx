@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Expected: PASS (with under-participation warning).
+//
+// MP through shared memory where t1 (a member of mask 0x7) exits
+// before reaching the barrier. PTX semantics let an exited thread
+// satisfy bar.warp.sync, so the MP still works: t2 reads x=42 via
+// release-acquire ordering between t0 and t2.
+.shared .u32 x = 0;
+
+d0_b0_t0() {
+    st.shared.u32 [x], 42;
+    bar.warp.sync 0x7;
+}
+
+d0_b0_t1() {}
+
+d0_b0_t2() {
+    bar.warp.sync 0x7;
+    assert(ld.shared.u32 r, [x]; == 42);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/bar_warp_sync/under_participation_shared_mp.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 20:r = 42 }

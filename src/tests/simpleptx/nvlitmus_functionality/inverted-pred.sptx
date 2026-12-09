@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// This test ensures we support inverted predicates of the form @!p
+
+d0_b0_t0 () {
+   .reg .pred p;
+    mov.u32 r0, 1;
+    mov.u32 r1, 0;
+    setp.eq.u32 p, r0, 0;
+    @!p mov.u32 r1, 1;
+    assert.eq.u32 r1, 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/inverted-pred.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 11:r1 = 1 }

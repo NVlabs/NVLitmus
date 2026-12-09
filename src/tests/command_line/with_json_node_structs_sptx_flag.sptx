@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Richer node attributes in the --json graph, exercised by the cluster tensor
+// MP example (it has every kind): fence memory order (acquire/release), the
+// single proxy field (Generic/Async/Tensormap), the from->to proxy direction on
+// proxy fences, the mbarrier struct, and the tensormap (TMA) descriptor struct.
+// This file only carries the RUN/CHECK harness; it runs nvlitmus on that example.
+d0_b0_t0 { }
+
+// Emit a sorted-unique (C-locale) set of normalised facts and assert each kind
+// of node attribute is present. Numeric struct fields are folded to "N" so the
+// check pins the struct *shape*.
+// RUN: sh -c 'd=$(mktemp -d); NVLITMUS_OUTPUT_PATH="$d" nvlitmus --all --experimental --json src/tests/simpleptx/barriers/cp_async_bulk_tensor/cp.async.bulk.tensor.mbarrier.cluster.MP.sptx --sptx >/dev/null 2>&1; cat "$d"/*.json > "$d/all"; { sed -nE "s/.*\"type\": \"fence\".*\"ordering\": \"([a-z]*)\".*/forder \1/p" "$d/all"; sed -nE "s/.*\"from_proxy\": \"([^\"]*)\".*\"to_proxy\": \"([^\"]*)\".*/fproxy \1 -> \2/p" "$d/all"; grep -oE "\"proxy\": \"[A-Za-z]*\"" "$d/all"; grep -oE "mbarrier data: \{[^}]*\}" "$d/all" | sed -E "s/-?[0-9]+/N/g"; grep -oE "TMA descriptor: \{[^}]*\}" "$d/all" | sed -E "s/-?[0-9]+/N/g"; } | LC_ALL=C sort -u; rm -rf "$d"'
+// CHECK: "proxy": "AsyncProxy"
+// CHECK: "proxy": "TensormapProxy"
+// CHECK: TMA descriptor: { vaddr:
+// CHECK: forder acquire
+// CHECK: forder release
+// CHECK: fproxy GenericProxy -> TensormapProxy
+// CHECK: mbarrier data: {p:N, a:N, t:N, e:N}

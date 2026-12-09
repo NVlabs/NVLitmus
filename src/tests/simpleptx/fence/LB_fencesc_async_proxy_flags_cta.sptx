@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// LB within one CTA with async-proxy flags: within its CTA fence.sc also
+// orders async-proxy accesses, so r0 == 1 && r1 == 1 is forbidden.
+.global .u32 f1 = 0;
+.global .u32 f2 = 0;
+
+d0_b0_t0() {
+    ld.relaxed.proxy::async.cta.u32 r0, [f2];
+    fence.sc.cta;
+    st.relaxed.proxy::async.cta.u32 [f1], 1;
+}
+
+d0_b0_t1() {
+    ld.relaxed.proxy::async.cta.u32 r1, [f1];
+    fence.sc.cta;
+    st.relaxed.proxy::async.cta.u32 [f2], 1;
+}
+
+forbid(r0 == 1 && r1 == 1)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/fence/LB_fencesc_async_proxy_flags_cta.sptx --sptx
+// CHECK-NOT: Sanity check 'Program has data races.'
+// CHECK: Permitted: 3
+// CHECK: 1: { line 20:r0 = 0, line 20:r1 = 0 }
+// CHECK: 2: { line 20:r0 = 0, line 20:r1 = 1 }
+// CHECK: 3: { line 20:r0 = 1, line 20:r1 = 0 }

@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// elemtype given as a type name (with or without a leading '.') is the same
+// as its numeric code: s64 is 5, bf16 is 10.
+
+.global .tma.b1024 by_name = ( elemtype = s64 );
+.global .tma.b1024 by_code = ( elemtype = 5 );
+.global .tma.b1024 dotted = ( elemtype = .bf16 );
+.global .tma.b1024 dotted_code = ( elemtype = 10 );
+
+d0_b0_t0() {
+}
+
+forbid(by_name != by_code || dotted != dotted_code)
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/barriers/tma_decl/tma_decl_elemtype_name.sptx --sptx
+// CHECK: [PASS]: All sanity checks succeeded.
+// CHECK: [PASS]: Bad outcome is not observable.
+// CHECK: [PASS]: All user checks succeeded.

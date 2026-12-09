@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Forbid a reachable state: r0==1 is always observed because flag
+// is always written to 1 and the while loop waits for it.
+
+.global .u32 flag = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [flag], 1;
+}
+
+d0_b0_t1 {
+    while(ld.weak.u32 r0, [flag]; == 0);
+}
+
+forbid(r0 == 1)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/forbid_fail.sptx.fail --sptx
+// CHECK: [FAIL]: assertion: line 16 'forbid(r0 == 1)'
+// CHECK: Permitted: 1
+// CHECK: 1: { line 16:r0 = 1 }

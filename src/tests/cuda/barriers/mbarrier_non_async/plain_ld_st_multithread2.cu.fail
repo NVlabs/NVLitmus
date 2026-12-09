@@ -1,0 +1,49 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+#include <cuda/barrier>
+#include <cuda/atomic>
+
+#pragma nv_diag_suppress static_var_with_dynamic_init
+
+// OUTCOME: The assertion fails, either a==0 or a==1 is allowed, ie the test is racy as thread 1 does not arrive
+
+// RATIONALE: This is the incorrect use of mbarrier with plain loads and stores in the same block/CTA. Thread 0 arrives and waits, and then reads the shared value a. Thread 1 stores to a and uses mbarrier arrive/try_wait to loop until completion before BUT DOES NOT ARRIVE at the barrier.
+
+__device__ void test_2threads() {
+    __shared__ cuda::barrier<cuda::thread_scope_block> bar;
+    uint64_t *bar_ptr = cuda::device::barrier_native_handle(bar);
+    __shared__ int a;
+    if (threadIdx.x == 0) {
+        a = 0; // Initial value of a
+        init(&bar, 1);
+    }
+    __syncthreads();
+
+    if (threadIdx.x == 0) {
+        cuda::ptx::barrier_cluster_arrive();
+        cuda::ptx::barrier_cluster_wait();
+        assert(a == 1); // FAIL
+    }
+
+    if (threadIdx.x == 1) {
+        a = 1;
+        uint64_t complete = cuda::ptx::mbarrier_arrive(
+            cuda::ptx::sem_release,
+            cuda::ptx::scope_cta,
+            cuda::ptx::space_shared,
+            bar_ptr,
+            1);
+
+        while(!cuda::ptx::mbarrier_try_wait(
+            cuda::ptx::sem_acquire,
+            cuda::ptx::scope_cta,
+            bar_ptr,
+            complete));
+    }
+}
+// RUN: nvlitmus --all --succinct ../src/tests/cuda/barriers/mbarrier_non_async/plain_ld_st_multithread2.cu.fail
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 25 'assert(a == 1); // FAIL'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 25:a = 0, line 28:a = 0 }
+// CHECK: 2: { line 25:a = 1, line 28:a = 0 }

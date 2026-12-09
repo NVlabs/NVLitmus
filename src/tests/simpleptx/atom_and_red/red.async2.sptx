@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .s32 a = 2;
+// red.async release with no completion mechanism: load can observe pre-add or post-add.
+d0_b0_t0() {
+    mov.s32 %r1, 0;
+    red.async.release.gpu.add.s32  [a], 1;
+    ld.acquire.sys.shared.s32 %r1, [a];
+    permit.eq.s32 %r1, 2;
+    permit.eq.s32 %r1, 3;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/atom_and_red/red.async2.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK: 1: { line 10:%r1 = 2, line 9:%r1 = 2 }
+// CHECK: 2: { line 10:%r1 = 3, line 9:%r1 = 3 }

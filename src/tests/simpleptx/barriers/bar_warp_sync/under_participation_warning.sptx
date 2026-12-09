@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Expected: PASS (with under-participation warning).
+//
+// t0 calls bar.warp.sync 0x3 (mask names lanes 0 and 1) but t1 has
+// no body (it exits immediately). Barriers waiting only on exited threads
+// are released (PTX ISA 9.4, exit), so this is not a hard error — only a warning.
+
+d0_b0_t0() {
+    bar.warp.sync 0x3;
+}
+
+d0_b0_t1() {}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/bar_warp_sync/under_participation_warning.sptx --sptx
+// CHECK: Permitted: 0

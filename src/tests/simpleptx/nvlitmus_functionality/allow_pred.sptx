@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// allow/forbid compare a .pred register as a 1-bit value.
+.shared::cta .b64 bar = 0;
+
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 1;
+    mbarrier.arrive.release.cta.shared.b64 st0, [bar], 1;
+    mbarrier.try_wait.parity.acquire.cta.shared.b64 p, [bar], 0;
+}
+
+allow(p == 1)
+forbid(p == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_pred.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK-NEXT: 1: { line 12:p = 1, line 13:p = 1 }

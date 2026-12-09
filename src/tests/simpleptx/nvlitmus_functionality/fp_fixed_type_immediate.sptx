@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// ex2 and lg2 carry their type in the opcode, so
+// a float literal immediate must still be recognised.
+d0_b0_t0 {
+    ex2.approx.f32 r1, 3.0;
+    lg2.approx.f32 r2, 8.0;
+}
+allow(r1 == 8.0 && r2 == 3.0)
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/fp_fixed_type_immediate.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 9:r1 = 1090519040, line 9:r2 = 1077936128 }

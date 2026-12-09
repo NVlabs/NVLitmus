@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// CoWW — well-synced variant with mbarrier wait.
+.shared::cta .u32 s = 0;
+.shared::cta .u64 bar = 0;
+d0_b0_t0 {
+    mbarrier.init.shared.b64 [bar], 1;
+    st.async.relaxed.cta.shared::cluster.mbarrier::complete_tx::bytes.u32  [s], 2, [bar];
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 4;
+    mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    assume.eq.pred p, 1;
+    st.shared.u32 [s], 1;
+}
+
+forbid(s == 2)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_st_async/st.async.CoWW_4.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 11:p = 1, s = 1 }

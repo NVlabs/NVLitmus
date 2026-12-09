@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// tensormap.replace is a weak memory operation on the whole tensor-map, so
+// two threads replacing different fields of the same descriptor without
+// synchronisation race, even though the fields do not overlap.
+.global .tma.b1024 desc = ( elemtype = u8 );
+
+d0_b0_t0() {
+    tensormap.replace.tile.box_dim.global.b1024.b32 [desc], 0, 7;
+}
+
+d0_b0_t1() {
+    tensormap.replace.tile.global_dim.global.b1024.b32 [desc], 0, 4;
+}
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/barriers/tensormap/tensormap.replace_race.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: [FAIL]: Non-benign race detected between:
+// CHECK: i0_w: thread d0_g0_c0_b0_t0:line 9 'tensormap.replace.tile.box_dim.global.b1024.b32 [desc], 0, 7;' and
+// CHECK: i1_w: thread d0_g0_c0_b0_t1:line 13 'tensormap.replace.tile.global_dim.global.b1024.b32 [desc], 0, 4;'

@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Tests Store Buffering pattern in same block: each thread writes to one variable then reads from another
+.global .u32 x = 0;
+.global .u32 y = 0;
+
+d0_b0_t0() {
+    mov.u32 r0, 0;
+    st.release.sys.u32 [x], 1;
+    ld.acquire.sys.u32 r0, [y];
+    assume.eq.u32 r0, 0;
+    ret;
+}
+
+d0_b0_t1() {
+    mov.u32 r0, 0;
+    st.release.sys.u32 [y], 1;
+    ld.acquire.sys.u32 r0, [x];
+    permit.eq.u32 r0, 0;
+    ret;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/simple_shapes/SB_sb.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK: 1: { line 11:r0 = 0, line 19:r0 = 0 }
+// CHECK: 2: { line 11:r0 = 0, line 19:r0 = 1 }

@@ -1,0 +1,9 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX ISA 9.4, red: red{...}{.global}.add{.L2::cache_hint}.v4.f32 (sm_90+). Vector red not supported by rubigi.
+d0_b0_t0() {
+    red.relaxed.gpu.global.add.v4.f32 [a], {r1, r2, r3, r4};
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/unimplemented/red_vector/red.add.v4.f32.sptx.fail --sptx
+// CHECK: Parser Error! Unknown or unsupported PTX instruction

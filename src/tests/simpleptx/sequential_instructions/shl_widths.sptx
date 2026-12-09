@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// shl.b16 and shl.b64 take a 32-bit amount, clamped to the width.
+d0_b0_t0 {
+    .reg .b16 h<2>;
+    .reg .b64 d<3>;
+    mov.b16 h0, 1;
+    mov.u32 r0, 65537;
+    shl.b16 h1, h0, r0;
+    mov.b64 d0, 1;
+    shl.b64 d1, d0, 3;
+    mov.u32 r1, 40;
+    shl.b64 d2, d0, r1;
+}
+allow(h1 == 0 && d1 == 8 && d2 == 1099511627776)
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/sequential_instructions/shl_widths.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 15:d1 = 8, line 15:d2 = 1099511627776, line 15:h1 = 0 }

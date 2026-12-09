@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared .u32 flag = 0;
+.shared .u64 bar = 0;
+// OUTCOME: The program correctly fails as no scope is provided
+// RATIONALE: st.async.{sem} ops also require a scope
+d0_b0_t0 {
+    st.async.release.shared::cluster.mbarrier::complete_tx::bytes.u32  [flag], 1, [bar];
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_st_async/st.async.no_scope.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'st.async.release.shared::cluster.mbarrier::complete_tx::bytes.u32  [flag], 1, [bar];'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 8.
+// CHECK: Problem: strong st.async scope modifier not set.
+// CHECK: Expected: for strong async ops the scope modifier must be set.
+// CHECK: Actual: modifier is not set.
+// CHECK: Fix: Add scope modifier.

@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// tests error message of bad instruction parsing
+d0_b0_t0 () {
+    foo.u32 r0, x;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/bad_instr.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Unknown or unsupported PTX instruction 'foo.u32 r0, x;' on line 5, col 5.
+// CHECK:     foo.u32 r0, x;
+// CHECK:     ^

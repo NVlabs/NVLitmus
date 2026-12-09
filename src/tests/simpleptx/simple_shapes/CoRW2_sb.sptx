@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Tests CoRW pattern: t0 reads x then writes x=1
+.global .u32 x;
+
+d0_b0_t0() {
+    ld.acquire.sys.u32 r0, [x];
+    st.release.sys.u32 [x], 1;
+    ld.acquire.sys.u32 r1, [x];
+    assume.eq.u32 r0, 2;
+    assert.ne.u32 r1, 2;
+    ret;
+}
+
+d0_b0_t1() {
+    st.release.sys.u32 [x], 2;
+    ret;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/simple_shapes/CoRW2_sb.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 10:r0 = 2, line 11:r1 = 1 }

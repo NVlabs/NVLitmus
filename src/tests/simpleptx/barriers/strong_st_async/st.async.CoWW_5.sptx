@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Well-synced single-thread CoWW: a try_wait after each async write
+// forces the two writes to be coherence-ordered.
+.shared::cta .u32 x = 0;
+.shared::cta .u64 bar1 = 0;
+.shared::cta .u64 bar2 = 0;
+d0_b0_t0 {
+    mbarrier.init.shared.b64 [bar1], 1;
+    mbarrier.init.shared.b64 [bar2], 1;
+    st.async.relaxed.cta.shared::cluster.mbarrier::complete_tx::bytes.u32  [x], 1, [bar1];
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 c1, [bar1], 4;
+    mbarrier.try_wait.acquire.cta.shared.b64 p1, [bar1], c1;
+    assume.eq.pred p1, 1;
+    st.async.relaxed.cta.shared::cluster.mbarrier::complete_tx::bytes.u32  [x], 2, [bar2];
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 c2, [bar2], 4;
+    mbarrier.try_wait.acquire.cta.shared.b64 p2, [bar2], c2;
+    assume.eq.pred p2, 1;
+}
+
+forbid(x == 1)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_st_async/st.async.CoWW_5.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 14:p1 = 1, line 18:p2 = 1, x = 2 }

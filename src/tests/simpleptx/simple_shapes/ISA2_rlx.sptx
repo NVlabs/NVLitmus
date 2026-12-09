@@ -1,0 +1,32 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 data = 0;
+.global .u32 flag1 = 0;
+.global .u32 flag2 = 0;
+
+// ISA2 with a relaxed middle store (line 18): racy, so data may read 0 or 42.
+
+d0_b0_t0() {
+  st.weak.u32 [data], 42;
+  st.release.cta.u32 [flag1], 1;
+}
+
+d0_b0_t1() {
+  ld.acquire.cta.u32 r1, [flag1];
+  assume.eq.u32 r1, 1;
+
+  st.relaxed.cta.u32 [flag2], 1;
+}
+
+d0_b0_t3() {
+  ld.acquire.cta.u32 r2, [flag2];
+  assume.eq.u32 r2, 1;
+
+  permit(ld.weak.u32 r3, [data]; == 0|42);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/simple_shapes/ISA2_rlx.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 16:r1 = 1, line 23:r2 = 1, line 25:r3 = 0 }
+// CHECK: 2: { line 16:r1 = 1, line 23:r2 = 1, line 25:r3 = 42 }

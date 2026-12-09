@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Generated from scripts/templates/CoRW1.template.sptx
+// Coherent Read Write (CoRW1) Test
+// Operates on 1 shared variable of type u32, which are zero-initialised
+// The first thread
+// Does a weak read of data into register r0
+// Has a release fence
+// Does a weak write of 1 to data
+// The assertions check if r0 == 1
+
+
+.global .u32 data = 0;
+
+d0_b0_t0 {
+    ld.weak.u32 r0, [data];
+    fence.release.sys;
+    st.weak.u32 [data], 1;
+}
+
+forbid(r0 == 1)
+// RUN: nvlitmus --all --succinct ../src/tests/generated/simpleptx/CoRW1/CoRW1_ldweak_frel_stweak.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 21:r0 = 0 }

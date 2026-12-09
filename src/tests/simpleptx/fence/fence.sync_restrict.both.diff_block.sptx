@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// MP across CTAs, both sync_restrict fences: shared data restricted, global flag ordered; bad outcome forbidden.
+.global .u32 flag = 0;
+.shared::cta .u32 data = 0;
+
+d0_b0_t0() {
+    st.relaxed.cta.shared::cta.u32 [data], 42;
+    fence.release.sync_restrict::shared::cta.cluster;
+    st.relaxed.cluster.u32 [flag], 1;
+}
+
+d0_b1_t0() {
+    ld.relaxed.cluster.u32 r0, [flag];
+    fence.acquire.sync_restrict::shared::cluster.cluster;
+    mapa.shared::cluster.u32 mdata, data, 0;
+    ld.relaxed.cluster.shared::cluster.u32 r1, [mdata];
+}
+
+forbid(r0 == 1 && r1 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/fence/fence.sync_restrict.both.diff_block.sptx --sptx
+// CHECK: Permitted: 3
+// CHECK: 1: { line 20:r0 = 0, line 20:r1 = 0 }
+// CHECK: 2: { line 20:r0 = 0, line 20:r1 = 42 }
+// CHECK: 3: { line 20:r0 = 1, line 20:r1 = 42 }

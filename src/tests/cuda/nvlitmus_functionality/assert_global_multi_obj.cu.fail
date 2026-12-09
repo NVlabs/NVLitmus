@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+#include <cuda/atomic>
+
+// Tests that CUDA assert() correctly resolves multiple global objects
+// in a single thread.
+__device__ cuda::atomic<int> x = 0;
+__device__ cuda::atomic<int> y = 0;
+
+__device__ void d0_b0_t0() {
+    x = 1;
+    y = 2;
+    cuda::atomic_thread_fence(cuda::memory_order_release);
+
+    assert(x == 1);
+    assert(y == 2);
+    assert(x != 1 && y == 2);
+}
+// RUN: nvlitmus --all --succinct ../src/tests/cuda/nvlitmus_functionality/assert_global_multi_obj.cu.fail
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 17 'assert(x != 1 && y == 2);'
+// CHECK: Permitted: 1
+// CHECK: 1: { line 15:x = 1, line 16:y = 2, line 17:x = 1, line 17:y = 0 }

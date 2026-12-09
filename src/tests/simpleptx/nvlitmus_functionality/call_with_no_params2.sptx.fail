@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A call to an arbitrary function, even with a param-list, is not supported and is rejected.
+d0_b0_t0 {
+    call.uni
+    foo,
+    (
+    param0,
+    param1,
+    param2,
+    param3,
+    param4);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/call_with_no_params2.sptx.fail --sptx
+// CHECK: [FAIL]: Code path not implemented!
+// CHECK: Instruction: 'call.uni
+// CHECK:     foo,
+// CHECK:     (
+// CHECK:     param0,
+// CHECK:     param1,
+// CHECK:     param2,
+// CHECK:     param3,
+// CHECK:     param4);'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 5.
+// CHECK: Problem: Arbitrary function calls are not supported.
+// CHECK: Expected: __assertfail, __assert_fail, or __permit functions.
+// CHECK: Actual: function 'foo'.
+// CHECK: Fix: Inline your code.

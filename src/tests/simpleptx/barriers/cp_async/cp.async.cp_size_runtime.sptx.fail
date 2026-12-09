@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// cp-size must be a constant, so one loaded at run time is rejected.
+.shared::cta .u32 a[4];
+.global .u32 g[4];
+.global .u32 n = 16;
+
+d0_b0_t0() {
+    ld.global.u32 %r0, [n];
+    cp.async.ca.shared::cta.global [a], [g], %r0;
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/barriers/cp_async/cp.async.cp_size_runtime.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'cp.async.ca.shared::cta.global [a], [g], %r0;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 10.
+// CHECK: Problem: cp-size must be a constant.
+// CHECK: Expected: cp-size is a constant.
+// CHECK: Actual: cp-size is '%r0'.
+// CHECK: Fix: Use 4, 8 or 16.

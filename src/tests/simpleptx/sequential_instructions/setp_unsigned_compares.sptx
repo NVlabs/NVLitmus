@@ -1,0 +1,40 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// setp's lo, ls, hi and hs are lower, lower-or-same, higher and
+// higher-or-same on unsigned values (PTX ISA 9.4, setp), so 5 is
+// lower than 0xfffffffb.
+
+d0_b0_t0 {
+    mov.u32 r1, 5;
+    mov.u32 r2, 0xfffffffb;
+    setp.lo.u32 p1, r1, r2;
+    setp.ls.u32 p2, r2, r2;
+    setp.hi.u32 p3, r1, r2;
+    setp.hs.u32 p4, r1, r2;
+    mov.u64 rd1, 7;
+    mov.u64 rd2, 0x8000000000000000;
+    setp.hi.u64 p5, rd2, rd1;
+    setp.hs.and.u64 p6, rd1, rd1, p5;
+    setp.lo.or.u64 p7, rd2, rd1, p3;
+    setp.ls.u64 p8, rd2, rd1;
+    selp.u32 r3, 1, 0, p1;
+    selp.u32 r4, 1, 0, p2;
+    selp.u32 r5, 1, 0, p3;
+    selp.u32 r6, 1, 0, p4;
+    selp.u32 r7, 1, 0, p5;
+    selp.u32 r8, 1, 0, p6;
+    selp.u32 r9, 1, 0, p7;
+    selp.u32 r10, 1, 0, p8;
+    assert.eq.u32 r3, 1;
+    assert.eq.u32 r4, 1;
+    assert.eq.u32 r5, 0;
+    assert.eq.u32 r6, 0;
+    assert.eq.u32 r7, 1;
+    assert.eq.u32 r8, 1;
+    assert.eq.u32 r9, 0;
+    assert.eq.u32 r10, 0;
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/sequential_instructions/setp_unsigned_compares.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 28:r3 = 1, line 29:r4 = 1, line 30:r5 = 0, line 31:r6 = 0, line 32:r7 = 1, line 33:r8 = 1, line 34:r9 = 0, line 35:r10 = 0 }

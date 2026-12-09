@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// allow/forbid: a literal that does not fit in the width of the operand is
+// rejected.
+.global .u8 a = 0;
+
+d0_b0_t0() {
+    ld.weak.u8 r0, [a];
+}
+
+allow(r0 == 256)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_literal_too_wide_unsigned.sptx.fail --sptx
+// CHECK: [FAIL]: Line: line 11.
+// CHECK-NEXT: Problem: Literal '256' does not fit in the 8-bit operand.
+// CHECK-NEXT: Expected: a literal that fits in the operand's width.
+// CHECK-NEXT: Actual: '256'.
+// CHECK-NEXT: Fix: use a smaller literal.

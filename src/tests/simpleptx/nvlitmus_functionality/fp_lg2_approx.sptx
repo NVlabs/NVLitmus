@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// lg2.approx.ftz.f32 computes log2(x); cvt.rpi then rounds up, so ceil(log2(1024)) = 10.
+d0_b0_t0 {
+    mov.u32 r0, 1024;
+    cvt.rn.f32.u32 r1, r0;
+    lg2.approx.ftz.f32 r2, r1;
+    cvt.rpi.u32.f32 r3, r2;
+}
+allow(r2 == 10.0 && r3 == 10)
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/fp_lg2_approx.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 10:r2 = 1092616192, line 10:r3 = 10 }

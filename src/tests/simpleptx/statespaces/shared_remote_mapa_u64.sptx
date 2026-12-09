@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// mapa.shared::cluster.u64 gives the shared address that
+// mapa.shared::cluster.u32 gives, in a 64-bit register (PTX ISA 9.4, mapa).
+.shared::cta .u32 x = 0;
+
+d0_b0_t0() {
+    mov.u32 a, x;
+    cvt.u64.u32 a64, a;
+    mapa.shared::cluster.u32 m, a, 1;
+    cvt.u64.u32 w, m;
+    mapa.shared::cluster.u64 v, x, 1;
+    mapa.shared::cluster.u64 r, a64, 1;
+    setp.eq.u64 p, v, w;
+    setp.eq.u64 q, r, w;
+    assert.eq.pred p, 1;
+    assert.eq.pred q, 1;
+}
+
+d0_b1_t0() {
+    mov.u32 r0, 0;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/statespaces/shared_remote_mapa_u64.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 16:p = 1, line 17:q = 1 }

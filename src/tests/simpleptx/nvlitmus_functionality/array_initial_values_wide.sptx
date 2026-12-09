@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Each element of a .u16, .u32 or .u64 array initializer keeps its width.
+.global .u16 halves[2] = {0xabcd, 1};
+.global .u32 words[3] = {0x12345678, 0xffffffff, 7};
+.global .u64 longs[2] = {0x123456789abcdef0, 2};
+
+d0_b0_t0 {
+    ld.weak.u16 r0, [halves];
+    ld.weak.u16 r1, [halves+2];
+    ld.weak.u32 r2, [words];
+    ld.weak.u32 r3, [words+4];
+    ld.weak.u32 r4, [words+8];
+    ld.weak.u64 r5, [longs];
+    ld.weak.u64 r6, [longs+8];
+}
+allow(r0 == 0xabcd && r1 == 1 && r2 == 0x12345678 && r3 == 0xffffffff && r4 == 7 && r5 == 0x123456789abcdef0 && r6 == 2)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/array_initial_values_wide.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 17:r0 = 43981, line 17:r1 = 1, line 17:r2 = 305419896, line 17:r3 = 4294967295, line 17:r4 = 7, line 17:r5 = 1311768467463790320, line 17:r6 = 2 }

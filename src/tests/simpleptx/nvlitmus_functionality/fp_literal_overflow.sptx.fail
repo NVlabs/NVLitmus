@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// An out-of-range decimal FP literal (overflow) is rejected.
+.global .f32 x = 1e999;
+d0_b0_t0() {
+    ld.global.b32 r0, [x];
+}
+allow(r0 == r0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/fp_literal_overflow.sptx.fail --sptx
+// CHECK: [FAIL]: Problem: malformed or out-of-range FP literal '1e999'.
+// CHECK: Expected: a well-formed decimal float (e.g. 1.0, -2.5, 1e-3).
+// CHECK: Actual: '1e999'.
+// CHECK: Fix: remove trailing characters or use an in-range value.

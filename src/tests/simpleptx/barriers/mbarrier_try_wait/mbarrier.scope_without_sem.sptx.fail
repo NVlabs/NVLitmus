@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .b64 bar = 0;
+
+d0_b0_t0() {
+    mbarrier.arrive.cta.shared.b64 state, [bar];
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_try_wait/mbarrier.scope_without_sem.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error!
+// CHECK: Instruction: 'mbarrier.arrive.cta.shared.b64 state, [bar];'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 6.
+// CHECK: Problem: The .sem and .scope modifiers must be specified together.
+// CHECK: Expected: both modifiers to be specified, or both modifiers to be omitted.
+// CHECK: Actual: only the '.scope' modifier was specified.
+// CHECK: Fix: Add the '.sem' modifier, or remove the '.scope' modifier.

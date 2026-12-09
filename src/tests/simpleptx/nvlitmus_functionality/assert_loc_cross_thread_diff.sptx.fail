@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Two threads assert on the same location with different expected values.
+// x=1 satisfies thread 0's assert but violates thread 1's.
+.global .u32 x = 0;
+d0_b0_t0() {
+    st.weak.u32 [x], 1;
+    assert.eq.u32 x, 1;
+}
+d0_b0_t1() {
+    assert.eq.u32 x, 2;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/assert_loc_cross_thread_diff.sptx.fail --sptx
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t1:line 11 'assert.eq.u32 x, 2;'
+// CHECK: Permitted: 1
+// CHECK: 1: { x = 1 }

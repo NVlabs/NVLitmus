@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// To do any work with the TMA we need a tensor and a tensormap descriptor
+// The simplest way to set up a descriptor (at the PTX level) is to use tensormap.replace
+
+// 1d tensors supported only - should see unimplemented error if rank>0
+.shared::cta .u8 tensor[2] = {1,2}; // assume we have a 1d tensor
+.global .b1024 descriptor = 0;
+
+d0_b0_t0() {
+    tensormap.replace.tile.rank.global.b1024.b32 [descriptor], 1;
+}
+//[FAIL]: Assertion failed: one_d_tensor_only
+//Instruction 'tensormap.replace.tile.rank.global.b1024.b32 [descriptor], 1;' on thread d0_g0_c0_b0_t0:line 11.
+//tensormap.replace rank > 0 is unimplemented.
+//Expected: rank is 0. Actual: rank is '#x0000000000000001'.
+//Fix: Ensure rank is 0.
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/tensormap/tensormap.replace_init4.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'tensormap.replace.tile.rank.global.b1024.b32 [descriptor], 1;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 11.
+// CHECK: Problem: tensormap.replace rank > 0 is unimplemented.
+// CHECK: Expected: rank is 0 (a 1-D tensor).
+// CHECK: Actual: rank is 1.
+// CHECK: Fix: Use rank 0.

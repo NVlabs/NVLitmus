@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Tests coherence by writing two values to x and verifying the last write is observed
+.global .u32 x = 0;
+
+d0_b0_t0() {
+    st.release.sys.u32 [x], 1;
+    st.release.sys.u32 [x], 2;
+    assert(ld.acquire.sys.u32 r0, [x]; == 2);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/scopes/CoWW.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 9:r0 = 2 }

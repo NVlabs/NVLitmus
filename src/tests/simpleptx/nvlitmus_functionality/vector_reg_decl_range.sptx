@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// `.reg .vN <N>` range-suffix declaration with aggregate-name vector load.
+.global .u32 buf[4] = { 11, 22, 33, 44 };
+
+d0_b0_t0 {
+    .reg .v2 .u32 vec<2>;
+    ld.weak.v2.u32 vec0, [buf];
+    ld.weak.v2.u32 vec1, [buf+8];
+}
+
+allow(vec0 == 11 && vec1 == 33)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/vector_reg_decl_range.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 12:vec0 = 11, line 12:vec1 = 33 }

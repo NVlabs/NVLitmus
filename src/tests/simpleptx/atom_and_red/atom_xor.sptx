@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 data = 0;
+
+d0_b0_t0() {
+    atom.acq_rel.gpu.xor.b32 r0, [data], 3;
+    assert.eq.u32 r0, 0;
+    assert(ld.relaxed.gpu.u32 r1, [data]; == 3);
+
+    atom.acq_rel.gpu.xor.b32 r2, [data], 3;
+    assert.eq.u32 r2, 3;
+    assert(ld.relaxed.gpu.u32 r3, [data]; == 0);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/atom_and_red/atom_xor.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 11:r2 = 3, line 12:r3 = 0, line 7:r0 = 0, line 8:r1 = 3 }

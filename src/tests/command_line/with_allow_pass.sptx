@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Test non-succinct output when an allow statement passes.
+.global .u32 data = flag = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [data], 1;
+    st.weak.u32 [flag], 1;
+}
+
+d0_b0_t1 {
+    while(ld.weak.u32 r0, [flag]; == 0);
+    ld.weak.u32 r1, [data];
+}
+
+allow(r0 == 1 && r1 == 0)
+
+// RUN: nvlitmus --drc --experimental ../src/tests/command_line/with_allow_pass.sptx --sptx
+// CHECK: [PASS]: All sanity checks succeeded.
+// CHECK: User check on assertion: line 16 'allow(r0 == 1 && r1 == 0)'
+// CHECK: [PASS]: Expected outcome { r0 = 1, r1 = 0 } is observable.
+// CHECK: [PASS]: All user checks succeeded.

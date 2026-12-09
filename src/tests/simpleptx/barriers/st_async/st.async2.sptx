@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .s32 a = 0;
+.shared::cta .s32 bar = 0;
+
+d0_b0_t0() {
+    mov.s32 %r1, 0;
+    st.async.shared::cluster.mbarrier::complete_tx::bytes.s32  [a], 1, [bar];
+    ld.acquire.sys.shared::cta.s32 %r1, [a];
+    permit.eq.s32 %r1, 0; // we expect to see something other than 1, since the ld can read before the async proxy pushes the value back.
+}
+
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/st_async/st.async2.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK: 1: { line 10:%r1 = 0 }
+// CHECK: 2: { line 10:%r1 = 1 }

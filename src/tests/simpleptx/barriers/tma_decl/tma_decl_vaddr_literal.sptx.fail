@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// global_address rejects integer literals.
+
+.global .tma.b1024 desc = ( global_address = 0x10 );
+
+d0_b0_t0 () {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/tma_decl/tma_decl_vaddr_literal.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! tensormap global_address must be a variable name.
+// CHECK: Problem: global_address accepts only a previously-declared variable name; integer literals are not allowed.
+// CHECK: Line: 5.
+// CHECK: Expected: A variable identifier.
+// CHECK: Actual: '0x10'.
+// CHECK: Fix: Declare a variable (e.g. .global .u8 x[..] = ..;) and reference it by name.
+// CHECK: .global .tma.b1024 desc = ( global_address = 0x10 );
+// CHECK:                                                  ^

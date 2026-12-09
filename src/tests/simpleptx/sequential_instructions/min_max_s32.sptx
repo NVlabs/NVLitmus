@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// min/max on .s32 are signed: with a = -1 and b = 1, min is -1 (0xffffffff)
+// and max is 1.
+.reg .b32 d0_b0_t0:r1 = 0;
+.reg .b32 d0_b0_t0:r2 = 0;
+d0_b0_t0() {
+    mov.s32 r0, -1;
+    min.s32 r1, r0, 1;
+    max.s32 r2, r0, 1;
+    assert.eq.s32 r1, -1;
+    assert.eq.s32 r2, 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/min_max_s32.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 11:r1 = 4294967295, line 12:r2 = 1 }

@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .s32 s = a = 0;
+.global .s32 g = 1;
+.shared::cta .b64 bar = 0;
+
+// RATIONALE: shows cp.async.bulk is cumulative, when used as the st in t1
+// variant where try_wait loop is on t2
+d0_b0_t0() {
+    st.release.cta.shared.s32 [s], 1;
+}
+
+d0_b0_t1 {
+    mbarrier.init.shared.b64 [bar], 1;
+    barrier.cta.sync 0;
+    assume(ld.acquire.cta.shared.u32 r1, [s]; == 1);
+    // fence.release.cta;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [a], [g], 4, [bar];
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 _, [bar], 4;
+}
+
+d0_b0_t2() {
+    barrier.cta.sync 0;
+loop: mbarrier.try_wait.parity.acquire.cta.shared.b64 p, [bar], 0;
+    @!p bra loop;
+    assume.eq.pred p, 1;
+    assert(ld.shared.s32 r1, [a]; == 1);
+    assert(ld.shared.s32 r2, [s]; == 1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/cp_async_bulk/cp.async.WRC_3.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 16:r1 = 1, line 26:p = 1, line 27:r1 = 1, line 28:r2 = 1 }

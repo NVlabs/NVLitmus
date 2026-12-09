@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u64 bar;
+
+// OUTCOME: This test permits an mbar loc to be used after invalidation
+// RATIONALE: mbar locs are free to be reused after invalidation
+
+d0_b0_t0 () {
+    mbarrier.init.shared.b64 [bar], 1;
+    mbarrier.inval.shared.b64 [bar];
+    st.weak.shared::cta.u32 [bar], 42; // should pass
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_inval/init-inval-st.sptx --sptx
+// CHECK: Permitted: 0

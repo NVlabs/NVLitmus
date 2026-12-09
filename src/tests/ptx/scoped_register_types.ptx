@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Each {} scope declares its own x (PTX ISA 9.4, {}), here with
+// another type, so a predicated write to the second x is a write to a new one.
+.version 8.7
+.target sm_90
+.address_size 64
+.visible .entry k(.param .u32 a)
+{
+    .reg .pred %p<2>;
+    .reg .b32 %r<2>;
+    ld.param.u32 %r1, [a];
+    setp.ne.u32 %p1, %r1, 0;
+    {
+        .reg .b32 x;
+        mov.b32 x, 7;
+    }
+    {
+        .reg .pred x;
+        @%p1 setp.eq.u32 x, %r1, 7;
+    }
+    ret;
+}
+
+// RUN: nvlitmus --ptx --succinct --layout 1blocks_1threads ../src/tests/ptx/scoped_register_types.ptx
+// CHECK-NOT: exception
+// CHECK: Permitted: 0

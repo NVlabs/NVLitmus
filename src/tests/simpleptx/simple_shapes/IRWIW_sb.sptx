@@ -1,0 +1,40 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Tests Independent Read Write Into Write pattern: t0 writes x=2; t1 reads x then writes y=1; t2 writes y=2; t3 reads y then writes x=1
+.global .u32 x = 0;
+.global .u32 y = 0;
+
+d0_b0_t0() {
+    st.release.sys.u32 [x], 2;
+    ret;
+}
+
+d0_b0_t1() {
+    mov.u32 r0, 0;
+    ld.acquire.sys.u32 r0, [x];
+    st.release.sys.u32 [y], 1;
+    assume.eq.u32 r0, 2;
+    ret;
+}
+
+d0_b0_t2() {
+    st.release.sys.u32 [y], 2;
+    ret;
+}
+
+d0_b0_t3() {
+    mov.u32 r0, 0;
+    mov.u32 r1, 0;
+    mov.u32 r2, 0;
+    ld.acquire.sys.u32 r0, [y];
+    st.release.sys.u32 [x], 1;
+    assume.eq.u32 r0, 2;
+    ld.acquire.sys.u32 r2, [x];
+    permit.eq.u32 r2, 1;
+    ret;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/simple_shapes/IRWIW_sb.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK: 1: { line 16:r0 = 2, line 31:r0 = 2, line 33:r2 = 1 }
+// CHECK: 2: { line 16:r0 = 2, line 31:r0 = 2, line 33:r2 = 2 }

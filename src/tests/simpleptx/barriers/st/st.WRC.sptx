@@ -1,0 +1,32 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// OUTCOME: The assert requires the st to be visible to t1
+// RATIONALE: to show the st is not cumulative
+// variant where try_wait loop is on t1
+.shared::cta .u32 s = g = 0;
+.shared::cta .b64 bar = 0;
+d0_b0_t0 {
+    st.release.cta.shared.u32 [s], 1;
+}
+
+d0_b0_t1 {
+    assume(ld.acquire.cta.shared.u32 r1, [s]; == 1);
+    mbarrier.init.shared.b64 [bar], 1;
+    st.shared.u32 [g], 1;
+    mbarrier.arrive.release.cta.shared.b64 complete, [bar], 1;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    @!p bra loop;
+    assume.eq.pred p, 1;
+}
+
+d0_b0_t2 {
+    // do not form a rel-acq sequence, so can be relaxed
+    while(ld.relaxed.cta.shared.u32 r1, [g]; != 1);
+    assert.eq.u32 r1, 1;
+    permit(ld.shared.u32 r2, [s]; == 0|1);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/st/st.WRC.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 13:r1 = 1, line 19:p = 1, line 25:r1 = 1, line 26:r2 = 0 }
+// CHECK: 2: { line 13:r1 = 1, line 19:p = 1, line 25:r1 = 1, line 26:r2 = 1 }

@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// `[base + N]` with whitespace around the `+`.
+
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .global .align 4 .u32 arr[4];
+
+.visible .func _Z8d0_b0_t0v()
+{
+    .reg .u32 r1, r2;
+    mov.u32 r1, 42;
+    st.global.u32 [arr + 0], r1;
+    st.global.u32 [arr + 4], r1;
+    ld.global.u32 r2, [arr + 4];
+    assert.eq.u32 r2, 42;
+    ret;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/offset_whitespace.ptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 18:r2 = 42 }

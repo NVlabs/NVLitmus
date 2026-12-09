@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// --json needs a directory to write the JSON into. With no output path
+// available (NVLITMUS_OUTPUT_PATH set empty) nvlitmus aborts with a clear message.
+.global .u32 data = flag = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [data], 1;
+    st.release.gpu.u32 [flag], 1;
+}
+
+d0_b0_t1 {
+    while(ld.acquire.gpu.u32 r0, [flag]; == 0);
+    ld.weak.u32 r1, [data];
+    assert.eq.u32 r1, 1;
+}
+
+// RUN: sh -c 'NVLITMUS_OUTPUT_PATH= TMPDIR= nvlitmus --all --no-color-diagnostics --json src/tests/command_line/with_json_no_output_path_sptx_flag.sptx --sptx 2>&1'
+// CHECK: 1: { line 15:r1 = 1 }
+// CHECK: [FAIL]: Problem: no output directory for the --json graph.
+// CHECK-NEXT: Expected: NVLITMUS_OUTPUT_PATH or TMPDIR to name a writable directory.
+// CHECK-NEXT: Actual: neither is set, so the output path is empty.
+// CHECK-NEXT: Fix: set NVLITMUS_OUTPUT_PATH=<dir>.

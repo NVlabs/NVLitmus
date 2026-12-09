@@ -1,0 +1,51 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// add.u32 wraps mod 2^32; add.sat.s32 clamps to [INT_MIN, INT_MAX].
+
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .func _Z8d0_b0_t0v()
+{
+    // plain add wraps mod 2^32
+    mov.u32 r0, 0x123f3211;
+    mov.u32 r1, 0x11112222;
+    add.u32 r2, r0, r1;
+    assert.eq.u32 r2, 0x23505433;
+
+    mov.u32 r3, 0x80000000;
+    add.u32 r4, r3, r3;
+    assert.eq.u32 r4, 0x00000000;
+
+    mov.s32 r5, 0xFFFFFFFF;
+    mov.s32 r6, 0x1;
+    add.s32 r7, r5, r6;
+    assert.eq.s32 r7, 0x00000000;
+
+    // add.sat.s32 clamps to [INT_MIN, INT_MAX]
+    mov.s32 r8, 0x7FFFFFFA;
+    mov.s32 r9, 0x0009;
+    add.sat.s32 r10, r8, r9;
+    assert.eq.s32 r10, 0x7FFFFFFF;
+
+    mov.s32 r11, 0x80000003;
+    mov.s32 r12, -8;
+    add.sat.s32 r13, r11, r12;
+    assert.eq.s32 r13, 0x80000000;
+
+    mov.s32 r14, 0x80000020;
+    mov.s32 r15, 0xa0020020;
+    add.sat.s32 r16, r14, r15;
+    assert.eq.s32 r16, 0x80000000;
+
+    mov.s32 r17, 0x72721929;
+    mov.s32 r18, 0x44332424;
+    add.sat.s32 r19, r17, r18;
+    assert.eq.s32 r19, 0x7FFFFFFF;
+    ret;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/sequential_instructions/add_32.ptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 15:r2 = 592466995, line 19:r4 = 0, line 24:r7 = 0, line 30:r10 = 2147483647, line 35:r13 = 2147483648, line 40:r16 = 2147483648, line 45:r19 = 2147483647 }

@@ -1,0 +1,53 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// OUTCOME: bar[1] is initialised with with a weak write of 1 to the expected and pending arrival counts.
+// RATIONALE: mbarrier.init sets the phase, the pending and expected arrival counts and
+// the tx-count, whatever the location held before.
+// Here the second mbarrier's location holds a stale non-zero value before its init,
+// which must have no effect on the initialised mbarrier.
+// This test explores whether reusing an mbarrier causes issues.
+// Specifically this test checks that the expected arrival count is not stale.
+// Such stale data would only be detected in the second phase of a barrier as the first phase only uses the arrival thread count, tx count, and phase bit.
+// This test shows that the PTX model forbids such an outcome.
+
+.shared::cta .u32 a = 0;
+.shared::cta .u32 b = 0;
+.shared::cta .u64 bars[2] = {0, 64}; // second mbar has stale value in it
+
+d0_b0_t0 () {
+    mov.u32 r1, 0;
+    mov.u32 r2, 0;
+    mov.u32 r3, 0;
+    .reg .pred p;
+
+    mbarrier.init.shared.b64 [bars], 1; // first mbar
+
+    // phase 0 - assuming tx count, phase bit, and pending thread counts are zero
+    st.async.shared::cluster.mbarrier::complete_tx::bytes.s32  [a], 1, [bars];
+
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bars], 4;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bars], complete;
+    @!p bra loop;
+
+    // phase flips to 1, now the pending thread count is assigned the (stale) expected thread count.
+    mov.u32 r1, bars;
+    add.u32 r1, r1, 8;
+    mbarrier.init.shared.b64 [r1], 1;  // second mbar with stale val
+
+    ld.weak.shared.u32 r3, [a];
+    assert.eq.u32 r3, 1; // PASS
+
+    st.async.shared::cluster.mbarrier::complete_tx::bytes.s32  [b], 2, [r1];
+
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [r1], 4;
+loop2: mbarrier.try_wait.acquire.cta.shared.b64 p, [r1], complete;
+    @!p bra loop2;
+
+    ld.weak.shared.u32 r4, [b];
+    assert.eq.u32 r4, 2; // PASS
+
+    // ie the program does not hang according to the PTX model
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_inval/init_barrier_reuse.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 38:r3 = 1, line 47:r4 = 2 }

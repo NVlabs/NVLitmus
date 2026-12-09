@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// `st.global.u32 [x];` lacks its required value operand and is rejected (regardless of --experimental).
+.global .u32 x = 0;
+d0_b0_t0() {
+    st.global.u32 [x];
+}
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/st_missing_value.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error!
+// CHECK: Instruction: 'st.global.u32 [x];'
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 6.
+// CHECK: Form: 'st{.weak}{.ss}{.cop}{.level::cache_hint}{.vec}.type   [a], b{, cache-policy}'
+// CHECK: Problem: Missing required operand 'b'.
+// CHECK: Expected: Operand 'b' to be supplied.
+// CHECK: Actual: Operand not supplied.
+// CHECK: Fix: Supply the missing operand.
+// CHECK:     st.global.u32 [x];
+// CHECK:     ^

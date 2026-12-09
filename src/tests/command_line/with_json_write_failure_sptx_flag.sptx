@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// When the --json file cannot be created/written, nvlitmus must abort with an
+// assertion. NVLITMUS_OUTPUT_PATH is
+// pointed at a regular file, so the graph path is "<file>/nvlitmus_*.json" and
+// creating it fails with ENOTDIR.
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [x], 1;
+    ld.weak.u32 r0, [x];
+    assert.eq.u32 r0, 1;
+}
+
+// RUN: sh -c 'f=$(mktemp); NVLITMUS_OUTPUT_PATH="$f" nvlitmus --all --no-color-diagnostics --json src/tests/command_line/with_json_write_failure_sptx_flag.sptx --sptx 2>&1; rm -f "$f"'
+// CHECK: 1: { line 12:r0 = 1 }
+// CHECK: Could not create tmpfile at: {{.*}}.json

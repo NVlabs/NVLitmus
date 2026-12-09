@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// No acquire fence: descriptor read races.
+.global       .b1024 descriptor = 0;
+.shared::cta  .b1024 src = 1;
+.global       .u32   flag = 0;
+
+d0_b0_t0 {
+    tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.cta.sync.aligned [descriptor], [src], 128;
+    st.relaxed.cta.u32 [flag], 1;
+}
+
+d0_b0_t1 {
+    while(ld.relaxed.cta.u32 r0, [flag]; == 0);
+    // intentionally no `fence.proxy.tensormap::generic.acquire.cta [descriptor], 128;`
+    ld.relaxed.proxy::tensormap.cta.b1024 r1, [descriptor];
+}
+
+allow(r1 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/tensormap_cp_fenceproxy/tensormap.cp_fenceproxy.no_acquire.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 19:r1 = 0 }
+// CHECK: 2: { line 19:r1 = 1 }

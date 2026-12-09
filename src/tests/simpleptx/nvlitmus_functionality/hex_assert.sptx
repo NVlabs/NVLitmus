@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Hex literal as the value compared in an assert macro.
+.global .u32 x = 0xcafe;
+
+d0_b0_t0() {
+    assert(ld.weak.u32 r0, [x]; == 0xcafe);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/hex_assert.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 7:r0 = 51966 }

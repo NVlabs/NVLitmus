@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// tests whether proxy data fences work
+.global .b1024 x = 0;
+.global .b1024 y = 0;
+
+d0_b0_t0 () {
+    st.relaxed.gpu.u32 [x], 1;
+    st.relaxed.gpu.u32 [y], 1;
+    fence.proxy.proxyA::generic.release.gpu;
+    fence.proxy.proxyA::generic.acquire.gpu [x], 128;
+    assert(ld.weak.proxy::proxyA.u32 r0, [x]; == 1);
+    permit(ld.weak.proxy::proxyA.u32 r1, [y]; == 1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/fence/fence.proxy.obj_fence.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 12:r0 = 1, line 13:r1 = 0 }
+// CHECK: 2: { line 12:r0 = 1, line 13:r1 = 1 }

@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// --hex prints outcome values in hexadecimal.
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    st.relaxed.gpu.u32 [x], 255;
+}
+
+d0_b0_t1 {
+    ld.relaxed.gpu.u32 r0, [x];
+    permit.eq.u32 r0, 255;
+}
+
+// RUN: nvlitmus --all --succinct --hex ../src/tests/command_line/with_hex_sptx_flag.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK-NEXT: 1: { line 12:r0 = #x00000000 }
+// CHECK-NEXT: 2: { line 12:r0 = #x000000ff }

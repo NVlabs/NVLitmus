@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = 0;
+.shared::cta .u32 smem = 0;
+.shared::cta .b64 bar = 0;
+
+
+g0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 1;
+    barrier.cta.sync 0;
+    st.weak.u32 [x], 1;
+    cp.async.ca.shared::cta.global.relaxed.cta [smem], [x], 4;
+    cp.async.mbarrier.arrive.shared.b64 [bar];
+    mbarrier.arrive.release.cta.shared.b64 _, [bar], 1;
+}
+
+g0_b0_t1() {
+    barrier.cta.sync 0;
+loop: mbarrier.try_wait.parity.relaxed.cta.shared.b64 p, [bar], 0;
+    @!p bra loop;
+    fence.acquire.cta; // scope covers t0, t1 and the async thread
+    assume(ld.weak.shared.u32 r0, [smem]; == 1);
+    permit(ld.weak.u32 r1, [x]; == 0|1);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/memory_model_examples/buffer_handoff/CoRR_asyncR_mbarR_cta.sptx.fail --sptx
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t1:line 23 'permit.eq.u32 r1, 0|1;'
+// CHECK: Permitted: 1
+// CHECK: 1: { line 22:r0 = 1, line 23:r1 = 1 }

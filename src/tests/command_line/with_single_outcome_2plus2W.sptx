@@ -1,0 +1,32 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Racy 2plus2W: the user checks report one observable outcome each.
+//
+.global .u32 x = 0;
+.global .u32 y = 0;
+
+d0_b0_t0() {
+    st.release.sys.u32 [x], 1;
+    st.release.sys.u32 [y], 2;
+    ret;
+}
+
+d0_b1_t1() {
+    st.release.sys.u32 [y], 1;
+    st.release.sys.u32 [x], 2;
+    ld.weak.u32 r0, [y];
+    ld.weak.u32 r1, [x];
+    assume.ne.u32 r0, 0;
+    permit.ne.u32 r1, 0;
+    ret;
+}
+
+// NOTE: We accept any allowed outcome for r0 and match it with the regex {{[12]}}.
+// RUN: nvlitmus ../src/tests/command_line/with_single_outcome_2plus2W.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: [FAIL]: At least one sanity check failed.
+// CHECK: User check on thread d0_g0_c0_b1_t1:line 19 'assume.ne.u32 r0, 0;'
+// CHECK: [PASS]: Expected outcome { r0 = {{[12]}} } is observable.
+// CHECK: User check on thread d0_g0_c0_b1_t1:line 20 'permit.ne.u32 r1, 0;'
+// CHECK: [PASS]: Expected outcome { r1 = {{[12]}} } is observable.
+// CHECK: [PASS]: All user checks succeeded.

@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// x is undeclared and the generic st.release.sys can access more than one state space.
+
+d0_b0_t0() {
+    st.release.sys.u32 [x], 1;
+}
+
+// RUN: sh -c 'nvlitmus --experimental src/tests/command_line/infer_global_st_release_generic.sptx --sptx 2>&1'
+// CHECK: [WARNING]: Assuming 'x' is a global u64 object (have you declared or used it?)
+// CHECK-NOT: Assuming 'x'

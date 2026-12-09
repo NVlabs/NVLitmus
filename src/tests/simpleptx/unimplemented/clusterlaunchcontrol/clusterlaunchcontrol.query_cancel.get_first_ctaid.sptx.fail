@@ -1,0 +1,9 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX ISA 9.4, clusterlaunchcontrol.query_cancel: clusterlaunchcontrol.query_cancel.get_first_ctaid.v4.b32.b128 (sm_100+). Not supported by rubigi.
+d0_b0_t0() {
+    clusterlaunchcontrol.query_cancel.get_first_ctaid.v4.b32.b128 {x, y, z, _}, r1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/unimplemented/clusterlaunchcontrol/clusterlaunchcontrol.query_cancel.get_first_ctaid.sptx.fail --sptx
+// CHECK: Parser Error! Unknown or unsupported PTX instruction

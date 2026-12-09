@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 s = 0;
+.shared::cta .b64 bar = 0;
+// OUTCOME: The assert requires the st to be visible to t0
+// RATIONALE: shows st respects CoRR
+// UNDERSYNCHRONISED as the store has no try_wait
+d0_b0_t0 {
+    mbarrier.init.shared.b64 [bar], 1;
+    st.relaxed.cta.shared.u32 [s], 1;
+    mbarrier.arrive.relaxed.cta.shared.b64 complete, [bar], 1;
+    while(ld.weak.shared.u32 r1, [s]; == 0);
+    assert.eq.u32 r1, 1;
+    assert(ld.weak.shared.u32 r2, [s]; == 1);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_st/st.CoRR.undersync.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 13:r1 = 1, line 14:r2 = 1 }

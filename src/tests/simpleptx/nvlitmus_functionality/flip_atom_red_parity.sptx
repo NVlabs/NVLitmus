@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// atom and red accept the same flipped modifier order.
+
+.global .u32 x = 0;
+
+d0_b0_t0() {
+    atom.add.relaxed.gpu.global.u32 r0, [x], 1;
+    red.add.relaxed.gpu.global.u32 [x], 1;
+    ld.weak.u32 r1, [x];
+    assert.eq.u32 r1, 2;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/flip_atom_red_parity.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 11:r1 = 2 }

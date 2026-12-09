@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+d0_b0_t0() {
+    // Test 64-bit floating-point addition
+    mov.f64 r0, 3.14159265359;
+    mov.f64 r1, 2.85840734641;
+    add.f64 r2, r0, r1;  // 3.14159265359 + 2.85840734641 = 6.0
+    assert.eq.f64 r2, 6.0;
+
+    ret;
+} 
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/add_f64.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Unknown or unsupported PTX instruction 'add.f64 r2, r0, r1;  // 3.14159265359 + 2.85840734641 = 6.0' on line 7, col 5.
+// CHECK:     add.f64 r2, r0, r1;  // 3.14159265359 + 2.85840734641 = 6.0
+// CHECK:     ^

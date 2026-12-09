@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX ISA 9.4, getctarank: getctarank.{u32,u64} d, a (generic-address form, sm_90+). Not supported by rubigi.
+d0_b0_t0() {
+    getctarank.u64 r1, r2;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/unimplemented/getctarank/getctarank.generic.sptx.fail --sptx
+// CHECK: Parser Error! Unknown or unsupported PTX instruction 'getctarank.u64 r1, r2;' on line 5, col 5.
+// CHECK:     getctarank.u64 r1, r2;
+// CHECK:     ^

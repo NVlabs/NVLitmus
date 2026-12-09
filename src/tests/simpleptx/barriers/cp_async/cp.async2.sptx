@@ -1,0 +1,39 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .s32 a = 0;
+.shared::cta .s32 b = 0;
+.global .s32 g = 1;
+.global .s32 h = 1;
+.shared::cta .b64 bar = 0;
+
+// OUTCOME: The assertions pass, that is the only outcome allowed is when a==1 and b==1
+
+// RATIONALE: This is the correct use of mbarrier with cp.async using a single thread that issues two asynchronous ops and then waits on the value written by that op to become visible to the issuing thread.
+
+//This is what a correct cp.async looks like
+// does 2 copies
+
+d0_b0_t0() {
+    mov.s32 %r1, 0;
+    mov.s32 %r2, 0;
+    mov.s32 %r3, 0;
+    .reg .pred p;
+
+    mbarrier.init.shared.b64 [bar], 2;
+    cp.async.ca.shared::cta.global [a], [g], 4;
+    cp.async.ca.shared::cta.global [b], [h], 4;
+
+    cp.async.mbarrier.arrive.shared.b64 [bar];
+    mbarrier.arrive.release.cta.shared.b64 complete, [bar], 2;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    @!p bra loop;
+
+    ld.weak.shared.s32 %r1, [a];
+    ld.weak.shared.s32 %r3, [b];
+    assert.eq.s32 %r1, 1;
+    assert.eq.s32 %r3, 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/cp_async/cp.async2.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 33:%r1 = 1, line 34:%r3 = 1 }

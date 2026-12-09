@@ -1,0 +1,76 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Dual-reader CoWW. T0 issues two async writes (1 then 2);
+// T1 and T2 each read twice. If T1 saw [1, 2] and T2's r3 == 2,
+// both r2 == 0 and r2 == 1 outcomes are reachable, documented via allow.
+.shared::cta .u32 x = 0;
+.shared::cta .u64 bar = 0;
+d0_b0_t0 {
+    mbarrier.init.shared.b64 [bar], 1;
+    st.async.relaxed.cta.shared::cluster.mbarrier::complete_tx::bytes.u32  [x], 1, [bar];
+    st.async.relaxed.cta.shared::cluster.mbarrier::complete_tx::bytes.u32  [x], 2, [bar];
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 8;
+}
+
+d0_b0_t1 {
+    ld.relaxed.cta.shared.u32 r0, [x];
+    ld.relaxed.cta.shared.u32 r1, [x];
+}
+
+d0_b0_t2 {
+    ld.relaxed.cta.shared.u32 r2, [x];
+    ld.relaxed.cta.shared.u32 r3, [x];
+}
+
+allow(r0 == 1 && r1 == 2 && r3 == 2 && r2 == 0 || r0 == 1 && r1 == 2 && r3 == 2 && r2 == 1)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_st_async/st.async.CoWW_6.sptx --sptx
+// CHECK: Permitted: 47
+// CHECK: 1:  { line 25:r0 = 0, line 25:r1 = 0, line 25:r2 = 0, line 25:r3 = 0 }
+// CHECK: 2:  { line 25:r0 = 0, line 25:r1 = 0, line 25:r2 = 0, line 25:r3 = 1 }
+// CHECK: 3:  { line 25:r0 = 0, line 25:r1 = 0, line 25:r2 = 0, line 25:r3 = 2 }
+// CHECK: 4:  { line 25:r0 = 0, line 25:r1 = 0, line 25:r2 = 1, line 25:r3 = 1 }
+// CHECK: 5:  { line 25:r0 = 0, line 25:r1 = 0, line 25:r2 = 1, line 25:r3 = 2 }
+// CHECK: 6:  { line 25:r0 = 0, line 25:r1 = 0, line 25:r2 = 2, line 25:r3 = 1 }
+// CHECK: 7:  { line 25:r0 = 0, line 25:r1 = 0, line 25:r2 = 2, line 25:r3 = 2 }
+// CHECK: 8:  { line 25:r0 = 0, line 25:r1 = 1, line 25:r2 = 0, line 25:r3 = 0 }
+// CHECK: 9:  { line 25:r0 = 0, line 25:r1 = 1, line 25:r2 = 0, line 25:r3 = 1 }
+// CHECK: 10: { line 25:r0 = 0, line 25:r1 = 1, line 25:r2 = 0, line 25:r3 = 2 }
+// CHECK: 11: { line 25:r0 = 0, line 25:r1 = 1, line 25:r2 = 1, line 25:r3 = 1 }
+// CHECK: 12: { line 25:r0 = 0, line 25:r1 = 1, line 25:r2 = 1, line 25:r3 = 2 }
+// CHECK: 13: { line 25:r0 = 0, line 25:r1 = 1, line 25:r2 = 2, line 25:r3 = 1 }
+// CHECK: 14: { line 25:r0 = 0, line 25:r1 = 1, line 25:r2 = 2, line 25:r3 = 2 }
+// CHECK: 15: { line 25:r0 = 0, line 25:r1 = 2, line 25:r2 = 0, line 25:r3 = 0 }
+// CHECK: 16: { line 25:r0 = 0, line 25:r1 = 2, line 25:r2 = 0, line 25:r3 = 1 }
+// CHECK: 17: { line 25:r0 = 0, line 25:r1 = 2, line 25:r2 = 0, line 25:r3 = 2 }
+// CHECK: 18: { line 25:r0 = 0, line 25:r1 = 2, line 25:r2 = 1, line 25:r3 = 1 }
+// CHECK: 19: { line 25:r0 = 0, line 25:r1 = 2, line 25:r2 = 1, line 25:r3 = 2 }
+// CHECK: 20: { line 25:r0 = 0, line 25:r1 = 2, line 25:r2 = 2, line 25:r3 = 1 }
+// CHECK: 21: { line 25:r0 = 0, line 25:r1 = 2, line 25:r2 = 2, line 25:r3 = 2 }
+// CHECK: 22: { line 25:r0 = 1, line 25:r1 = 1, line 25:r2 = 0, line 25:r3 = 0 }
+// CHECK: 23: { line 25:r0 = 1, line 25:r1 = 1, line 25:r2 = 0, line 25:r3 = 1 }
+// CHECK: 24: { line 25:r0 = 1, line 25:r1 = 1, line 25:r2 = 0, line 25:r3 = 2 }
+// CHECK: 25: { line 25:r0 = 1, line 25:r1 = 1, line 25:r2 = 1, line 25:r3 = 1 }
+// CHECK: 26: { line 25:r0 = 1, line 25:r1 = 1, line 25:r2 = 1, line 25:r3 = 2 }
+// CHECK: 27: { line 25:r0 = 1, line 25:r1 = 1, line 25:r2 = 2, line 25:r3 = 1 }
+// CHECK: 28: { line 25:r0 = 1, line 25:r1 = 1, line 25:r2 = 2, line 25:r3 = 2 }
+// CHECK: 29: { line 25:r0 = 1, line 25:r1 = 2, line 25:r2 = 0, line 25:r3 = 0 }
+// CHECK: 30: { line 25:r0 = 1, line 25:r1 = 2, line 25:r2 = 0, line 25:r3 = 1 }
+// CHECK: 31: { line 25:r0 = 1, line 25:r1 = 2, line 25:r2 = 0, line 25:r3 = 2 }
+// CHECK: 32: { line 25:r0 = 1, line 25:r1 = 2, line 25:r2 = 1, line 25:r3 = 1 }
+// CHECK: 33: { line 25:r0 = 1, line 25:r1 = 2, line 25:r2 = 1, line 25:r3 = 2 }
+// CHECK: 34: { line 25:r0 = 1, line 25:r1 = 2, line 25:r2 = 2, line 25:r3 = 2 }
+// CHECK: 35: { line 25:r0 = 2, line 25:r1 = 1, line 25:r2 = 0, line 25:r3 = 0 }
+// CHECK: 36: { line 25:r0 = 2, line 25:r1 = 1, line 25:r2 = 0, line 25:r3 = 1 }
+// CHECK: 37: { line 25:r0 = 2, line 25:r1 = 1, line 25:r2 = 0, line 25:r3 = 2 }
+// CHECK: 38: { line 25:r0 = 2, line 25:r1 = 1, line 25:r2 = 1, line 25:r3 = 1 }
+// CHECK: 39: { line 25:r0 = 2, line 25:r1 = 1, line 25:r2 = 2, line 25:r3 = 1 }
+// CHECK: 40: { line 25:r0 = 2, line 25:r1 = 1, line 25:r2 = 2, line 25:r3 = 2 }
+// CHECK: 41: { line 25:r0 = 2, line 25:r1 = 2, line 25:r2 = 0, line 25:r3 = 0 }
+// CHECK: 42: { line 25:r0 = 2, line 25:r1 = 2, line 25:r2 = 0, line 25:r3 = 1 }
+// CHECK: 43: { line 25:r0 = 2, line 25:r1 = 2, line 25:r2 = 0, line 25:r3 = 2 }
+// CHECK: 44: { line 25:r0 = 2, line 25:r1 = 2, line 25:r2 = 1, line 25:r3 = 1 }
+// CHECK: 45: { line 25:r0 = 2, line 25:r1 = 2, line 25:r2 = 1, line 25:r3 = 2 }
+// CHECK: 46: { line 25:r0 = 2, line 25:r1 = 2, line 25:r2 = 2, line 25:r3 = 1 }
+// CHECK: 47: { line 25:r0 = 2, line 25:r1 = 2, line 25:r2 = 2, line 25:r3 = 2 }
+

@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// b0 writes b1's data through mapa before a sync_restrict::shared::cta release,
+// which covers only b0's own shared memory, so b1 can read the stale data.
+.shared::cta .u32 data = 0;
+.global .u32 flag = 0;
+
+d0_b0_t0() {
+    mapa.shared::cluster.u32 m, data, 1;
+    st.weak.shared::cluster.u32 [m], 42;
+    fence.release.sync_restrict::shared::cta.cluster;
+    st.relaxed.cluster.u32 [flag], 1;
+}
+
+d0_b1_t0() {
+    ld.relaxed.cluster.u32 r0, [flag];
+    assume.eq.u32 r0, 1;
+    fence.acquire.cluster;
+    ld.weak.shared::cta.u32 r1, [data];
+}
+
+allow(r1 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/fence/fence.sync_restrict.release.remote_cta.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 17:r0 = 1, line 22:r1 = 0 }
+// CHECK: 2: { line 17:r0 = 1, line 22:r1 = 42 }

@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
+d0_b0_t0() {
+    mov.b32 result32, 240;
+    mov.b64 result64, 240;
+
+    // Test 32-bit AND
+    mov.b32 r0, 240;  // 0xF0
+    mov.b32 r1, 255;  // 0xFF
+    and.b32 r2, r0, r1;
+
+    // Test 64-bit AND
+    mov.b64 r3, 240;  // 0xF0
+    mov.b64 r4, 255;  // 0xFF
+    and.b64 r5, r3, r4;
+
+    // Verify results
+    assert.eq.u32 r2, result32;  // 0xF0
+    assert.eq.u64 r5, result64;  // 0xF0
+
+    ret;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/and.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 19:r2 = 240, line 19:result32 = 240, line 20:r5 = 240, line 20:result64 = 240 }

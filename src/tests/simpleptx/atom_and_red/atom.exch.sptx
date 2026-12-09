@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// atom.exch stores its operand and returns the old value, so the value written
+// does not depend on the value read: whichever exch goes second reads the
+// other's operand, never a value derived from what it read.
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    atom.relaxed.sys.exch.b32 r0, [x], 5;
+    permit.eq.u32 r0, 0;
+}
+
+d0_b0_t1 {
+    atom.relaxed.sys.exch.b32 r1, [x], 7;
+    permit.eq.u32 r1, 0;
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/atom_and_red/atom.exch.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK: 1: { line 10:r0 = 0, line 15:r1 = 5 }
+// CHECK: 2: { line 10:r0 = 7, line 15:r1 = 0 }

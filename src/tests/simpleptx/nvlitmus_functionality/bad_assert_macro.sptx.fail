@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// tests that we fail to parse asserts with junk tokens before the brackets
+d0_b0_t0 {
+    assert foo ()
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/bad_assert_macro.sptx.fail --sptx
+// CHECK: [FAIL]: Expect '(' after 'assert', got 'f'
+// CHECK:     assert foo ()
+// CHECK:            ^
+// CHECK: on line 5, col 12

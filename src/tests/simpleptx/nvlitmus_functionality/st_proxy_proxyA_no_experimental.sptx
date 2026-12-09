@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// st through proxyA is rejected without --experimental: proxyA is an abstract proxy, not PTX.
+.global .u32 x = 0;
+d0_b0_t0() {
+    st.relaxed.proxy::proxyA.gpu.u32 [x], 1;
+}
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/st_proxy_proxyA_no_experimental.sptx --sptx
+// CHECK: [FAIL]: Instruction: 'st.relaxed.proxy::proxyA.gpu.u32 [x], 1;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 6.
+// CHECK: Problem: the proxyA proxy is experimental.
+// CHECK: Expected: the --experimental flag.
+// CHECK: Actual: flag is not set and the proxyA proxy is used.
+// CHECK: Fix: change your program, or re-run NVLitmus with --experimental.

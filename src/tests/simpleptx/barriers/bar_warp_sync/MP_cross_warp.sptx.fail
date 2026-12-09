@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// MP shape with the producer and consumer in different warps. Each
+// thread is alone in its warp and uses bar.warp.sync 0x1 (mask =
+// itself only). bar.warp.sync only synchronises threads within the
+// same warp, so the two barriers are independent: there is no
+// happens-before between t0's store and t1's load. The MP must fail —
+// either nvlitmus detects the data race, or the assertion is
+// observed to be violated, or both.
+.global .u32 x = 0;
+
+d0_b0_t0() {
+    st.weak.u32 [x], 1;
+    bar.warp.sync 0x1;
+}
+
+d0_b0_t32() {
+    bar.warp.sync 0x1;
+    assert(ld.weak.u32 r1, [x]; == 1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/bar_warp_sync/MP_cross_warp.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t32:line 19 'assert.eq.u32 r1, 1;'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 19:r1 = 0 }
+// CHECK: 2: { line 19:r1 = 1 }

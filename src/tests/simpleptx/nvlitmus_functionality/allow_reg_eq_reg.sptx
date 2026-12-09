@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Test allow with register-to-register comparison.
+// Both r0 and r1 read from x, so r0 == r1 is reachable (both can be 0 or 1).
+// allow checks reachability: all 4 outcomes are permitted by the model,
+// but the allow passes as long as r0 == r1 is satisfiable in at least one.
+
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [x], 1;
+}
+
+d0_b0_t1 {
+    ld.weak.u32 r0, [x];
+    ld.weak.u32 r1, [x];
+}
+
+allow(r0 == r1)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_reg_eq_reg.sptx --sptx
+// CHECK: Permitted: 4
+// CHECK: 1: { line 19:r0 = 0, line 19:r1 = 0 }
+// CHECK: 2: { line 19:r0 = 0, line 19:r1 = 1 }
+// CHECK: 3: { line 19:r0 = 1, line 19:r1 = 0 }
+// CHECK: 4: { line 19:r0 = 1, line 19:r1 = 1 }

@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A read that observes the initial state of a never-written location must be
+// emitted in the --json graph as a read node carrying value 0, with an
+// "init" -> read "rf" edge, drawn as an initial-value arrow into the read.
+// Here t1 reads y, which is never written, so it reads the initial 0.
+.global .u32 x = y = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [x], 1;
+}
+
+d0_b0_t1 {
+    ld.weak.u32 r0, [y];
+    assert.eq.u32 r0, 0;   // y is never written -> must be the initial value
+}
+
+// RUN: sh -c 'd=$(mktemp -d); NVLITMUS_OUTPUT_PATH="$d" nvlitmus --all --experimental --json src/tests/command_line/with_json_read_from_init_sptx_flag.sptx --sptx >/dev/null 2>&1; cat "$d"/*.json; rm -rf "$d"'
+// The read of y reads the initial value (0) ...
+// CHECK: {{"type": "read".*"address": "y".*"value": "0"}}
+// ... and rf carries an "init" -> read edge for that initial-value read, which
+// is drawn as the initial-value arrow.
+// CHECK: {{"name": "rf", "pairs": \[\["init", "i[0-9]+"\]}}

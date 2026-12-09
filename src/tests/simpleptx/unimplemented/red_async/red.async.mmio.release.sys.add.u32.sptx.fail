@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX ISA 9.4, red.async: red.async.mmio.release.sys.global.add.{u32,s32,u64,s64} (sm_100+). Rubigi parses the release form but not the .mmio qualifier.
+d0_b0_t0() {
+    red.async.mmio.release.sys.global.add.u32 [a], r1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/unimplemented/red_async/red.async.mmio.release.sys.add.u32.sptx.fail --sptx
+// CHECK: Parser Error! Unknown or unsupported PTX instruction 'red.async.mmio.release.sys.global.add.u32 [a], r1;' on line 5, col 5.
+// CHECK:     red.async.mmio.release.sys.global.add.u32 [a], r1;
+// CHECK:     ^

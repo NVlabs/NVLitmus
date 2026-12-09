@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = y = 0;
+.shared::cta .u32 flag = 0;
+.shared::cta .u64 bar = 0;
+// MP where t0 writes x, fence.release.sys, writes y, then sets flag with a
+// strong (relaxed.sys) st.async and waits on bar for it to complete.
+// t1 spins on flag with ld.relaxed.sys, then fence.acquire.sys.
+// Racy: x must read 42, but y may read 0 or 13.
+
+d0_b0_t0 {
+  st.weak.u32 [x], 42;
+  fence.release.sys;
+  st.weak.u32 [y], 13;
+  mbarrier.init.shared.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 done, [bar], 4;
+  st.async.relaxed.sys.shared::cluster.mbarrier::complete_tx::bytes.u32  [flag], 1, [bar];
+  loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], done;
+  @!p bra loop;
+  assume.eq.pred p, 1;
+}
+
+d0_b0_t1 {
+  while(ld.relaxed.sys.shared.u32 r1, [flag]; != 1);
+  fence.acquire.sys;
+  assert(ld.weak.u32 r0, [x]; == 42);
+  permit(ld.weak.u32 r1, [y]; == 0|13);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/memory_model_examples/strong_async_ops/MP-asyncW-racy.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 20:p = 1, line 26:r0 = 42, line 27:r1 = 0 }
+// CHECK: 2: { line 20:p = 1, line 26:r0 = 42, line 27:r1 = 13 }

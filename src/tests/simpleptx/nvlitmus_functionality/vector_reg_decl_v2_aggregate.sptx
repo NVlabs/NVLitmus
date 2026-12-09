@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// `.reg .v2` aggregate-name vector load with field assertions on `pair.x/.y`.
+.global .b64 src = 42;
+
+d0_b0_t0 {
+    .reg .v2 .u64 pair;
+    ld.weak.v2.b64 pair, [src];
+}
+
+allow(pair.x == 42 && pair.y == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/vector_reg_decl_v2_aggregate.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 11:pair.x = 42, line 11:pair.y = 0 }

@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Assert on a location that is never written to.
+// One thread writes x, both threads assert on y (which stays at init).
+.global .u32 x = 0;
+.global .u32 y = 5;
+
+d0_b0_t0 {
+    st.weak.u32 [x], 1;
+    assert.eq.u32 x, 1;
+    assert.eq.u32 y, 5;
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/assert_loc_unwritten.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { x = 1, y = 5 }

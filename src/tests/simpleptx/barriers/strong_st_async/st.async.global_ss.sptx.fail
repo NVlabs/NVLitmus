@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// st.async with an mbarrier on the global state space fails, even with --experimental.
+.global .u32 x = 0;
+.shared::cta .b64 bar1 = 0;
+
+g0_b0_t0() {
+    mbarrier.init.shared.b64 [bar1], 1;
+    st.async.relaxed.gpu.global.mbarrier::complete_tx::bytes.u32 [x], 2, [bar1];
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_st_async/st.async.global_ss.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'st.async.relaxed.gpu.global.mbarrier::complete_tx::bytes.u32 [x], 2, [bar1];'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 9.
+// CHECK: Problem: st.async with an mbarrier cannot use the global ss.
+// CHECK: Expected: st.async with an mbarrier uses the shared::cluster ss.
+// CHECK: Actual: ss is global.
+// CHECK: Fix: Use .shared::cluster.

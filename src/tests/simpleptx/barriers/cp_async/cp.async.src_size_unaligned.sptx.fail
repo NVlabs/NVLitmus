@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// The copy is modelled in 4-byte pieces, so a src-size that is not a multiple of 4 is not modelled.
+.shared::cta .u32 a[2];
+.global .u32 g[2];
+
+d0_b0_t0() {
+    cp.async.ca.shared::cta.global [a], [g], 8, 2;
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/barriers/cp_async/cp.async.src_size_unaligned.sptx.fail --sptx
+// CHECK: [FAIL]: Code path not implemented!
+// CHECK: Instruction: 'cp.async.ca.shared::cta.global [a], [g], 8, 2;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 8.
+// CHECK: Problem: src-size other than a multiple of 4 not supported.
+// CHECK: Expected: src-size is a multiple of 4.
+// CHECK: Actual: src-size is 2.
+// CHECK: Fix: Use a multiple of 4.

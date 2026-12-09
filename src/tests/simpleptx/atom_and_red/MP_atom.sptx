@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Initially
+.global .u32 data = flag = 0;
+
+// Producer
+d0_b0_t0() {
+    st.relaxed.gpu.u32 [data], 42;
+    st.release.gpu.u32 [flag], 1;
+}
+
+// Consumer
+d0_b1_t0() {
+    while(atom.sys.global.add.u32 r3, [flag], 1; == 0); 
+    fence.acquire.gpu;
+    assert(ld.relaxed.gpu.u32 r2, [data]; == 42);
+    ld.relaxed.gpu.u32 r1, [flag];
+    assert.eq.u32 r1, 2;
+}
+
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/atom_and_red/MP_atom.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 16:r2 = 42, line 18:r1 = 2 }
+// NVLitmus does not take loop backedges, so it omits the atom.add retries
+// in which the poll is satisfied by the consumer's own earlier increment.

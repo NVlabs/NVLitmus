@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// tests whether proxy data fences fail if a value other than 128 is provided
+.global .u32 x = 0;
+d0_b0_t0 () {
+    fence.proxy.generic::proxyA.acquire.gpu [x], 42;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/fence/fence.proxy.obj_fence.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'fence.proxy.generic::proxyA.acquire.gpu [x], 42;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 6.
+// CHECK: Problem: fence.proxy.proxykind size must be 128 byte literal.
+// CHECK: Expected: 128.
+// CHECK: Actual: 42.
+// CHECK: Fix: Use 128.

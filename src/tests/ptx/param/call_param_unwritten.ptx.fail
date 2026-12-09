@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A call passes a slot that was never written by st.param, so there is no
+// value to read back.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.extern .func __assertfail (.param .b64 a, .param .b64 b, .param .b32 c, .param .b64 d, .param .b64 e);
+
+.visible .func _Z8d0_b0_t0v()
+{
+    .reg .u64 %rd1;
+    .param .b64 param0;
+    .param .b64 param1;
+    .param .b32 param2;
+    .param .b64 param3;
+    .param .b64 param4;
+
+    call.uni __assertfail, ( param0, param1, param2, param3, param4 );
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/param/call_param_unwritten.ptx.fail
+// CHECK: [FAIL]: Instruction: 'call.uni __assertfail, ( param0, param1, param2, param3, param4 );'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 20.
+// CHECK: Problem: No value for parameter 'param0' at offset 0.
+// CHECK: Expected: the slot to have been written by an earlier st.param.
+// CHECK: Actual: nothing was stored there.
+// CHECK: Fix: Store to the slot before passing it to the call.

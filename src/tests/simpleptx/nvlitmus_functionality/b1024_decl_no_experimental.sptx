@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A .b1024 variable is rejected without --experimental: .b1024 is not a PTX
+// variable type. A .tma.b1024 tensor map needs no flag.
+.global .b1024 x = 0;
+.global .u32 y = 0;
+d0_b0_t0() {
+    ld.u32 r0, [y];
+}
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/b1024_decl_no_experimental.sptx --sptx
+// CHECK: [FAIL]: Declaration: '.global .b1024 x'.
+// CHECK: Line: line 5.
+// CHECK: Problem: a .b1024 variable is experimental.
+// CHECK: Expected: when --experimental is not set, a type of at most 64 bits, or .tma.b1024 for a tensor map.
+// CHECK: Actual: flag is not set and 'x' is .b1024.
+// CHECK: Fix: change your program, or re-run NVLitmus with --experimental.

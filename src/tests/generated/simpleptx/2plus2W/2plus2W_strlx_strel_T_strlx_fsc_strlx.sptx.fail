@@ -1,0 +1,41 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Generated from scripts/templates/2plus2W.template.sptx
+// 2+2W test.
+// T0: st x, 1; [fence]; st y, 2;
+// T1: st y, 1; [fence]; st x, 2;
+// The only way to forbid the outcome x==1 && y==1 is to use a fence.sc on
+// each thread.
+// 2+2W Test
+// Operates on 2 shared variables of type u32, which are zero-initialised
+// The first thread
+// Does a relaxed write of 1 to x
+// Does a release write of 2 to y
+// On a different thread in the same CTA/block (d0_b0_t1)
+// Does a relaxed write of 1 to y
+// Has a sc fence
+// Does a relaxed write of 2 to x
+// The assertions check if x == 1 && y == 1
+
+
+.global .u32 x = y = 0;
+
+d0_b0_t0 {
+    st.relaxed.sys.u32 [x], 1;
+    // No fence
+    st.release.sys.u32 [y], 2;
+}
+
+d0_b0_t1 {
+    st.relaxed.sys.u32 [y], 1;
+    fence.sc.sys;
+    st.relaxed.sys.u32 [x], 2;
+}
+
+allow(x == 1 && y == 1)
+// RUN: nvlitmus --all --succinct ../src/tests/generated/simpleptx/2plus2W/2plus2W_strlx_strel_T_strlx_fsc_strlx.sptx.fail --sptx
+// CHECK: Permitted: 4
+// CHECK: 1: { x = 1, y = 1 }
+// CHECK: 2: { x = 1, y = 2 }
+// CHECK: 3: { x = 2, y = 1 }
+// CHECK: 4: { x = 2, y = 2 }

@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// red.add.noftz.f16x2: FP add-reduction, value modeled as opaque 32-bit bits.
+.global .b32 a = 0;
+.reg .b32 d0_b0_t0:r1 = 0;
+d0_b0_t0() {
+    red.relaxed.gpu.global.add.noftz.f16x2 [a], r1;
+    ld.global.b32 r0, [a];
+}
+forbid(r0 != 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/red_add_f16x2.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 10:r0 = 0 }

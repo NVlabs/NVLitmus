@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// tests that tensormap proxy is understood by the model
+.global .u32 x = 0;
+
+d0_b0_t0() {
+    st.weak.global.u32 [x], 1;
+    fence.proxy.tensormap::generic.release.gpu;
+    fence.proxy.tensormap::generic.acquire.gpu;
+    assert(ld.relaxed.proxy::tensormap.gpu.global.u32 r0, [x]; == 1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/fence/fence.proxy.tensormap.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 10:r0 = 1 }

@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// %r1 is read before any write; .reg variables take no initializer (PTX ISA
+// 9.4, "Initializers"), so it may hold any value. Both threads reach the racy store only if it can be 7.
+.version 9.4
+.target sm_100a
+.address_size 64
+.global .align 4 .b32 y;
+.visible .entry k()
+{
+.reg .pred %p<2>;
+.reg .b32 %r<2>;
+setp.ne.u32 %p1, %r1, 7;
+@%p1 bra END;
+st.global.u32 [y], 1;
+END:
+ret;
+}
+
+// RUN: nvlitmus --ptx --succinct --layout 1blocks_2threads ../src/tests/ptx/unwritten_register.ptx
+// CHECK: data races
+// CHECK: Permitted: 0

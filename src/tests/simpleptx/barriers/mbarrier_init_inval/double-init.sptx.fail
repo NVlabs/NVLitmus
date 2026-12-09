@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u64 bar;
+
+// OUTCOME: This test forbids an mbarrier from being initialised twice without an intervening inval ie nvlitmus return code != 0
+
+// RATIONALE: This test describes a case where a barrier is not invalidated after use and initialised again
+
+d0_b0_t0 () {
+    mbarrier.init.shared.b64 [bar], 1;
+    mbarrier.init.shared.b64 [bar], 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_inval/double-init.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program is legal'
+// CHECK: [FAIL]: Sanity check 'Program has any consistent executions.'
+// CHECK: [FAIL]: command line: print all outcomes.

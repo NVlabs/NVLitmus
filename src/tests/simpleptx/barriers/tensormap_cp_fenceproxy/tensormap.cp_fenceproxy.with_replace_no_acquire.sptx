@@ -1,0 +1,50 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Realistic descriptor setup but consumer drops the address-restricted
+// acquire fence: even with a proper tensormap.replace + cp_fenceproxy
+// publish, the tensor copy on the consumer side races.
+//
+// Programming-model note: on sm_90a, tensormap.replace is only legal starting
+// from a zeroed descriptor (see CUDA C Programming Guide §
+// device-side-encoding-and-modification-of-a-tensor-map). `src` is initialised
+// to 0 to satisfy that.
+.shared::cta .u8   tensordata_shared[2] = {1, 2};
+.global      .u8   tensordata_global[2] = {0, 0};
+.shared::cta .b1024 src        = 0;
+.global      .b1024 descriptor = 0;
+.global      .u32   flag       = 0;
+
+d0_b0_t0 {
+    tensormap.replace.tile.rank.shared::cta.b1024.b32           [src], 0;
+    tensormap.replace.tile.global_address.shared::cta.b1024.b64 [src], tensordata_global;
+    tensormap.replace.tile.elemtype.shared::cta.b1024.b32       [src], 0;
+    tensormap.replace.tile.global_dim.shared::cta.b1024.b32     [src], 0, 2;
+    tensormap.replace.tile.element_stride.shared::cta.b1024.b32 [src], 0, 1;
+    tensormap.replace.tile.box_dim.shared::cta.b1024.b32        [src], 0, 2;
+
+    tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.cta.sync.aligned [descriptor], [src], 128;
+    st.relaxed.cta.u32 [flag], 1;
+}
+
+d0_b0_t1 {
+    while(ld.relaxed.cta.u32 r0, [flag]; == 0);
+    // intentionally no `fence.proxy.tensormap::generic.acquire.cta [descriptor], 128;`
+
+    cp.async.bulk.tensor.1d.global.shared::cta.bulk_group [descriptor, {0}], [tensordata_shared];
+    cp.async.bulk.commit_group;
+    cp.async.bulk.wait_group 0;
+
+    ld.relaxed.cta.shared.u8 r1, [tensordata_shared];
+    ld.relaxed.cta.shared.u8 r2, [tensordata_shared+1];
+    ld.relaxed.cta.global.u8 r3, [tensordata_global];
+    ld.relaxed.cta.global.u8 r4, [tensordata_global+1];
+}
+
+allow(r1 == 1 && r2 == 2 && r3 != 1 && r4 != 2)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/tensormap_cp_fenceproxy/tensormap.cp_fenceproxy.with_replace_no_acquire.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 3
+// CHECK: 1: { line 43:r1 = 1, line 43:r2 = 2, line 43:r3 = 0, line 43:r4 = 0 }
+// CHECK: 2: { line 43:r1 = 1, line 43:r2 = 2, line 43:r3 = 1, line 43:r4 = 2 }
+// CHECK: 3: { line 43:r1 = 1, line 43:r2 = 2, line 43:r3 = 2, line 43:r4 = 0 }

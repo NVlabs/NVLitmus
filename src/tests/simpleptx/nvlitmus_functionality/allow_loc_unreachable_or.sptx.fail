@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Test that allow fails when all disjuncts with locs are unreachable.
+// t0 writes x=1 (only write), so final x is always 1.
+// t1 writes y=2 (only write), so final y is always 2.
+// Both x == 99 and y == 99 are impossible.
+
+.global .u32 x = 0;
+.global .u32 y = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [x], 1;
+}
+
+d0_b0_t1 {
+    st.weak.u32 [y], 2;
+}
+
+allow(x == 99 || y == 99)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_loc_unreachable_or.sptx.fail --sptx
+// CHECK: [FAIL]: assertion: line 19 'allow(x == 99 || y == 99)'
+// CHECK: Permitted: 1
+// CHECK: 1: { x = 1, y = 2 }

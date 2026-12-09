@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// MP through a cp.async to [flag]: fence.release.cta forms a release pattern
+// with the copy's write, so r2 = 42 is forced.
+.shared::cta .u32 data = 0;
+.shared::cta .u32 flag = 0;
+.global .u32 one = 1;
+
+d0_b0_t0() {
+    st.shared.u32 [data], 42;
+    fence.release.cta;
+    cp.async.ca.shared::cta.global.relaxed.cta [flag], [one], 4;
+}
+
+d0_b0_t1() {
+    while(ld.acquire.cta.shared.u32 r1, [flag]; != 1);
+    assert(ld.shared.u32 r2, [data]; == 42);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/memory_model_examples/strong_async_ops/MP-asyncW-cp.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 17:r2 = 42 }

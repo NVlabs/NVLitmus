@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// .release.gpu, cross-cluster pair on one GPU.
+.global       .b1024 descriptor = 0;
+.shared::cta  .b1024 src = 1;
+.global       .u32   flag = 0;
+
+d0_c0_b0_t0 {
+    tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.gpu.sync.aligned [descriptor], [src], 128;
+    st.relaxed.gpu.u32 [flag], 1;
+}
+
+d0_c1_b0_t0 {
+    while(ld.relaxed.gpu.u32 r0, [flag]; == 0);
+    fence.proxy.tensormap::generic.acquire.gpu [descriptor], 128;
+    ld.relaxed.proxy::tensormap.gpu.b1024 r1, [descriptor];
+}
+
+allow(r1 == 1)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/tensormap_cp_fenceproxy/tensormap.cp_fenceproxy.gpu.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 19:r1 = 1 }

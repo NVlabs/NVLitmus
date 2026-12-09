@@ -1,0 +1,44 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .s32 a = 0;
+.shared::cta .s32 b = 0;
+.shared::cta .b64 bar = 0;
+
+// An mbarrier must be invalidated before its location is re-initialised.
+// OUTCOME: The assertions pass, that is the only outcome allowed is when a==1 and b==2.
+
+// RATIONALE: This test invalidates the barrier after use and before the next use,
+// so the second init is legal
+
+d0_b0_t0() {
+    mov.s32 %r1, 0;
+    mov.s32 %r2, 0;
+    .reg .pred p;
+
+    mbarrier.init.shared.b64 [bar], 1; // Initialize new barrier for first time in this location
+    st.async.shared::cluster.mbarrier::complete_tx::bytes.s32  [a], 1, [bar];
+
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 4;
+loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    @!p bra loop;
+    ld.weak.shared.s32 %r1, [a];
+    assert.eq.s32 %r1, 1; // PASS
+
+    mbarrier.inval.shared.b64 [bar]; // mbarrier.inval, per programming model
+    // required before the location is initialised again
+
+    mbarrier.init.shared.b64 [bar], 1; // Initialize next barrier in same location
+    st.async.shared::cluster.mbarrier::complete_tx::bytes.s32  [b], 2, [bar];
+
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete2, [bar], 4;
+loop2: mbarrier.try_wait.acquire.cta.shared.b64 p3, [bar], complete2;
+    @!p3 bra loop2;
+    ld.weak.shared.s32 %r2, [b];
+    assert.eq.s32 %r2, 2; // PASS
+
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_inval/barrier-corruption-double-init.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 1
+// CHECK: 1: { line 25:%r1 = 1, line 37:%r2 = 2 }

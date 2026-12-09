@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+d0_b0_t0() {
+    // Test 32-bit floating-point negation
+    mov.f32 r0, 3.14;
+    neg.f32 r1, r0;  // -3.14
+    assert.eq.f32 r1, -3.14;
+
+    ret;
+} 
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/neg_f32.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Unknown or unsupported PTX instruction 'neg.f32 r1, r0;  // -3.14' on line 6, col 5.
+// CHECK:     neg.f32 r1, r0;  // -3.14
+// CHECK:     ^

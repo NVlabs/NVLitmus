@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// while / assert with horizontal whitespace before '(' (tabs + spaces)
+.global .u32 x = 0;
+.global .u32 flag = 0;
+
+d0_b0_t0() {
+    st.u32 [x], 1;
+    st.release.gpu.u32 [flag], 1;
+}
+
+d0_b0_t1() {
+    while	(ld.acquire.gpu.u32 r1, [flag]; < 1) {}
+    assert   (ld.u32 r2, [x]; == 1);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/macro_whitespace_ok.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 14:r2 = 1 }

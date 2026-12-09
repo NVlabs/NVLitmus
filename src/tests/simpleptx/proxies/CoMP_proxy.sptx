@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Coherence Message Passing (CoMP): Per-location message passing
+// coherence holds over multiple threads in a producer-consumer setup
+// provided the correct while/synchronization is used. Using multiple proxies
+// (stores via proxyB, loads via proxyA), t1 may read 0, 1 or 2 after reading 2.
+.global .u32 x = 0;
+
+d0_b0_t0() {
+    st.weak.global.proxy::proxyB.u32 [x], 1;
+    st.weak.global.proxy::proxyB.u32 [x], 2;
+}
+
+d0_b1_t1() {
+    while(ld.weak.global.proxy::proxyA.u32 r0, [x]; == 0) {}
+    ld.weak.global.proxy::proxyA.u32 r1, [x];
+    assume.eq.u32 r0, 2;
+    permit.eq.u32 r1, 1;
+    permit.eq.u32 r1, 2;
+    permit.eq.u32 r1, 0;  // rf init after write is allowed
+    assert.ne.u32 r1, 42; // thin-air reads not allowed
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/proxies/CoMP_proxy.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 3
+// CHECK: 1: { line 17:r0 = 2, line 18:r1 = 0, line 19:r1 = 0, line 20:r1 = 0, line 21:r1 = 0 }
+// CHECK: 2: { line 17:r0 = 2, line 18:r1 = 1, line 19:r1 = 1, line 20:r1 = 1, line 21:r1 = 1 }
+// CHECK: 3: { line 17:r0 = 2, line 18:r1 = 2, line 19:r1 = 2, line 20:r1 = 2, line 21:r1 = 2 }

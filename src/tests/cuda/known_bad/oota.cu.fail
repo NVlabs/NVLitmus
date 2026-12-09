@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2023-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+#include <cuda/atomic>
+
+using namespace cuda;
+
+__device__ atomic<int> x(0), y(0);
+
+__device__ void foo(atomic<int>& a, atomic<int>& b) {
+    int v = b.load(memory_order_relaxed);
+    a.store(v, memory_order_relaxed);
+    assert(v != 42);
+}
+
+__device__ void d0_b0_t0() {
+    foo(x, y);
+}
+__device__ void d0_b1_t0() {
+    foo(y, x);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/cuda/known_bad/oota.cu.fail
+// CHECK: [FAIL]: nvcc failed to compile the CUDA input.

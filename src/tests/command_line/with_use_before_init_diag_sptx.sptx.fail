@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// mbar op before its init (use-before-init).
+.shared::cta .u64 bar;
+
+d0_b0_t0() {
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 4;
+    mbarrier.init.shared.b64 [bar], 1;
+    mbarrier.inval.shared.b64 [bar];
+}
+
+// RUN: nvlitmus ../src/tests/command_line/with_use_before_init_diag_sptx.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program is legal'
+// CHECK: [FAIL]: Sanity check 'Use before init: Mbarrier instruction accesses mbarrier before initialization.'
+// CHECK: [FAIL]: Mbarrier instruction access detected between:
+// CHECK:        i0_r: thread d0_g0_c0_b0_t0:line 7 'mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 4;' and
+// CHECK:        i1: thread d0_g0_c0_b0_t0:line 8 'mbarrier.init.shared.b64 [bar], 1;'

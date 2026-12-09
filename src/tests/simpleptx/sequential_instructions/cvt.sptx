@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+d0_b0_t0() {
+    // Test unsigned to signed conversion
+    mov.u32 r0, 42;
+    cvt.s32.u32 r1, r0;
+    assert.eq.s32 r1, 42;
+
+    // Test signed to unsigned conversion
+    mov.s32 r2, -42;
+    cvt.u32.s32 r3, r2;
+    assert.eq.u32 r3, 4294967254;  // -42 as unsigned 32-bit
+
+    // Test 16-bit to 32-bit conversion
+    mov.u16 r4, 42;
+    cvt.u32.u16 r5, r4;
+    assert.eq.u32 r5, 42;
+
+    // Test 32-bit to 16-bit conversion
+    mov.u32 r6, 42;
+    cvt.u16.u32 r7, r6;
+    assert.eq.u16 r7, 42;
+
+    ret;
+} 
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/cvt.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 12:r3 = 4294967254, line 17:r5 = 42, line 22:r7 = 42, line 7:r1 = 42 }

@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 a = 0;
+.shared::cta .u64 bar = 0;
+// correct use of red.async
+// OUTCOME: The assertion passes, that is the only outcome allowed is when a==1.
+// RATIONALE: This is the correct use of mbarrier with red.async using a
+// single thread that issues an asynchronous op and then waits on the value
+// written by that op to become visible to the issuing thread.
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 1;
+    red.async.relaxed.cluster.shared::cluster.mbarrier::complete_tx::bytes.add.s32  [a], 1, [bar];
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 4;
+    loop: mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    @!p bra loop;
+    assert(ld.weak.shared.s32 %r1, [a]; == 1); // PASS
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/red_async/red.async.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 16:%r1 = 1 }

@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// allow/forbid resolves an FP literal using the LHS location's declared float
+// type. x is e5m2, so 1.0 = 60 and x == 1.0 is observable.
+.global .e5m2 x = 0f00000000;
+.reg .b8 d0_b0_t0:v = 60;
+d0_b0_t0 {
+    st.global.b8 [x], v;
+}
+allow(x == 1.0)
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/nvlitmus_functionality/fp_compare_loc_e5m2.sptx --sptx
+// CHECK: [PASS]: Expected outcome { x = 60 } is observable.
+// CHECK: 1: { x = 60 }

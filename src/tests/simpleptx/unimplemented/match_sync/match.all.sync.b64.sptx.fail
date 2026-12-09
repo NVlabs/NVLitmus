@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX ISA 9.4, match.sync: match.all.sync.{b32,b64} d[|p], a, mask (sm_70+). Not supported by rubigi.
+d0_b0_t0() {
+    match.all.sync.b64 r1|p, r2, 0xffffffff;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/unimplemented/match_sync/match.all.sync.b64.sptx.fail --sptx
+// CHECK: Parser Error! Unknown or unsupported PTX instruction 'match.all.sync.b64 r1|p, r2, 0xffffffff;' on line 5, col 5.
+// CHECK:     match.all.sync.b64 r1|p, r2, 0xffffffff;
+// CHECK:     ^

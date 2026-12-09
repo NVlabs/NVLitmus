@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// .shared::cluster is for accesses, not declarations.
+
+.shared::cluster .mbarrier.b64 bar = ( expectedCount = 42 );
+
+d0_b0_t0 () {
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_decl/init_decl_shared_cluster.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! mbarrier.b64 in .shared::cluster; only .shared and .shared::cta are valid.
+// CHECK: Line: 5.
+// CHECK: .shared::cluster .mbarrier.b64 bar = ( expectedCount = 42 );

@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// allow/forbid: an FP literal compared to a non-float-width operand (a pred,
+// here) is rejected.
+.global .b32 a = 0;
+
+d0_b0_t0() {
+    ld.global.b32 r0, [a];
+    setp.eq.s32 p, r0, r0;
+}
+forbid(p == 1.0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/fp_literal_nonfloat_width.sptx.fail --sptx
+// CHECK: [FAIL]: Line: line 11.
+// CHECK-NEXT: Problem: FP literal '1.0' compared to an operand whose width (1 bits) is not a float width.
+// CHECK-NEXT: Expected: an 8/16/32/64-bit operand (e4m3/e5m2/f16/bf16/f32/f64).
+// CHECK-NEXT: Actual: 1-bit operand.
+// CHECK-NEXT: Fix: compare the FP literal against a float-typed register, or use an integer literal.

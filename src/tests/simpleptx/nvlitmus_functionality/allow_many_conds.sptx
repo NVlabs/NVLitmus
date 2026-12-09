@@ -1,0 +1,40 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Stress test: multiple allow/forbid statements on the same program.
+
+.global .u32 x = y = z = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [x], 1;
+    st.weak.u32 [y], 2;
+    st.weak.u32 [z], 3;
+}
+
+d0_b0_t1 {
+    ld.weak.u32 r0, [x];
+    ld.weak.u32 r1, [y];
+    ld.weak.u32 r2, [z];
+}
+
+allow(r0 == 1 && r1 == 2 && r2 == 3)
+allow(r0 == 0 && r1 == 0 && r2 == 0)
+allow(x == 1 && y == 2 && z == 3)
+allow(r0 == 1 && y == 2)
+allow(r0 == 0 || r1 == 0 || r2 == 0)
+forbid(r0 == 99)
+forbid(r1 == 99)
+forbid(r2 == 99)
+forbid(x == 99 || y == 99 || z == 99)
+forbid(r0 == 99 && r1 == 99 && r2 == 99)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/allow_many_conds.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 8
+// CHECK: 1: { line 19:r0 = 0, line 19:r1 = 0, line 19:r2 = 0, line 20:r0 = 0, line 20:r1 = 0, line 20:r2 = 0, line 22:r0 = 0, line 23:r0 = 0, line 23:r1 = 0, line 23:r2 = 0, line 24:r0 = 0, line 25:r1 = 0, line 26:r2 = 0, line 28:r0 = 0, line 28:r1 = 0, line 28:r2 = 0, x = 1, y = 2, z = 3 }
+// CHECK: 2: { line 19:r0 = 0, line 19:r1 = 0, line 19:r2 = 3, line 20:r0 = 0, line 20:r1 = 0, line 20:r2 = 3, line 22:r0 = 0, line 23:r0 = 0, line 23:r1 = 0, line 23:r2 = 3, line 24:r0 = 0, line 25:r1 = 0, line 26:r2 = 3, line 28:r0 = 0, line 28:r1 = 0, line 28:r2 = 3, x = 1, y = 2, z = 3 }
+// CHECK: 3: { line 19:r0 = 0, line 19:r1 = 2, line 19:r2 = 0, line 20:r0 = 0, line 20:r1 = 2, line 20:r2 = 0, line 22:r0 = 0, line 23:r0 = 0, line 23:r1 = 2, line 23:r2 = 0, line 24:r0 = 0, line 25:r1 = 2, line 26:r2 = 0, line 28:r0 = 0, line 28:r1 = 2, line 28:r2 = 0, x = 1, y = 2, z = 3 }
+// CHECK: 4: { line 19:r0 = 0, line 19:r1 = 2, line 19:r2 = 3, line 20:r0 = 0, line 20:r1 = 2, line 20:r2 = 3, line 22:r0 = 0, line 23:r0 = 0, line 23:r1 = 2, line 23:r2 = 3, line 24:r0 = 0, line 25:r1 = 2, line 26:r2 = 3, line 28:r0 = 0, line 28:r1 = 2, line 28:r2 = 3, x = 1, y = 2, z = 3 }
+// CHECK: 5: { line 19:r0 = 1, line 19:r1 = 0, line 19:r2 = 0, line 20:r0 = 1, line 20:r1 = 0, line 20:r2 = 0, line 22:r0 = 1, line 23:r0 = 1, line 23:r1 = 0, line 23:r2 = 0, line 24:r0 = 1, line 25:r1 = 0, line 26:r2 = 0, line 28:r0 = 1, line 28:r1 = 0, line 28:r2 = 0, x = 1, y = 2, z = 3 }
+// CHECK: 6: { line 19:r0 = 1, line 19:r1 = 0, line 19:r2 = 3, line 20:r0 = 1, line 20:r1 = 0, line 20:r2 = 3, line 22:r0 = 1, line 23:r0 = 1, line 23:r1 = 0, line 23:r2 = 3, line 24:r0 = 1, line 25:r1 = 0, line 26:r2 = 3, line 28:r0 = 1, line 28:r1 = 0, line 28:r2 = 3, x = 1, y = 2, z = 3 }
+// CHECK: 7: { line 19:r0 = 1, line 19:r1 = 2, line 19:r2 = 0, line 20:r0 = 1, line 20:r1 = 2, line 20:r2 = 0, line 22:r0 = 1, line 23:r0 = 1, line 23:r1 = 2, line 23:r2 = 0, line 24:r0 = 1, line 25:r1 = 2, line 26:r2 = 0, line 28:r0 = 1, line 28:r1 = 2, line 28:r2 = 0, x = 1, y = 2, z = 3 }
+// CHECK: 8: { line 19:r0 = 1, line 19:r1 = 2, line 19:r2 = 3, line 20:r0 = 1, line 20:r1 = 2, line 20:r2 = 3, line 22:r0 = 1, line 23:r0 = 1, line 23:r1 = 2, line 23:r2 = 3, line 24:r0 = 1, line 25:r1 = 2, line 26:r2 = 3, line 28:r0 = 1, line 28:r1 = 2, line 28:r2 = 3, x = 1, y = 2, z = 3 }

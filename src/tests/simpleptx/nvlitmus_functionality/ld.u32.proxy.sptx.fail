@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = 0;
+
+// ld.u32.proxy::surface (flipped modifier order) parses via order-independent
+// matching, like ld.proxy::surface.u32 (an NVLitmus extension, not PTX ISA).
+// The st still fails: its operands are value-first (r1, [rd1]) but st is
+// address-first ([a], b), and operand order is never flipped.
+d0_b0_t0() {
+    ld.u32.proxy::surface r1, [rd1];
+    ld.proxy::surface.u32 r1, [rd1];
+    ld.u32 r2, [x];
+}
+d0_b0_t1() {
+    st.u32.proxy::surface r1, [rd1];
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/ld.u32.proxy.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! Unknown or unsupported PTX instruction 'st.u32.proxy::surface r1, [rd1];' on line 15, col 5.
+// CHECK:     st.u32.proxy::surface r1, [rd1];
+// CHECK:     ^

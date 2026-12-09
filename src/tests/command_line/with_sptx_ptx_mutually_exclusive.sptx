@@ -1,0 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Triggers an assertion: --sptx and --ptx both select an input mode.
+//
+// RUN: nvlitmus --sptx --ptx
+// CHECK: Cannot use both --simpleptx and --ptx at the same time, pick one.

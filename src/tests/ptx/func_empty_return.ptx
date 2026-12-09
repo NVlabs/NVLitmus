@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Empty `.func () name(...)` return parameter list.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .func () _Z8d0_b0_t0v ()
+{
+    ret;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/func_empty_return.ptx
+// CHECK: Permitted: 0

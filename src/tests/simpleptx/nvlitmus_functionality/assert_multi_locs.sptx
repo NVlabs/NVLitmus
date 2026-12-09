@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Assert on multiple global locations in the same thread.
+.global .u32 x = 0;
+.global .u32 y = 0;
+.global .u32 z = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [x], 1;
+    st.weak.u32 [y], 2;
+    st.weak.u32 [z], 3;
+    assert.eq.u32 x, 1;
+    assert.eq.u32 y, 2;
+    assert.eq.u32 z, 3;
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/assert_multi_locs.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { x = 1, y = 2, z = 3 }

@@ -1,0 +1,37 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// MP across both axes: (block 0, tid 0) produces, (block 1, tid 1) consumes.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .global .align 4 .u32 data;
+.visible .global .align 4 .u32 flag;
+
+.visible .entry _Z3mp2v()
+{
+    mov.u32 r0, %ctaid.x;
+    mov.u32 r1, %tid.x;
+    setp.eq.s32 %p0, r0, 0;
+    setp.eq.s32 %q0, r1, 0;
+    and.pred %prod, %p0, %q0;
+    @!%prod bra CONSUMER;
+    st.global.u32 [data], 42;
+    st.release.gpu.u32 [flag], 1;
+    bra END;
+CONSUMER:
+    setp.eq.s32 %p1, r0, 1;
+    setp.eq.s32 %q1, r1, 1;
+    and.pred %cons, %p1, %q1;
+    @!%cons bra END;
+    ld.acquire.gpu.u32 r2, [flag];
+    assume.eq.u32 r2, 1;
+    ld.global.u32 r3, [data];
+    assert.eq.u32 r3, 42;
+END:
+    ret;
+}
+
+// RUN: nvlitmus --all --ptx --succinct --layout 2blocks_2threads ../src/tests/ptx/layout/MP_layout_block_thread.ptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 28:r2 = 1, line 30:r3 = 42 }

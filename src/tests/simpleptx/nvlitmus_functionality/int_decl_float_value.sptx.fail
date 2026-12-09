@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// No mixing: an integer type rejects a floating-point initializer.
+.global .u32 x = 1.0;
+
+d0_b0_t0() {
+    ld.global.b32 r0, [x];
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/int_decl_float_value.sptx.fail --sptx
+// CHECK: [FAIL]: Parser Error! non-integer value.
+// CHECK: Problem: Bad value string '1.0'.
+// CHECK: Line: 4.
+// CHECK: Expected:  integer or hex literal (FP literals need a float type).
+// CHECK: Actual: '1.0'
+// CHECK: .global .u32 x = 1.0;
+// CHECK:                     ^
+// CHECK: on line 4, col 20

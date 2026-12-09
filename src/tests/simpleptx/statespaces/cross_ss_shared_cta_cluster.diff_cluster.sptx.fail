@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// FAIL: shared memory is separate on each cluster.
+// c0_b0 writes shared::cta, c1_b0 (different cluster) tries to read via mapa.
+// Each cluster has its own shared memory, so the read sees the initial value.
+.shared::cta .u32 addr = 0;
+.global .u32 flag = 0;
+
+d0_c0_b0_t0() {
+    st.relaxed.cta.shared::cta.u32 [addr], 42;
+    fence.release.gpu;
+    st.relaxed.gpu.u32 [flag], 1;
+}
+
+d0_c1_b0_t0() {
+    ld.relaxed.gpu.u32 r0, [flag];
+    fence.acquire.gpu;
+    mapa.shared::cluster.u32 m, addr, 0;
+    permit(ld.relaxed.cluster.shared::cluster.u32 r1, [m]; == 42);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/statespaces/cross_ss_shared_cta_cluster.diff_cluster.sptx.fail --sptx
+// CHECK: [FAIL]: thread d0_g0_c1_b0_t0:line 19 'permit.eq.u32 r1, 42;'
+// CHECK: Permitted: 1
+// CHECK: 1: { line 19:r1 = 0 }

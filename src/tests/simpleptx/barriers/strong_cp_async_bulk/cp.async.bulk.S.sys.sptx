@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// The buffer is used as a flag variable
+.global .u32 data = buffer = 0;
+.shared::cta .u64 b0 = 0;
+.shared::cta .u32 out0 = 0;
+
+d0_b0_t0() {
+    st.relaxed.cta.u32 [data], 2;
+    st.release.gpu.u32 [buffer], 1;
+}
+
+d0_b0_t1() {
+    mbarrier.init.shared.b64 [b0], 1;
+    while(ld.acquire.gpu.u32 r0, [buffer]; != 1);
+
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 complete, [b0],4;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.relaxed.sys.b32 [out0], [buffer], 4, [b0];
+    mbarrier.try_wait.acquire.cta.shared.b64 p0, [b0], complete;
+    assume.eq.pred p0, 1;
+
+    st.release.gpu.u32 [data], 1;
+    permit(ld.relaxed.gpu.shared.u32 r0, [out0]; == 0|1);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_cp_async_bulk/cp.async.bulk.S.sys.sptx --sptx
+// CHECK-NOT: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 20:p0 = 1, line 23:r0 = 0 }
+// CHECK: 2: { line 20:p0 = 1, line 23:r0 = 1 }

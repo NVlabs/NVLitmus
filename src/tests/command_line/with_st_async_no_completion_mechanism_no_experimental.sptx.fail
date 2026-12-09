@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u32 x = 0;
+.shared::cta .b64 bar = 0;
+
+d0_b0_t0 {
+    mbarrier.init.shared.b64 [bar], 1;
+    st.async.shared::cluster.u32 [x], 1, [bar];
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/command_line/with_st_async_no_completion_mechanism_no_experimental.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'st.async.shared::cluster.u32 [x], 1, [bar];'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 8.
+// CHECK: Problem: weak st.async without a completion mechanism is experimental.
+// CHECK: Expected: when --experimental is not set, st.async with .mbarrier::complete_tx::bytes.
+// CHECK: Actual: flag is not set and st.async has no completion mechanism.
+// CHECK: Fix: add .mbarrier::complete_tx::bytes, or re-run NVLitmus with --experimental.

@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// MP: proxyA->proxyC in one hop.
+// RATIONALE: the fences are fence_same_proxy, so the pair syncs.
+.global .u32 msg = flag1 = 0;
+
+d0_b0_t0() {
+    st.weak.proxy::proxyA.u32 [msg], 42;
+    fence.proxy.proxyC::proxyA.release.cta;
+    st.relaxed.cta.u32 [flag1], 1;
+}
+
+d0_b0_t1() {
+    while(ld.relaxed.cta.u32 r1, [flag1]; == 0);
+    fence.proxy.proxyC::proxyA.acquire.cta;
+    ld.weak.proxy::proxyC.u32 r0, [msg];
+}
+
+forbid(r0 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/proxies/MP_proxy_direct.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 19:r0 = 42 } 

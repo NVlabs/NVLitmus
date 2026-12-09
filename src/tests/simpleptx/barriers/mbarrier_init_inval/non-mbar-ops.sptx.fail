@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .u64 bar;
+
+// OUTCOME: This test forbids an mbarrier to be accessed via non-mbarrier ops until after the
+// barrier is invalidated during its lifetime
+// RATIONALE: mbar locs are free to be reused after invalidation
+
+d0_b0_t0 () {
+    mbarrier.init.shared.b64 [bar], 1;
+    st.weak.shared::cta.u32 [bar], 42; // should fail
+    mbarrier.inval.shared.b64 [bar];
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/mbarrier_init_inval/non-mbar-ops.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program is legal'
+// CHECK: [FAIL]: Sanity check 'Program has any consistent executions.'
+// CHECK: [FAIL]: command line: print all outcomes.

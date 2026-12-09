@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .s32 x;
+
+d0_b0_t0() {
+    st.u32 [x], 42;
+    permit.eq.s32 x, 15;
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/nvlitmus_functionality/permit.sptx.fail --sptx
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 7 'permit.eq.s32 x, 15;'
+// CHECK: Permitted: 1
+// CHECK: 1: { x = 42 }

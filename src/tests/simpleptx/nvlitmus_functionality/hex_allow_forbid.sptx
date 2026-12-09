@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Hex literals on the right-hand side of allow and forbid statements.
+.global .u32 x = 0xa;
+
+d0_b0_t0() {
+    ld.weak.u32 r0, [x];
+}
+
+allow(r0 == 0xa)
+forbid(r0 == 0xb)
+forbid(r0 == 0x41414141)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/hex_allow_forbid.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 10:r0 = 10, line 11:r0 = 10, line 12:r0 = 10 }

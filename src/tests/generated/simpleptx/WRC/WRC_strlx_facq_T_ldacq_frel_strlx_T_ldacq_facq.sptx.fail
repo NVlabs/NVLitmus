@@ -1,0 +1,43 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Generated from scripts/templates/WRC.template.sptx
+// Write Read Causality (WRC) Test
+// Operates on 2 shared variables of type u32, which are zero-initialised
+// The first thread
+// Does a relaxed write of 1 to data
+// Has a acquire fence
+// On a different thread in the same CTA/block (d0_b0_t1)
+// Does a acquire read of data into register r0
+// Has a release fence
+// Does a relaxed write of 1 to flag
+// On a different thread in the same CTA/block (d0_b0_t2)
+// Does a acquire read of flag into register r1
+// Has a acquire fence
+// Does a weak read of data into register r2
+// The assertions check if r0 == 1 && r1 == 1 && r2 == 0
+
+
+.global .u32 data = flag = 0;
+
+d0_b0_t0 {
+    st.relaxed.sys.u32 [data], 1;
+    fence.acquire.sys;
+}
+
+d0_b0_t1 {
+    while(ld.acquire.sys.u32 r0, [data]; == 0);
+    fence.release.sys;
+    st.relaxed.sys.u32 [flag], 1;
+}
+
+d0_b0_t2 {
+    while(ld.acquire.sys.u32 r1, [flag]; == 0);
+    fence.acquire.sys;
+    ld.weak.u32 r2, [data];
+}
+
+allow(r0 == 1 && r1 == 1 && r2 == 0)
+// RUN: nvlitmus --all --succinct ../src/tests/generated/simpleptx/WRC/WRC_strlx_facq_T_ldacq_frel_strlx_T_ldacq_facq.sptx.fail --sptx
+// CHECK: [FAIL]: assertion: line 39 'allow(r0 == 1 && r1 == 1 && r2 == 0)'
+// CHECK: Permitted: 1
+// CHECK: 1: { line 39:r0 = 1, line 39:r1 = 1, line 39:r2 = 1 }

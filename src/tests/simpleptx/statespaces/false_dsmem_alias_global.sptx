@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Cross-device .global access: .global memory is always shared across devices.
+// Both same-device and cross-device reads can observe the write.
+.global .u32 gdata = 0;
+
+d1_b0_t0 {
+    st.relaxed.sys.u32 [gdata], 42;
+}
+
+d1_b0_t1 {
+    permit(ld.relaxed.sys.u32 r1, [gdata]; == 42);
+}
+
+d2_b0_t0 {
+    permit(ld.relaxed.sys.u32 r2, [gdata]; == 42);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/statespaces/false_dsmem_alias_global.sptx --sptx
+// CHECK: Permitted: 4
+// CHECK: 1: { line 12:r1 = 0, line 16:r2 = 0 }
+// CHECK: 2: { line 12:r1 = 0, line 16:r2 = 42 }
+// CHECK: 3: { line 12:r1 = 42, line 16:r2 = 0 }
+// CHECK: 4: { line 12:r1 = 42, line 16:r2 = 42 }

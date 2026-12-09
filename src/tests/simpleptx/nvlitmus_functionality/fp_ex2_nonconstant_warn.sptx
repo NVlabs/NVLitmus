@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// ex2.approx.f32 with a non-constant operand is accepted but warns: the
+// result is unconstrained.
+.global .b32 g = 0;
+d0_b0_t0 {
+    ld.global.b32 r0, [g];
+    ex2.approx.f32 r1, r0;
+}
+forbid(r0 != 0)
+
+// RUN: nvlitmus --all ../src/tests/simpleptx/nvlitmus_functionality/fp_ex2_nonconstant_warn.sptx --sptx
+// CHECK: 1: { line 10:r0 = 0 }
+// CHECK: [WARNING]: Instruction: 'ex2.approx.f32 r1, r0;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 8.
+// CHECK: Problem: ex2.approx.f32 has a non-constant operand.
+// CHECK: Expected: a bounded-error exponential.
+// CHECK: Actual: an unconstrained result.
+// CHECK: Fix: use a constant operand if the result matters.

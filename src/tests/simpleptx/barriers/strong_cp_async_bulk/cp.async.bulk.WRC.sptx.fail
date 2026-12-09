@@ -1,0 +1,36 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Initially cp async bulk commit group, cumulativity break, racy t0 and t2
+// element-wise (.b32) strong bulk cp on t1
+.global .u32 x = y = 0;
+.shared::cta .u32 r0 = 0;
+.shared::cta .u64 b0 = 0;
+
+// Device 0, block 0, thread 0
+d0_b0_t0() {
+    st.relaxed.sys.u32 [x], 1;
+}
+
+// Device 0, block 1, thread 1
+d1_b1_t1() {
+    mbarrier.init.shared.b64 [b0], 1;
+
+    mbarrier.arrive.expect_tx.relaxed.cta.shared.b64 done, [b0], 4;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.relaxed.sys.b32 [r0], [x], 4, [b0];
+    loop1: mbarrier.try_wait.acquire.cta.shared.b64 p0, [b0], done;
+    @!p0 bra loop1;
+
+    st.release.sys.u32 [y], 1;
+}
+
+// Device 0, block 2, thread 2
+d0_b2_t2() {
+    while(ld.acquire.sys.u32 r1, [y]; != 1);
+    assert(ld.relaxed.sys.u32 r2, [x]; == 1); // weak suffices, racy but not a data race
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_cp_async_bulk/cp.async.bulk.WRC.sptx.fail --sptx
+// CHECK: [FAIL]: thread d0_g0_c0_b2_t2:line 29 'assert.eq.u32 r2, 1;'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 29:r2 = 0 }
+// CHECK: 2: { line 29:r2 = 1 }

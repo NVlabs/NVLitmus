@@ -1,0 +1,38 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 data = 0;
+.global .u32 pflag = 1;
+.global .u32 cflag = 0;
+
+// Producer/consumer handoff of data, using release/acquire on pflag and cflag.
+// The while macro only expresses spin loops, so the outer loop over rounds
+// is unrolled by hand, here once.
+// In each round the consumer must read the value just produced.
+
+// producer
+d0_b0_t0() {
+    mov.u32 r0, 0;
+    mov.u32 r1, 0;
+    while(ld.acquire.sys.u32 r1, [pflag]; == 0) {}
+    st.weak.u32 [pflag], 0;
+    add.u32 r0, r0, 1;
+    st.weak.u32 [data], r0;
+    st.release.sys.u32 [cflag], 1;
+}
+
+// consumer
+d0_b0_t1() {
+    mov.u32 r0, 0;
+    mov.u32 r1, 0;
+    mov.u32 r2, 0;
+    while(ld.acquire.sys.u32 r1, [cflag]; == 0) {}
+    st.weak.u32 [cflag], 0;
+    add.u32 r0, r0, 1;
+    ld.weak.u32 r2, [data];
+    st.release.sys.u32 [pflag], 1;
+    assert.eq.u32 r2, r0;
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/memory_model_examples/release_acquire/MP_Prod_Con_unroll1.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 33:r0 = 1, line 33:r2 = 1 }

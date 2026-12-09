@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// --layout launches the kernel k alone, not f, which nothing calls.
+.version 8.7
+.target sm_90
+.address_size 64
+.global .u32 g;
+.func (.param .b32 func_retval0) f()
+{
+    st.global.u32 [g], 1;
+    st.param.b32 [func_retval0], 1;
+    ret;
+}
+.visible .entry k()
+{
+    .reg .u32 r;
+    ld.global.u32 r, [g];
+    assert.eq.u32 r, 0;
+    ret;
+}
+
+// RUN: nvlitmus --ptx --succinct --layout 1blocks_1threads ../src/tests/command_line/with_layout_entry_only.ptx
+// CHECK-NOT: FAIL
+// CHECK: Permitted: 1
+// CHECK: 1: { line 18:r = 0 }

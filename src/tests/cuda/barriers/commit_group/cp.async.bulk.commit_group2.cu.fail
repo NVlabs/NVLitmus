@@ -1,0 +1,64 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+#include <cuda/barrier>
+#include <cuda/atomic>
+#include <cooperative_groups.h>
+
+#pragma nv_diag_suppress static_var_with_dynamic_init
+
+// OUTCOME: NVlitmus fails - all assertions fail because the commit group will wait until 1 or less commit groups are done, and so either group may not finish to completion
+
+// RATIONALE: mismatching the number of commit groups you expect to complete and the actual amount can induce data races in the variables accessed by those commit groups.
+
+__device__ int g = 0;
+__device__ int h = 0;
+__device__ int i = 0;
+__device__ int j = 0;
+
+__device__ void d0_b0_t0() {
+    __shared__ int a;
+    __shared__ int b;
+    __shared__ int c;
+    __shared__ int d;
+    a = 1;
+    b = 1;
+    c = 1;
+    d = 1;
+    cuda::ptx::fence_proxy_async();
+
+    cuda::ptx::cp_async_bulk(
+        cuda::ptx::space_global,
+        cuda::ptx::space_shared,
+        &g, &a, sizeof(int32_t));
+    cuda::ptx::cp_async_bulk(
+        cuda::ptx::space_global,
+        cuda::ptx::space_shared,
+        &h, &b, sizeof(int32_t));
+    cuda::ptx::cp_async_bulk_commit_group(); // commit group 1
+
+    cuda::ptx::cp_async_bulk(
+        cuda::ptx::space_global,
+        cuda::ptx::space_shared,
+        &i, &c, sizeof(int32_t));
+    cuda::ptx::cp_async_bulk(
+        cuda::ptx::space_global,
+        cuda::ptx::space_shared,
+        &j, &d, sizeof(int32_t));
+    cuda::ptx::cp_async_bulk_commit_group(); // commit group 2
+
+    cuda::ptx::cp_async_bulk_wait_group(cuda::ptx::n32_t<1>());
+
+    assume(g == 1); // Assuming the first commit group succeeds
+    assume(h == 1);
+    assert(i == 1); // fails - can race on c and d
+    assert(j == 1); // and vice versa if group 2 succeeds
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/cuda/barriers/commit_group/cp.async.bulk.commit_group2.cu.fail
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 53 'assert(i == 1); // fails - can race on c and d'
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 54 'assert(j == 1); // and vice versa if group 2 succeeds'
+// CHECK: Permitted: 4
+// CHECK: 1: { line 51:g = 1, line 52:h = 1, line 53:i = 0, line 54:j = 0 }
+// CHECK: 2: { line 51:g = 1, line 52:h = 1, line 53:i = 0, line 54:j = 1 }
+// CHECK: 3: { line 51:g = 1, line 52:h = 1, line 53:i = 1, line 54:j = 0 }
+// CHECK: 4: { line 51:g = 1, line 52:h = 1, line 53:i = 1, line 54:j = 1 }

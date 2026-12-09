@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = y = 0;
+// The po_loc rule extends obs through T1's rmw regardless, forcing r3 == 42.
+d0_b0_t0 {
+    st.weak.u32 [x], 42;
+    st.release.gpu.u32 [y], 1;
+}
+
+d0_b1_t1 {
+    atom.add.acquire.gpu.u32 r1, [y], 1;
+    assume.eq.u32 r1, 1;
+    st.relaxed.gpu.u32 [y], 2;
+}
+
+d0_b2_t2 {
+    while(ld.acquire.gpu.u32 r2, [y]; != 2);
+    assume.eq.u32 r2, 2;
+    assert(ld.weak.u32 r3, [x]; == 42);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/atom_and_red/ISA2.undersync.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 12:r1 = 1, line 18:r2 = 2, line 19:r3 = 42 }

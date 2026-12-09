@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = 0;
+// the weak st races with the ld.{relaxed,weak}
+
+g0_b0_t0() {
+  st.weak.u32 [x], 1;
+  st.relaxed.sys.u32 [x], 2;
+}
+g1_b1_t1() {
+  ld.relaxed.sys.u32 r0, [x];
+  assume.eq.u32 r0, 2;
+  assert(ld.weak.u32 r1, [x]; == 2);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/simple_shapes/CoRR_grid2.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 1
+// CHECK: 1: { line 12:r0 = 2, line 13:r1 = 2 }

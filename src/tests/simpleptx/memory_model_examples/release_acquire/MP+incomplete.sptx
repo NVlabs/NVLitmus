@@ -1,0 +1,35 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 message = 0;
+.global .u32 flag0 = 0;
+.global .u32 flag1 = 0;
+
+d0_b0_t0() {
+    st.weak.u32 [message], 42;
+    st.release.gpu.u32 [flag0], 1;
+    st.relaxed.gpu.u32 [flag1], 1;
+}
+
+d0_b1_t0() {
+    mov.u32 r1, 0;
+    mov.u32 r0, 0;
+    mov.u32 r2, 0;
+    mov.pred p, 0;
+    // equiv to while(r0 == 0 && r2 == 0) {}
+loop: ld.acquire.gpu.u32 r0, [flag0];
+    ld.acquire.gpu.u32 r2, [flag1];
+    setp.eq.u32 p, r0, r2;
+    @p bra loop;
+    assume.ne.u32 r0, r2;
+    // end of &&
+    ld.weak.u32 r1, [message];
+    permit.eq.u32 r1, 42;
+    permit.eq.u32 r1, 0;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/memory_model_examples/release_acquire/MP+incomplete.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 3
+// CHECK: 1: { line 23:r0 = 0, line 23:r2 = 1, line 26:r1 = 0, line 27:r1 = 0 }
+// CHECK: 2: { line 23:r0 = 0, line 23:r2 = 1, line 26:r1 = 42, line 27:r1 = 42 }
+// CHECK: 3: { line 23:r0 = 1, line 23:r2 = 0, line 26:r1 = 42, line 27:r1 = 42 }

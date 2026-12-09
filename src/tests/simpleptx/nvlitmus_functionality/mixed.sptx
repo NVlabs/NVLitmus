@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// test runs mixed-size loads of one location (u32 and u64 loads of x).
+
+.global .u64 x = 0;
+
+d0_b0_t0 {
+    assert(ld.weak.u32 r0, [x]; == 0);
+    assert(ld.weak.u64 r0, [x]; == 0);
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/mixed.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 8:r0 = 0, line 9:r0 = 0 }

@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// tests that we have a useful error message when a permit fails
+d0_b0_t0 {
+    mov.u32 r0, 0;
+    permit.eq.u32 r0, 1;
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/unreachable_permit.sptx.fail --sptx
+// CHECK: [FAIL]: thread d0_g0_c0_b0_t0:line 6 'permit.eq.u32 r0, 1;'
+// CHECK: Permitted: 1
+// CHECK: 1: { line 6:r0 = 0 }

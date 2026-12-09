@@ -1,0 +1,47 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// test checks if we can print multiple different outcomes
+.global .u32 x = 0;
+.global .u32 y = 0;
+
+d0_b0_t0() {
+    permit(ld.weak.u32 r0, [x]; == 0|1|2);
+    permit(ld.weak.u32 r0, [y]; == 0|1|2);
+}
+// each permit(... == 0|1|2) is checked as one grouped
+// query that lists every observed value.
+
+d0_b0_t1() {
+    st.weak.u32 [x], 1;
+    st.weak.u32 [y], 1;
+}
+
+d0_b0_t2() {
+    st.weak.u32 [x], 2;
+    st.weak.u32 [y], 2;
+}
+
+d0_b0_t3() {
+    st.weak.u32 [x], 3;
+    st.weak.u32 [y], 3;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/multiple.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 16
+// CHECK: 1:  { line 8:r0 = 0, line 9:r0 = 0 }
+// CHECK: 2:  { line 8:r0 = 0, line 9:r0 = 1 }
+// CHECK: 3:  { line 8:r0 = 0, line 9:r0 = 2 }
+// CHECK: 4:  { line 8:r0 = 0, line 9:r0 = 3 }
+// CHECK: 5:  { line 8:r0 = 1, line 9:r0 = 0 }
+// CHECK: 6:  { line 8:r0 = 1, line 9:r0 = 1 }
+// CHECK: 7:  { line 8:r0 = 1, line 9:r0 = 2 }
+// CHECK: 8:  { line 8:r0 = 1, line 9:r0 = 3 }
+// CHECK: 9:  { line 8:r0 = 2, line 9:r0 = 0 }
+// CHECK: 10: { line 8:r0 = 2, line 9:r0 = 1 }
+// CHECK: 11: { line 8:r0 = 2, line 9:r0 = 2 }
+// CHECK: 12: { line 8:r0 = 2, line 9:r0 = 3 }
+// CHECK: 13: { line 8:r0 = 3, line 9:r0 = 0 }
+// CHECK: 14: { line 8:r0 = 3, line 9:r0 = 1 }
+// CHECK: 15: { line 8:r0 = 3, line 9:r0 = 2 }
+// CHECK: 16: { line 8:r0 = 3, line 9:r0 = 3 }

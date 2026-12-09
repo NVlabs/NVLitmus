@@ -1,0 +1,32 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// RWC+2fsc with relaxed.cta accesses: SC-fence cumulativity forbids the RWC bad outcome.
+.global .u32 data = flag = 0;
+
+d0_b0_t0 {
+    st.relaxed.cta.u32 [data], 1;
+}
+
+d0_b0_t1 {
+    ld.relaxed.cta.u32 r0, [data];
+    fence.sc.cta;
+    ld.relaxed.cta.u32 r1, [flag];
+}
+
+d0_b0_t2 {
+    st.relaxed.cta.u32 [flag], 1;
+    fence.sc.cta;
+    ld.relaxed.cta.u32 r2, [data];
+}
+
+forbid(r0 == 1 && r1 == 0 && r2 == 0)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/fence/RWC_fencesc_relaxed_cta.sptx --sptx
+// CHECK: Permitted: 7
+// CHECK: 1: { line 22:r0 = 0, line 22:r1 = 0, line 22:r2 = 0 }
+// CHECK: 2: { line 22:r0 = 0, line 22:r1 = 0, line 22:r2 = 1 }
+// CHECK: 3: { line 22:r0 = 0, line 22:r1 = 1, line 22:r2 = 0 }
+// CHECK: 4: { line 22:r0 = 0, line 22:r1 = 1, line 22:r2 = 1 }
+// CHECK: 5: { line 22:r0 = 1, line 22:r1 = 0, line 22:r2 = 1 }
+// CHECK: 6: { line 22:r0 = 1, line 22:r1 = 1, line 22:r2 = 0 }
+// CHECK: 7: { line 22:r0 = 1, line 22:r1 = 1, line 22:r2 = 1 }

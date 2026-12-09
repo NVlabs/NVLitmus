@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// set compares in its source type (PTX ISA 9.4, set): -1 < 0 as
+// .s32, so set.lt.u32.s32 writes 0xffffffff.
+
+d0_b0_t0 {
+    mov.b32 r1, -1;
+    set.lt.u32.s32 r2, r1, 0;
+    assert.eq.u32 r2, 0xffffffff;
+}
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/sequential_instructions/set_source_type.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 9:r2 = 4294967295 }

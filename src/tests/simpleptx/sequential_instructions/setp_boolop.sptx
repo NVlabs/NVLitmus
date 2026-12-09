@@ -1,0 +1,52 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+d0_b0_t0() {
+    .reg .pred pt;
+    .reg .pred pf;
+    .reg .pred p;
+    mov.u32 r0, 1;
+    setp.eq.u32 pt, r0, 1;
+    setp.eq.u32 pf, r0, 0;
+
+    // or
+    mov.u32 r1, 0;
+    setp.eq.u32.or p, r0, 0, pt;
+    @p mov.u32 r1, 1;
+    assert.eq.u32 r1, 1;
+
+    // and
+    mov.u32 r2, 5;
+    setp.eq.u32.and p, r0, 1, pf;
+    @p mov.u32 r2, 7;
+    assert.eq.u32 r2, 5;
+
+    // xor
+    mov.u32 r3, 0;
+    setp.eq.u32.xor p, r0, 1, pf;
+    @p mov.u32 r3, 1;
+    assert.eq.u32 r3, 1;
+
+    // !c
+    mov.u32 r4, 0;
+    setp.eq.u32.or p, r0, 1, !pt;
+    @p mov.u32 r4, 1;
+    assert.eq.u32 r4, 1;
+
+    // type-first ordering
+    mov.u32 r5, 0;
+    setp.u32.ge p, r0, 1;
+    @p mov.u32 r5, 1;
+    assert.eq.u32 r5, 1;
+
+    // type-first ordering + boolop
+    mov.u32 r6, 0;
+    setp.u32.eq.or p, r0, 0, pt;
+    @p mov.u32 r6, 1;
+    assert.eq.u32 r6, 1;
+
+    ret;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/setp_boolop.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 15:r1 = 1, line 21:r2 = 5, line 27:r3 = 1, line 33:r4 = 1, line 39:r5 = 1, line 45:r6 = 1 }

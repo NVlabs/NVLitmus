@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.shared::cta .s32 a = 0;
+.global .s32 g = 1;
+// OUTCOME: The program correctly fails as no scope is provided
+// RATIONALE: cp.async.{sem} ops also require a scope
+d0_b0_t0() {
+    cp.async.ca.shared::cta.global.relaxed [a], [g], 4;
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_cp_async/cp.async.no_scope.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'cp.async.ca.shared::cta.global.relaxed [a], [g], 4;'.
+// CHECK: Line: thread d0_g0_c0_b0_t0:line 8.
+// CHECK: Problem: strong cp.async scope modifier not set.
+// CHECK: Expected: for strong async ops the scope modifier must be set.
+// CHECK: Actual: modifier is not set.
+// CHECK: Fix: Add scope modifier.

@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// With .noinc, the asynchronous arrive-on is the arrival that mbarrier.init counts.
+.global .u32 g = 1;
+.shared::cta .u32 s = 0;
+.shared::cta .b64 bar = 0;
+
+d0_b0_t0() {
+    mbarrier.init.shared.b64 [bar], 1;
+    cp.async.ca.shared::cta.global [s], [g], 4;
+    cp.async.mbarrier.arrive.noinc.shared.b64 [bar];
+    mbarrier.try_wait.parity.acquire.cta.shared.b64 p, [bar], 0;
+    permit.eq.pred p, 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/cp_async/cp.async.noinc.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK: 1: { line 13:p = 0 }
+// CHECK: 2: { line 13:p = 1 }

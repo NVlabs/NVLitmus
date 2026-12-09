@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+d0_b0_t0() {
+    mov.u32 r1, 1;
+    mov.u32 r2, 2;
+    mov.u32 r3, 0;
+    mov.u32 r4, 3;
+    add.u32 r3, r1, r2;
+    assert.eq.u32 r3, 3;
+    add.u32 r3, r1, r4;
+    assert.eq.u32 r3, 4;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/add.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 11:r3 = 4, line 9:r3 = 3 }

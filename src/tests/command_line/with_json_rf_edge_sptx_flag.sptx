@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// A read that observes a (po-earlier, same-location) write must get an rf edge
+// from that write in the --json graph. Here the load reads its own thread's
+// store, so rf is [[<write>, <read>]].
+.global .u32 x = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [x], 1;
+    ld.weak.u32 r0, [x];
+    assert.eq.u32 r0, 1;
+}
+
+// RUN: sh -c 'd=$(mktemp -d); NVLITMUS_OUTPUT_PATH="$d" nvlitmus --all --experimental --json src/tests/command_line/with_json_rf_edge_sptx_flag.sptx --sptx >/dev/null 2>&1; cat "$d"/*.json; rm -rf "$d"'
+// CHECK: {{"id": "i1", "type": "read".*"address": "x".*"value": "1"}}
+// CHECK: "name": "rf", "pairs": [["i0", "i1"]]

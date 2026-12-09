@@ -1,0 +1,37 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// mbarrier.arrive uses .cluster scope.
+// mbarrier.try_wait uses .cta scope, which does not include t1's CTA, so the
+// release arrive does not synchronise with the acquire try_wait: t0's load of data
+// races with t1's store and may read 0 or 1.
+.global .u32 data = 0;
+.shared::cta .u64 mbar = 0;
+
+// device 0, block 1 thread 0
+d0_b1_t0 () {
+    mbarrier.init.shared.b64 [mbar], 1;
+
+    barrier.cluster.arrive;
+    barrier.cluster.wait;
+
+    loop: mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 p, [mbar], 0;
+    @p bra loop;
+
+    permit(ld.weak.u32 r0, [data]; == 0|1); // PASS
+}
+
+// device 0, block 0 thread 1
+d0_b0_t1 () {
+    barrier.cluster.arrive;
+    barrier.cluster.wait;
+    mapa.shared::cluster.u32 mbar2, mbar, 1;
+
+    st.weak.u32 [data], 1;
+
+    mbarrier.arrive.release.cluster.shared::cluster.b64 _, [mbar2], 1;
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/st/plain_ld_st_multithread_parity2.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 20:r0 = 0 }
+// CHECK: 2: { line 20:r0 = 1 }

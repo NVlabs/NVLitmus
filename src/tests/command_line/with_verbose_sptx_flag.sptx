@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Message Passing Example
+
+// Initially
+.global .u32 data = flag = 0;
+
+// Producer, 'device 0, block 0, thread 0'
+d0_b0_t0 {
+    st.weak.u32 [data], 1;
+    st.release.gpu.u32 [flag], 1;
+}
+
+// Consumer, 'device 0, block 0, thread 1'
+d0_b0_t1 {
+    while(ld.acquire.gpu.u32 r0, [flag]; == 0);
+    ld.weak.u32 r1, [data];
+    // Is data correctly synchronised?
+    assert.eq.u32 r1, 1;
+    // do work with r1...
+}
+
+// RUN: nvlitmus ../src/tests/command_line/with_verbose_sptx_flag.sptx --sptx -v
+// CHECK: Contact NVLitmus Developers (nvlitmus_devs@nvidia.com) with questions, comments, or bug reports.
+// CHECK: {{Running:.*with_verbose_sptx_flag\.sptx ?}}
+// CHECK: Sanity check 'Program has at least one well-formed execution.'
+// CHECK: Solver returned SAT
+// CHECK: [PASS]: Sanity check 'Program has at least one well-formed execution.'
+// CHECK: [PASS]: All sanity checks succeeded.
+// CHECK: User check on thread d0_g0_c0_b0_t1:line 19 'assert.eq.u32 r1, 1;'
+// CHECK: Solver returned UNSAT
+// CHECK: [PASS]: Bad outcome is not observable.
+// CHECK: [PASS]: All user checks succeeded.
+// CHECK: Return code: 0

@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// CTA 0 stores the mapa address of x in CTA 1 to memory, and CTA 1 loads it
+// from CTA 0 and stores through it to its own x.
+
+.shared::cta .u32 x = 0;
+.shared::cta .u32 p = 0;
+.global .u32 flag = 0;
+
+d0_b0_t0() {
+    mapa.shared::cluster.u32 m, x, 1;
+    st.shared::cta.u32 [p], m;
+    fence.release.cluster;
+    st.relaxed.cluster.u32 [flag], 1;
+}
+
+d0_b1_t0() {
+    while(ld.relaxed.cluster.u32 r0, [flag]; == 0);
+    fence.acquire.cluster;
+    mapa.shared::cluster.u32 pm, p, 0;
+    ld.shared::cluster.u32 q, [pm];
+    st.shared::cluster.u32 [q], 42;
+    ld.shared::cta.u32 r1, [x];
+    assert.eq.u32 r1, 42;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/statespaces/shared_remote_pointer_through_memory.diff_block.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 24:r1 = 42 }

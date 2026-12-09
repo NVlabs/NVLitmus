@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// PTX ISA 9.4, mbarrier.arrive_drop: mbarrier.arrive_drop.expect_tx{.sem.scope}{.shared{::cta}}.b64 (sm_90+). Not supported by rubigi.
+d0_b0_t0() {
+    mbarrier.arrive_drop.expect_tx.release.cta.shared::cta.b64 state, [bar], 16;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/unimplemented/mbarrier_arrive_drop/mbarrier.arrive_drop.expect_tx.sptx.fail --sptx
+// CHECK: Parser Error! Unknown or unsupported PTX instruction 'mbarrier.arrive_drop.expect_tx.release.cta.shared::cta.b64 state, [bar], 16;' on line 5, col 5.
+// CHECK:     mbarrier.arrive_drop.expect_tx.release.cta.shared::cta.b64 state, [bar], 16;
+// CHECK:     ^

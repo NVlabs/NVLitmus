@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2023-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+.global .u32 x = 0;
+
+d0_b0_t0() {
+    st.u32 [x], 42;
+    ld.u32 r1, [x];
+    assert.eq.u32 r1, 42;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/scopes/CoWR2.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 8:r1 = 42 }

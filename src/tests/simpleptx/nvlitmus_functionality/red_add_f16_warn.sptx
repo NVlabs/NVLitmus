@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// red.add.f16 is accepted but warns: FP add is modeled as a bit-vector add.
+.global .b16 a = 0;
+.reg .b16 d0_b0_t0:r1 = 0;
+d0_b0_t0() {
+    red.relaxed.gpu.global.add.noftz.f16 [a], r1;
+    ld.global.b16 r0, [a];
+}
+forbid(r0 != 0)
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/nvlitmus_functionality/red_add_f16_warn.sptx --sptx
+// CHECK: 1: { line 10:r0 = 0 }
+// CHECK: [WARNING]: Problem: red.add on floating-point type 'f16' is modeled on raw bits, not IEEE.
+// CHECK: Expected: an IEEE add (rounding and subnormals).
+// CHECK: Actual: a two's-complement bit-vector add.
+// CHECK: Fix: treat the result as opaque; memory-ordering is unaffected.

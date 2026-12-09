@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+# A Docker build context taken from the checkout holds only these paths, so
+# .git, build output and untracked files stay out of images. A new top-level
+# path that an image needs must be added here.
+*
+!.clang-format
+!CHANGELOG.md
+!CMakeLists.txt
+!CONTRIBUTING.md
+!LICENSE
+!LICENSES
+!README.md
+!SECURITY.md
+!THIRD_PARTY_NOTICES.md
+!doc
+!include
+!patch
+!scripts
+!src

@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// `barrier.cluster.wait` in a CTA that never issued a `barrier.cluster.arrive`
+// is a split-barrier misuse: every participant must arrive before waiting.
+.shared::cta .u32 x = 0;
+
+d0_b0_t0() {
+    st.weak.shared.u32 [x], 42;
+    barrier.cluster.arrive;
+}
+
+d0_b1_t0() {
+    barrier.cluster.wait;
+    assert.eq.u32 x, 0;
+}
+
+// RUN: nvlitmus --experimental ../src/tests/simpleptx/barriers/st/cluster_wait_no_arrive.sptx.fail --sptx
+// CHECK: [FAIL]: Instruction: 'barrier.cluster.wait;'.
+// CHECK: Line: thread d0_g0_c0_b1_t0:line 13.
+// CHECK: Problem: barrier.cluster.wait with no preceding arrive.
+// CHECK: Expected: a barrier.cluster.arrive earlier in this thread.
+// CHECK: Actual: no arrive on cluster barrier 'd0_g0_c0'.
+// CHECK: Fix: add a matching barrier.cluster.arrive before the wait.

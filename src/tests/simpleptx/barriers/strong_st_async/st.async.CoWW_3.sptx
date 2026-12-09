@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Single-thread CoWW for async stores: two program-ordered async writes
+// can commit out-of-order.
+.shared::cta .u32 x = 0;
+.shared::cta .u64 bar = 0;
+d0_b0_t0 {
+    mbarrier.init.shared.b64 [bar], 1;
+    st.async.relaxed.cta.shared::cluster.mbarrier::complete_tx::bytes.u32  [x], 1, [bar];
+    st.async.relaxed.cta.shared::cluster.mbarrier::complete_tx::bytes.u32  [x], 2, [bar];
+    mbarrier.arrive.expect_tx.release.cta.shared.b64 complete, [bar], 8;
+    mbarrier.try_wait.acquire.cta.shared.b64 p, [bar], complete;
+    assume.eq.pred p, 1;
+}
+
+allow(x == 1)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_st_async/st.async.CoWW_3.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK: 1: { line 13:p = 1, x = 1 }
+// CHECK: 2: { line 13:p = 1, x = 2 }

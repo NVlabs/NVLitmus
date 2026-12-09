@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// mov.pred accepts any integer literal, in decimal or hex, and a nonzero one is
+// true.
+
+d0_b0_t0() {
+    mov.pred p0, 0;
+    mov.pred p1, 0x0;
+    mov.pred p2, 1;
+    mov.pred p3, 3;
+    mov.pred p4, -1;
+    mov.pred p5, 0x1;
+    mov.pred p6, 0x3;
+}
+
+allow(p0 == 0)
+allow(p1 == 0)
+allow(p2 == 1)
+allow(p3 == 1)
+allow(p4 == 1)
+allow(p5 == 1)
+allow(p6 == 1)
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/movpred_literal.sptx --sptx
+// CHECK-NOT: [FAIL]
+// CHECK: Permitted: 1
+// CHECK: 1: { line 16:p0 = 0, line 17:p1 = 0, line 18:p2 = 1, line 19:p3 = 1, line 20:p4 = 1, line 21:p5 = 1, line 22:p6 = 1 }

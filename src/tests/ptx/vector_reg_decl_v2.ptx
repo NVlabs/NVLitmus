@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// `.reg .v2` declaration with brace-tuple vector load into both fields.
+.version 8.7
+.target sm_90
+.address_size 64
+
+.visible .global .align 16 .b64 buf[2] = { 42, 99 };
+
+.visible .func _Z8d0_b0_t0v()
+{
+    .reg .v2 .u64 pair;
+    ld.global.v2.b64 {pair.x, pair.y}, [buf];
+    assert.eq.u64 pair.x, 42;
+    assert.eq.u64 pair.y, 99;
+    ret;
+}
+
+// RUN: nvlitmus --all --ptx --succinct ../src/tests/ptx/vector_reg_decl_v2.ptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 14:pair.x = 42, line 15:pair.y = 99 }

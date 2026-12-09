@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// .f32 decl is accepted but warns: FP values are opaque bit-vectors.
+.global .f32 x = 1.0;
+d0_b0_t0() {
+    ld.global.b32 r0, [x];
+}
+forbid(r0 != 1065353216)
+
+// RUN: nvlitmus --all --experimental ../src/tests/simpleptx/nvlitmus_functionality/float_decl_f32_warn.sptx --sptx
+// CHECK: 1: { line 8:r0 = 1065353216 }
+// CHECK: [WARNING]: Problem: floating-point type 'f32' is modeled as an opaque bit-vector.
+// CHECK: Expected: IEEE floating-point semantics.
+// CHECK: Actual: opaque bits; FP arithmetic is not modeled.
+// CHECK: Fix: treat the value as opaque bits.

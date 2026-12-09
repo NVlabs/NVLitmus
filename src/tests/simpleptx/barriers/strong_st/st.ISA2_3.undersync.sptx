@@ -1,0 +1,37 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// RATIONALE: shows st is not cumulative in this configuration
+// Pattern where try_wait is on t1
+// UNDERSYNCHRONISED as arrive has relaxed semantics
+.shared::cta .u32 flag1 = data = flag2 = 0;
+.shared .u64 bar = 0;
+
+
+d0_b0_t0 {
+    mbarrier.init.shared.b64 [bar], 1;
+    barrier.cta.sync 0;
+    st.shared.u32 [data], 1;
+    st.relaxed.cta.shared.u32 [flag1], 1;
+    mbarrier.arrive.relaxed.cta.shared.b64 _, [bar], 1;
+}
+
+d0_b0_t1 {
+    barrier.cta.sync 0;
+    loop: mbarrier.try_wait.parity.acquire.cta.shared.b64 p, [bar], 0;
+    @!p bra loop;
+    assume.eq.pred p, 1;
+    permit(ld.weak.shared.u32 r1, [flag1]; == 0|1);
+    st.release.cta.shared.u32 [flag2], 1;
+}
+
+d0_b0_t2 {
+    assume(ld.acquire.cta.shared.u32 r2, [flag2]; == 1);
+    permit(ld.shared.u32 r3, [data]; == 0|1);
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/barriers/strong_st/st.ISA2_3.undersync.sptx --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 4
+// CHECK: 1: { line 22:p = 1, line 23:r1 = 0, line 28:r2 = 1, line 29:r3 = 0 }
+// CHECK: 2: { line 22:p = 1, line 23:r1 = 0, line 28:r2 = 1, line 29:r3 = 1 }
+// CHECK: 3: { line 22:p = 1, line 23:r1 = 1, line 28:r2 = 1, line 29:r3 = 0 }
+// CHECK: 4: { line 22:p = 1, line 23:r1 = 1, line 28:r2 = 1, line 29:r3 = 1 }

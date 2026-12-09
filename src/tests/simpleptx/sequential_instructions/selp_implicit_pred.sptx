@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// selp's c is a predicate, so an implicit p that selp reads is a .pred.
+d0_b0_t0() {
+    mov.u32 r0, 1;
+    setp.eq.u32 p, r0, 1;
+    selp.u32 r1, 1, 0, p;
+    assert.eq.u32 r1, 1;
+}
+
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/sequential_instructions/selp_implicit_pred.sptx --sptx
+// CHECK: Permitted: 1
+// CHECK: 1: { line 8:r1 = 1 }

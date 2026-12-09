@@ -1,0 +1,46 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Generated from templates/RWC.template.sptx
+// The only way to forbid SB is to use a fence.sc on each thread.
+// Read Write Causality (RWC) Test
+// Operates on 2 shared variables of type u32, which are zero-initialised
+// The first thread
+// Does a weak write of 1 to data
+// Has a sc fence
+// On a different thread in the same CTA/block (d0_b0_t1)
+// Does a relaxed read of data into register r0
+// Has a acquire fence
+// Does a weak read of flag into register r1
+// On a different thread in the same CTA/block (d0_b0_t2)
+// Does a weak write of 1 to flag
+// Has a acquire fence
+// Does a relaxed read of data into register r2
+// The assertions check if r0 == 0 && r1 == 0 && r2 == 0
+
+
+.global .u32 data = flag = 0;
+
+d0_b0_t0 {
+    st.weak.u32 [data], 1;
+    fence.sc.sys;
+}
+
+d0_b0_t1 {
+    while(ld.relaxed.sys.u32 r0, [data]; == 0);
+    fence.acquire.sys;
+    ld.weak.u32 r1, [flag];
+    assume.eq.u32 r0, 1;
+    assume.eq.u32 r1, 0;
+}
+
+d0_b0_t2 {
+    st.weak.u32 [flag], 1;
+    fence.acquire.sys;
+    ld.relaxed.sys.u32 r2, [data];
+    permit.ne.u32 r2, 1; 
+}
+// RUN: nvlitmus --all --succinct ../src/tests/generated/simpleptx/RWC/RWC_stweak_fsc_T_ldrlx_facq_ldweak_T_stweak_facq.sptx.fail --sptx
+// CHECK: [FAIL]: Sanity check 'Program has data races.'
+// CHECK: Permitted: 2
+// CHECK: 1: { line 32:r0 = 1, line 33:r1 = 0, line 40:r2 = 0 }
+// CHECK: 2: { line 32:r0 = 1, line 33:r1 = 0, line 40:r2 = 1 }

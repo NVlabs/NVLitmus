@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// Two threads both assert on the same location's final value.
+// Thread 0 writes x=1, thread 1 writes x=2.
+// Both assert on x; the final co-maximal write determines the outcome.
+.shared::cta .u32 x = 0;
+
+d0_b0_t0 {
+    st.relaxed.cta.shared.u32 [x], 1;
+    permit.eq.u32 x, 1;
+    permit.eq.u32 x, 2;
+}
+
+d0_b0_t1 {
+    st.relaxed.cta.shared.u32 [x], 2;
+    permit.eq.u32 x, 1;
+    permit.eq.u32 x, 2;
+}
+// RUN: nvlitmus --all --succinct --experimental ../src/tests/simpleptx/nvlitmus_functionality/assert_loc_two_threads.sptx --sptx
+// CHECK: Permitted: 2
+// CHECK: 1: { x = 1 }
+// CHECK: 2: { x = 2 }
