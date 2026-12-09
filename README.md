@@ -3,6 +3,8 @@ SPDX-FileCopyrightText: Copyright (c) 2023-2026 NVIDIA CORPORATION & AFFILIATES.
 SPDX-License-Identifier: Apache-2.0
 -->
 
+[![build-and-test](https://github.com/NVlabs/NVLitmus/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/NVlabs/NVLitmus/actions/workflows/build-and-test.yml)
+
 <h1>NVLitmus</h1>
 
 > NVLitmus and the other tools in this repository are experimental software, not official NVIDIA products. Some test cases and reported outcomes may not be fully reviewed, and NVLitmus's implementation of the memory model may change. Refer to [Chapter 8 of the PTX ISA](https://docs.nvidia.com/cuda/parallel-thread-execution/index.html#memory-consistency-model) as the authoritative reference for the memory model.
