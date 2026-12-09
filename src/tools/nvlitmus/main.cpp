@@ -1037,7 +1037,8 @@ int main(int argc, char* argv[]) try {
         opt_dump_return_code(options, return_code);
     }
     if (options.version) {
-        out() << "NVLitmus " << NVLITMUS_VERSION << "\n"
+        out() << "NVLitmus " << NVLITMUS_VERSION
+              << ", commit hash: " << NVLITMUS_COMMIT_HASH << "\n"
               << "Copyright (c) 2023-2026 NVIDIA CORPORATION & AFFILIATES. All "
                  "rights reserved.\n"
               << "Licensed under the Apache License, Version 2.0.\n";
