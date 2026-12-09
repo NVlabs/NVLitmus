@@ -157,10 +157,25 @@ add_executable(nvlitmus
     src/tools/nvlitmus/main.cpp
 )
 target_compile_options(nvlitmus PRIVATE ${FLAGS})
+# The commit hash is read when CMake configures, so reconfigure after new commits.
+find_package(Git QUIET)
+set(NVLITMUS_COMMIT_HASH "unknown")
+if(GIT_FOUND)
+  execute_process(
+    COMMAND ${GIT_EXECUTABLE} -C ${CMAKE_CURRENT_SOURCE_DIR} rev-parse --short HEAD
+    OUTPUT_VARIABLE git_commit_hash
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET
+    RESULT_VARIABLE git_result)
+  if(git_result EQUAL 0)
+    set(NVLITMUS_COMMIT_HASH "${git_commit_hash}")
+  endif()
+endif()
 # NVLitmus is only built from source, so its version is the CHANGELOG.md
 # release with -dev.
 target_compile_definitions(nvlitmus PRIVATE
-    NVLITMUS_VERSION="v${PROJECT_VERSION}-dev")
+    NVLITMUS_VERSION="v${PROJECT_VERSION}-dev"
+    NVLITMUS_COMMIT_HASH="${NVLITMUS_COMMIT_HASH}")
 target_include_directories(nvlitmus PRIVATE src)
 target_link_libraries(nvlitmus PRIVATE ptx)
 if(NVLITMUS_STATIC)
