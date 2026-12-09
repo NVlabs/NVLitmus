@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+name: build-and-test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install scripts/docker prerequisites
+        run: pip install hpccm ruff
+      - name: Build
+        run: |
+          ./scripts/docker config
+          ./scripts/docker build
+      - name: CPU tests
+        run: ./scripts/docker tests
