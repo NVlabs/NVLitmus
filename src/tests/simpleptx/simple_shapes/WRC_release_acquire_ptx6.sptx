@@ -1,0 +1,35 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// WRC: d2 writes x, d1 reads it and passes the message on through y, d0
+// receives the message and reads x -- and still sees the initial value.
+// PTX6 allows it.
+.global .u32 x = 0;
+.global .u32 y = 0;
+
+d2_g0_c0_b0_t0 {
+    fence.release.sys;
+    st.relaxed.sys.u32 [x], 7;
+}
+
+d1_g0_c0_b0_t0 {
+    ld.relaxed.sys.u32 r2, [x];
+    fence.acquire.sys;
+    assume.eq.u32 r2, 7;
+    st.release.sys.u32 [x], 10;
+    st.relaxed.sys.u32 [y], 5;
+}
+
+d0_g0_c0_b0_t0 {
+    ld.relaxed.sys.u32 r0, [y];
+    fence.acquire.sys;
+    assume.eq.u32 r0, 5;
+    ld.relaxed.sys.u32 r1, [x];
+}
+
+allow(r0 == 5 && r1 == 0 && r2 == 7 && x == 10 && y == 5)
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/simple_shapes/WRC_release_acquire_ptx6.sptx --sptx --ptx6
+// CHECK: Permitted: 3
+// CHECK-NEXT: 1: { line 17:r2 = 7, line 25:r0 = 5, line 29:r0 = 5, line 29:r1 = 0, line 29:r2 = 7, x = 10, y = 5 }
+// CHECK-NEXT: 2: { line 17:r2 = 7, line 25:r0 = 5, line 29:r0 = 5, line 29:r1 = 10, line 29:r2 = 7, x = 10, y = 5 }
+// CHECK-NEXT: 3: { line 17:r2 = 7, line 25:r0 = 5, line 29:r0 = 5, line 29:r1 = 7, line 29:r2 = 7, x = 10, y = 5 }

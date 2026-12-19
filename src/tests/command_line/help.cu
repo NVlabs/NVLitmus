@@ -30,5 +30,6 @@
 // CHECK-NEXT:  --disable-sanity-check, --dsc : Disable all sanity checks, just check asserts/permits (default: enabled)
 // CHECK-NEXT:  --disable-user-check, --duc   : Disable user asserts/permit checks, just run sanity checks (default: enabled)
 // CHECK-NEXT:  --hex                         : Outcomes and graph data are displayed in hex (default: decimal)
+// CHECK-NEXT:  --ptx6                        : Use the old ptx6 model (default: uses current PTX model)
 // CHECK-EMPTY:
 // CHECK-NEXT: Contact NVLitmus Developers (nvlitmus_devs@nvidia.com) with questions, comments, or bug reports.

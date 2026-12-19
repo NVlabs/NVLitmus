@@ -886,6 +886,7 @@ Options:
  --disable-sanity-check, --dsc : Disable all sanity checks, just check asserts/permits (default: enabled)
  --disable-user-check, --duc   : Disable user asserts/permit checks, just run sanity checks (default: enabled)
  --hex                         : Outcomes and graph data are displayed in hex (default: decimal)
+ --ptx6                        : Use the old ptx6 model (default: uses current PTX model)
 )" << "\n" << nvlitmus_devs
           << std::endl;
 }
@@ -896,6 +897,7 @@ struct Options {
     std::string input_filename;
     std::string output_filename;
     std::string layout;
+    int ptx6 = 0;
     int race_check = 1;
     int sanity = 1;
     int user = 1;
@@ -966,6 +968,7 @@ int main(int argc, char* argv[]) try {
         {"disable-user-check", no_argument, &options.user, 0},
         {"duc", no_argument, &options.user, 0},
         {"dump-ptx", no_argument, &options.dump_ptx, 1},
+        {"ptx6", no_argument, &options.ptx6, 1},
         {"simpleptx", no_argument, &options.simpleptx, 1},
         {"ptx", no_argument, &options.ptx, 1},
         {"sptx", no_argument, &options.simpleptx, 1},
@@ -1249,7 +1252,21 @@ int main(int argc, char* argv[]) try {
         }
 #endif
 
-        run_legal_check(program.get(), m, ptx_text, return_code, ptm);
+        if (options.ptx6) {
+            Query legal("Program is legal.",
+                        m->ptx6Consistent() && ptm.exit_condition_, true, true,
+                        false);
+            runQuery(program.get(), m, ptx_text, legal, return_code, ptm);
+#ifndef NDEBUG
+            if (options.dump_smtlib) {
+                smtlib_to_file("legal.smt2", "Program is legal.", m);
+            }
+#endif
+            m->addFact(m->ptx6Consistent() && ptm.exit_condition_,
+                       "consistent executions only");
+        } else {
+            run_legal_check(program.get(), m, ptx_text, return_code, ptm);
+        }
 
         run_remaining_sanity_checks(program.get(), m, ptx_text, return_code,
                                     ptm, options.race_check);
@@ -1267,6 +1284,10 @@ int main(int argc, char* argv[]) try {
     } else {
         // Skip every sanity query, but keep the facts they would add so
         // user checks still see only consistent executions.
+        if (options.ptx6) {
+            m->addFact(m->ptx6Consistent() && ptm.exit_condition_,
+                       "consistent executions only");
+        }
         m->addFact(m->ptxConsistent() && ptm.exit_condition_,
                    "consistent executions only");
     }

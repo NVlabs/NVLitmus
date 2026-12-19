@@ -410,6 +410,7 @@ Options:
  --disable-sanity-check, --dsc : Disable all sanity checks, just check asserts/permits (default: enabled)
  --disable-user-check, --duc   : Disable user asserts/permit checks, just run sanity checks (default: enabled)
  --hex                         : Outcomes and graph data are displayed in hex (default: decimal)
+ --ptx6                        : Use the old ptx6 model (default: uses current PTX model)
 
 Contact NVLitmus Developers (nvlitmus_devs@nvidia.com) with questions, comments, or bug reports.
 ```
@@ -703,7 +704,7 @@ cd scripts
 python3 ./add_check.py ../src/tests/cuda/<subdir> -c "nvlitmus --all --succinct --experimental {filepath}" -p 12 -t 720
 ```
 
-`add_check.py` rewrites the `RUN` and `CHECK` lines of every test in the directory with the given command, so tests whose `RUN` line uses other flags (e.g. `--layout`) must be re-annotated with their own command. Please check the changes match your expectation.
+`add_check.py` rewrites the `RUN` and `CHECK` lines of every test in the directory with the given command, so tests whose `RUN` line uses other flags (e.g. `--layout`, `--ptx6`) must be re-annotated with their own command. Please check the changes match your expectation.
 
 # History and Papers
 

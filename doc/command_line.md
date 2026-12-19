@@ -193,6 +193,14 @@ Example — [`with_json_sptx_flag.sptx`](../src/tests/command_line/with_json_spt
 NVLITMUS_OUTPUT_PATH=/tmp nvlitmus --json ../src/tests/command_line/with_json_sptx_flag.sptx --sptx
 ```
 
+### `--ptx6`
+
+Use the legacy PTX 6 model.
+
+```bash
+nvlitmus --ptx6 ../src/tests/command_line/with_sptx_flag.sptx --sptx
+```
+
 ### `--experimental`, `-e`
 
 Enable features that are not PTX. [Experimental features](experimental.md) lists each one and why it is experimental. Experimental is not blessed: these are not official PTX.

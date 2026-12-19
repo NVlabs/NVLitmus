@@ -35,6 +35,8 @@ class AxiomaticModel : public RelationalModel {
     Bool mbarrierUndefinedUpdate();
     Bool ptxConsistent();
 
+    Bool ptx6Consistent();
+
     std::shared_ptr<GenericAddressMap> amap_;
     AddressSemantics address_semantics_;
     std::unordered_map<std::string, Address> memory_addresses_;
