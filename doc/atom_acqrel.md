@@ -73,7 +73,7 @@ The fix is a `po_loc` hop on the rmw step: after `rmw_w`, obs may take zero or o
 obs  =  strong_rf ; (rmw ; po_loc? ; strong_rf)*
 ```
 
-`po_loc?` is the reflexive-or-single-step union over same-address same-thread program order. After `rmw_w`, obs can remain at `rmw_w` (as without the hop) or step once to a po-later same-address event — typically the trailing `st.rlx[f]=3` — before handing to `strong_rf`.
+`po_loc?` is the reflexive-or-single-step union over same-address same-thread program order. After `rmw_w`, obs can remain at `rmw_w` (the original ptx6 behaviour) or step once to a po-later same-address event — typically the trailing `st.rlx[f]=3` — before handing to `strong_rf`.
 
 ## Examples
 

@@ -350,7 +350,7 @@ index ca406179d..95a81512b 100644
 +        if (!model) return;
 +        const lang = model.getLanguageId();
 +        if (lang !== 'cuda' && lang !== 'sptx') return;
-+        const wantSptx = /--(?:sptx|simpleptx|ptx)\b/.test(options);
++        const wantSptx = /--(?:sptx|simpleptx|ptx6?)\b/.test(options);
 +        const targetLang = wantSptx ? 'sptx' : 'cuda';
 +        if (lang !== targetLang) {
 +            monaco.editor.setModelLanguage(model, targetLang);

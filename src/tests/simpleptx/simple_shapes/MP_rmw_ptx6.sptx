@@ -1,0 +1,35 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// MP with the flag's read-modify-write in a thread of its own: the release
+// sequence has to reach the observer through an RMW another thread performed.
+// Both models forbid the observer seeing the RMW's value but not the data.
+.global .u32 x = 0;
+.global .u32 y = 0;
+
+d0_b0_t0 {
+    st.relaxed.gpu.u32 [x], 1;
+    st.release.gpu.u32 [y], 1;
+}
+
+d0_b0_t1 {
+    atom.relaxed.gpu.add.u32 r0, [y], 1;
+}
+
+d0_b0_t2 {
+    ld.acquire.gpu.u32 r1, [y];
+    ld.relaxed.gpu.u32 r2, [x];
+}
+
+forbid(r0 == 1 && r1 == 2 && r2 == 0)
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/simple_shapes/MP_rmw_ptx6.sptx --sptx --ptx6
+// CHECK: Permitted: 8
+// CHECK-NEXT: 1: { line 23:r0 = 0, line 23:r1 = 0, line 23:r2 = 0 }
+// CHECK-NEXT: 2: { line 23:r0 = 0, line 23:r1 = 0, line 23:r2 = 1 }
+// CHECK-NEXT: 3: { line 23:r0 = 0, line 23:r1 = 1, line 23:r2 = 0 }
+// CHECK-NEXT: 4: { line 23:r0 = 0, line 23:r1 = 1, line 23:r2 = 1 }
+// CHECK-NEXT: 5: { line 23:r0 = 1, line 23:r1 = 0, line 23:r2 = 0 }
+// CHECK-NEXT: 6: { line 23:r0 = 1, line 23:r1 = 0, line 23:r2 = 1 }
+// CHECK-NEXT: 7: { line 23:r0 = 1, line 23:r1 = 1, line 23:r2 = 1 }
+// CHECK-NEXT: 8: { line 23:r0 = 1, line 23:r1 = 2, line 23:r2 = 1 }
+// CHECK-NOT: r0 = 1, line 23:r1 = 2, line 23:r2 = 0

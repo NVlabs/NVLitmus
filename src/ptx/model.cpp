@@ -822,5 +822,114 @@ Bool AxiomaticModel::ptxConsistent() {
            atomicity() && noMbarrierRaces();
 }
 
+Bool AxiomaticModel::ptx6Consistent() {
+    // PTX 6.0, Volta model, otherwise known as
+    // the ASPLOS(19) model, the original formulation of the MM.
+    // research.nvidia.com/publication/2019-04_formal-analysis-nvidia-ptx-memory-consistency-model
+
+    // Features:
+    // 1) instructions = { ld, st, fence, atom, red }
+    // 2) sem = { weak, relaxed, release, acquire, acq_rel, sc }
+    // 3) scope = { .cta, .gpu, .sys }.
+    // 4) overlapping accesses per location (mixed-size unsupported)
+    // 5) morally strong ops
+    // 6) 3 forms of synchronizes-with
+    //    - morally_strong release acquire pairs
+    //    - barrier sync
+    //    - sc fences
+    // 7) transitive base causality and causality axiom
+    // that guarantees cumulativity by composing sw hops.
+    //
+    // type, vec, ss, cop, and volatile are omitted in the paper
+    // even if we require them in NVLitmus
+
+    // checks and balances to flag unsupported features.
+    addFact(in("Fence", union_({"PlainFence", "FlagSyncRestrictFence"})),
+            "All fences are PlainFence or FlagSyncRestrictFence (other "
+            "fence categories such as "
+            "DataSyncRestrictFence/ImplicitFlagSyncRestrictFence are "
+            "unsupported in ptx6)");
+    addFact(
+        in(join("Op", "proxy"), "GenericProxy"),
+        "All Ops are via generic proxy (other proxies unsupported in ptx6)");
+    addFact(in(join("Op", "from_proxy"), "GenericProxy"),
+            "All from_proxies are generic proxy (other proxies unsupported in "
+            "ptx6)");
+    addFact(
+        in(join("Op", "to_proxy"), "GenericProxy"),
+        "all to_proxies are generic proxy (other proxies unsupported in ptx6)");
+
+    // The model relations. The FlagSyncRestrictFence of st.release or
+    // ld.acquire only orders accesses to its address.
+    Relation release_pattern =
+        union_({domain_range("Write & Release", optional("po_loc"), "Write"),
+                domain_range("PlainFence & Release", "po", "Write"),
+                domain_range("FlagSyncRestrictFence & Release", "po_same_va",
+                             "Write")});
+    Relation obs = join("strong_rf", rtc(join("rmw", "strong_rf")));
+    Relation acquire_pattern =
+        union_({domain_range("Read", optional("po_loc"), "Read & Acquire"),
+                domain_range("Read", "po", "PlainFence & Acquire"),
+                domain_range("Read", "po_same_va",
+                             "FlagSyncRestrictFence & Acquire")});
+
+    Relation sw = union_({
+        intersect("morally_strong",
+                  join({release_pattern, obs, acquire_pattern})),
+        "constructed_sync",
+        "sc",
+    });
+
+    Relation cause_base = tc(join({optional("po"), sw, optional("po")}));
+    Relation cause =
+        union_(cause_base, join(obs, union_(cause_base, "po_loc")));
+
+    // The axioms. Coherence is in([W];cause;[W] & same_va, co), which is
+    // equivalent to empty([W];cause;[W] & same_va \ co).
+    Bool coherence = empty(difference(
+        intersect("same_va", join({"[Write]", cause, "[Write]"})), "co"));
+    Bool fencesc = irreflexive(join("sc", cause));
+    Bool atomicity = empty(intersect(join(intersect("morally_strong", "fr"),
+                                          intersect("morally_strong", "co")),
+                                     "rmw"));
+    Bool sc_per_loc = acyclic(
+        intersect("morally_strong", union_({"rf", "co", "fr", "po_loc"})));
+    Bool causality = irreflexive(join(union_("rf", "fr"), cause));
+
+    return coherence && fencesc && atomicity && sc_per_loc && causality;
+
+    // Notes about this formulation
+    // 1. constructed_sync == sync_barrier
+    // constructed_sync is the more general form of sync_barrier.
+    // It went from supporting bar ops in ptx6 to account for async
+    // ops later. We use the general term here.
+    //
+    // 2. recursive == closure forms of relations
+    // Relation obs = join(strong_rf, rtc(join("rmw", strong_rf)));
+    // This is the closure form A = B; rtc(C; B)
+    // The paper uses the equivalant form A = B U (A; C; A)
+    //
+    // 3. FlagSyncRestrictFence for release st and ld
+    // acquire addFact(in("Fence", union_({"PlainFence",
+    // "FlagSyncRestrictFence"})), while flag fences are a new feature,
+    // ld.acq/st.rel use them in order to minimize branching semantics in
+    // instructions.cpp and to be able to run and compare the same tests on
+    // different models, we allow them here, restricted to their address
+    //
+    // 5. By legalising data races in PTX we allow edge cases:
+    // - compiler introducing benign reads, knowing it doesn't fault
+    // and doesn't see synchronization it needs and can thus discard a read
+    // - Using HW races as an escape hatch on higher-level concepts
+    // that can't be modelled at that level. Keeping races 'well-defined'
+    // for some def. of 'well-defined' enables this.
+    //
+    // 6. We do not include the no-thin-air axiom
+    // dep doesn't mean much if an optimising compiler removes deps
+    // since no-thin-air = acyclic(rf U dep), this axiom also doesn't mean
+    // much. No point including it until we can define a dep that respects
+    // compilers - not easy! As a result running Figure8 in the paper
+    // in NVLitmus using --all will spin for (almost) forever.
+}
+
 }  // namespace ptx
 }  // namespace rubigi

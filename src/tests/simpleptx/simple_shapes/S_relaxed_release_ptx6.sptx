@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+// S shape: t0 reads y, release-stores y, then stores x;
+// t1 reads x, fences acq_rel, then stores y.  PTX6 allows r0 == 4 && r1 == 7
+// (release pattern po_loc from st.release).
+.global .u32 x = 0;
+.global .u32 y = 0;
+
+d0_g0_c0_b0_t0 {
+    ld.relaxed.sys.u32 r0, [y];
+    st.release.sys.u32 [y], 3;
+    st.relaxed.sys.u32 [x], 7;
+}
+
+d1_g0_c0_b0_t0 {
+    ld.relaxed.sys.u32 r1, [x];
+    fence.acq_rel.sys;
+    st.relaxed.sys.u32 [y], 4;
+}
+
+allow(r0 == 4 && r1 == 7)
+
+// RUN: nvlitmus --all --succinct ../src/tests/simpleptx/simple_shapes/S_relaxed_release_ptx6.sptx --sptx --ptx6
+// CHECK: Permitted: 4
+// CHECK-NEXT: 1: { line 21:r0 = 0, line 21:r1 = 0 }
+// CHECK-NEXT: 2: { line 21:r0 = 0, line 21:r1 = 7 }
+// CHECK-NEXT: 3: { line 21:r0 = 4, line 21:r1 = 0 }
+// CHECK-NEXT: 4: { line 21:r0 = 4, line 21:r1 = 7 }
