@@ -215,8 +215,6 @@ static void run_remaining_sanity_checks(Program* program, AxiomaticModel* m,
                                         char& return_code,
                                         ProgramToAxiomaticModel& ptm,
                                         bool race_check) {
-    m->addFact(m->ptxConsistent() && ptm.exit_condition_,
-               "consistent executions only");
     if (!m->empty("sc").simplify().is_true()) {
         WARNING(
             "NVLitmus has a known bug in its modelling of fence.sc, so results "
@@ -1266,6 +1264,8 @@ int main(int argc, char* argv[]) try {
                        "consistent executions only");
         } else {
             run_legal_check(program.get(), m, ptx_text, return_code, ptm);
+            m->addFact(m->ptxConsistent() && ptm.exit_condition_,
+                       "consistent executions only");
         }
 
         run_remaining_sanity_checks(program.get(), m, ptx_text, return_code,
@@ -1287,9 +1287,10 @@ int main(int argc, char* argv[]) try {
         if (options.ptx6) {
             m->addFact(m->ptx6Consistent() && ptm.exit_condition_,
                        "consistent executions only");
+        } else {
+            m->addFact(m->ptxConsistent() && ptm.exit_condition_,
+                       "consistent executions only");
         }
-        m->addFact(m->ptxConsistent() && ptm.exit_condition_,
-                   "consistent executions only");
     }
 
     if (options.user) {
